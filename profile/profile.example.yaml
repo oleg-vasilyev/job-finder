@@ -1,0 +1,131 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# YOUR PROFILE — the single source of truth for scoring and CV generation.
+#
+# Copy this file to `profile.yaml` and fill it with your real data.
+# Rule: only facts from this file end up in applications. The generator may
+# re-order and re-emphasise them per job, but it never invents anything.
+#
+# This example describes a fictional React developer — replace every field.
+# ─────────────────────────────────────────────────────────────────────────────
+
+identity:
+  name: Jane Doe                       # as it should appear on your CV
+  location: Berlin, Germany
+  address: Example Street 1, Berlin     # used to auto-fill application forms
+  phone: "+49 000 0000000"
+  email: jane.doe@example.com
+  linkedin: https://linkedin.com/in/your-handle
+  languages:
+    - lang: German
+      level: native
+    - lang: English
+      level: C1
+      evidence: describe proof if any (talks, certs, work) — or remove this line
+
+targets:
+  roles_primary:                        # full weight in scoring
+    - Senior React Engineer
+    - Frontend Lead / Tech Lead (React / TypeScript)
+  roles_secondary:                      # only surfaced on a strong match
+    - Engineering Manager (frontend)
+  primary_stack: [React, TypeScript]    # your must-have stack
+  # Frameworks that, if REQUIRED as the main stack, make a job a poor fit.
+  # The scorer treats these as dealbreakers (see scoring_hints.dealbreakers).
+  off_stack: [Angular, Vue]
+  framework_agnostic: ok                # generic frontend-lead roles are fine
+  work_modes: [remote, hybrid-berlin, onsite-berlin]
+  geo_priority:
+    - companies with an office in your city (score bonus)
+    - global remote
+  # Your home base + which locations are reachable. The scorer uses this to
+  # reject roles that require residency/relocation you can't do.
+  home_country: Germany
+  reachable: [remote-anywhere, EU]      # e.g. remote worldwide, or EU-only, etc.
+  timezone: CET; flexible within reason
+  apply_languages: [en]                 # languages you can apply/interview in
+  hard_exclusions:                      # never apply — always archived
+    - roles requiring relocation out of your home city
+    - companies in <countries you won't work for>
+
+compensation:
+  current: "€6,000/mo net"              # optional, for your own reference
+  floor_gross_annual_usd: 80000         # below this → red flag
+  target_gross_annual_usd: 95000
+  unlisted_salary_policy: don't penalise — senior ranges are usually negotiable
+  notes: any tax/contract nuance the cover-letter answers should respect
+
+# Two positioning blurbs the CV/cover-letter generator picks from by role type.
+positioning:
+  ic: >-
+    Frontend engineer with N years building production web apps, specialising
+    in React and TypeScript. Shipped <flagship things> from the ground up.
+  eng_manager: >-
+    Engineering manager with a hands-on technical focus: led a team of N,
+    owning delivery and growth while still writing code.
+
+experience:
+  - company: Example Corp
+    period: 2019 — present
+    roles:
+      - title: Senior Frontend Engineer
+        period: 2021 — present
+        facts:
+          - Bullet points of real, verifiable accomplishments with numbers
+          - Each fact may be re-emphasised per job, never invented
+        stack: [React, TypeScript, Redux, Jest]
+      - title: Frontend Engineer
+        period: 2019 — 2021
+        facts:
+          - What you built and owned
+        stack: [React, JavaScript, SCSS]
+  - company: First Job Ltd
+    period: 2017 — 2019
+    roles:
+      - title: Junior Frontend Developer
+        facts:
+          - Early-career accomplishments
+        stack: [JavaScript, HTML, CSS]
+
+skills:
+  core: [React, TypeScript, JavaScript ES2015+, HTML5, SCSS/CSS3]
+  architecture: [component libraries, state management, design systems]
+  testing: [Jest, React Testing Library, Playwright]
+  management: [optional — mentoring, delivery, hiring]
+  extra: [anything else relevant]
+
+domain_expertise: [e.g. fintech, e-commerce, healthtech]
+
+# Static CV sections — go into the PDF verbatim, so write them in English.
+education:
+  - BSc Computer Science — Your University, 2013–2017 (with honours)
+# Form-answer hints (degree classification, field of study) can go here as comments.
+speaking:
+  - Optional: talks, meetups, publications
+
+# Canned answers for common application-form questions.
+form_defaults:
+  notice_period: "1 month"
+  salary_expectation: "€95,000+/year gross, negotiable"
+  work_authorization: "EU citizen; no sponsorship required"
+  work_mode: "Remote, or hybrid/on-site in Berlin"
+  start_availability: "available within ~1 month"
+
+# Steer the scorer. `dealbreakers` push a job's score below the surfacing
+# threshold (auto-archived). Derived from YOUR profile — for a React dev the
+# dealbreaker is Angular-required, for an Angular dev it's the opposite.
+scoring_hints:
+  bonus:
+    - office in your city
+    - your primary stack in the requirements
+    - your domain (fintech/etc.)
+    - player-coach role (a lead who still writes code)
+  dealbreakers:
+    - an off-stack framework (see targets.off_stack) required as the main stack
+    - on-site/hybrid outside your home city with no remote option
+    - remote but residency/timezone-locked to a region you're not in
+    - job description written in a language you don't work in (local-only hiring)
+    - hard requirement for a language level above yours
+    - citizenship / work authorization you don't have
+    - junk / spam postings with no real description
+  hard_stop:
+    - companies in countries you refuse to work for

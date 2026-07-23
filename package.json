@@ -1,0 +1,24 @@
+{
+  "name": "job-finder",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "run:pipeline": "node src/run.ts",
+    "collect": "node src/collect.ts",
+    "enrich": "node src/enrich.ts",
+    "score": "node src/score.ts",
+    "board": "node src/board.ts",
+    "package": "node src/package.ts",
+    "setup:phase0": "node scripts/setup-phase0.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^4.5.0",
+    "imapflow": "^1.4.8",
+    "mailparser": "^3.9.14",
+    "playwright-core": "^1.61.1",
+    "yaml": "^2.6.0"
+  }
+}
