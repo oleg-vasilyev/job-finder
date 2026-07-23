@@ -14,15 +14,15 @@ import { sendTelegram } from "./notify.ts";
 const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
 
 function buildPrompt(job: Record<string, unknown>): string {
-  return `Ты готовишь пакет заявки на вакансию для кандидата. Верни ТОЛЬКО JSON-объект, без markdown.
+  return `You prepare a job-application package for a candidate. Return ONLY a JSON object, no markdown.
 
-ЖЕЛЕЗНОЕ ПРАВИЛО: используй только факты из профиля. Ничего не выдумывай — ни технологий, ни цифр, ни обязанностей. Можно переформулировать, менять акценты и порядок, опускать нерелевантное.
+IRON RULE: use only facts from the profile. Never invent anything — not technologies, not numbers, not responsibilities. You may rephrase, re-emphasise, reorder, and omit what is irrelevant.
 
-<профиль_кандидата>
+<candidate_profile>
 ${profileYaml}
-</профиль_кандидата>
+</candidate_profile>
 
-<вакансия>
+<job>
 ${JSON.stringify(
     {
       title: job.title,
@@ -34,18 +34,18 @@ ${JSON.stringify(
     null,
     1
   )}
-</вакансия>
+</job>
 
-Задача:
-1. Выбери позиционирование: IC (Angular-инженер) или EM — по типу роли.
-2. CV: headline, summary (3-4 строки под вакансию), skills (группы из профиля, переупорядочь под требования, нерелевантные группы можно опустить), experience (все места работы из профиля, буллеты переформулируй с акцентом на релевантное этой вакансии; company/title/period — как в профиле).
-   - ВЕСЬ текст CV строго на языке language: русские формулировки из профиля переведи (периоды: "2022 — Present", не "наст."; "with honours (red diploma)", не "диплом с отличием"; "EPAM internal course"; названия городов латиницей).
-   - Название целевой компании в CV НЕ упоминай — привязка к компании живёт только в cover letter. Summary затачивай под требования роли, без имени работодателя.
-3. cover_letter: 120-180 слов, конкретно про эту компанию и роль, без воды и клише, тон уверенный но не пафосный. На языке вакансии (обычно en).
-4. form_answers: ответы на типовые вопросы форм (why_us, salary_expectation, notice_period, work_authorization, location) — используй form_defaults из профиля; поля с пометкой [ЧЕРНОВИК] включи как есть, с этой пометкой.
-5. language: "en" или "ru" — язык описания вакансии.
+Task:
+1. Choose positioning by role type: individual contributor (use profile.positioning.ic) or engineering manager (profile.positioning.eng_manager).
+2. CV: headline, summary (3-4 lines tuned to the job), skills (profile skill groups, reordered to the requirements; irrelevant groups may be dropped), experience (ALL jobs from the profile; rephrase bullets to emphasise what is relevant to this role; keep company/title/period as in the profile).
+   - ALL CV text strictly in the target 'language'. Translate any non-English wording from the profile (periods like "2022 — Present"; "with honours"; place names in Latin script).
+   - Do NOT mention the target company anywhere in the CV — the company tie lives only in the cover letter. Tune the summary to the role requirements, without naming the employer.
+3. cover_letter: 120-180 words, specific to THIS company and role, no filler or clichés, confident but not pompous. In the job's language (usually en).
+4. form_answers: answers to common form questions (why_us, salary_expectation, notice_period, work_authorization, location) — use profile.form_defaults; include any [DRAFT]-marked fields as-is, keeping the marker.
+5. language: "en" or the job's language.
 
-Формат:
+Format:
 {"language":"en","headline":"...","summary":"...","skills":{"core":[...],"architecture":[...],"testing":[...],"management":[...]},"experience":[{"company":"...","title":"...","period":"...","bullets":["..."],"stack":"..."}],"cover_letter":"...","form_answers":{"why_us":"...","salary_expectation":"...","notice_period":"...","work_authorization":"...","location":"..."}}`;
 }
 
