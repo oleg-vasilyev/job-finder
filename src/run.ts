@@ -5,6 +5,7 @@ import { syncBoard } from "./board.ts";
 import { makePackages } from "./package.ts";
 import { sendTelegram } from "./notify.ts";
 import { config } from "./config.ts";
+import { boardUrl } from "./lib/trello.ts";
 
 const startedAt = new Date();
 console.log(`pipeline run ${startedAt.toISOString()}`);
@@ -25,7 +26,7 @@ if (boarded.length > 0) {
     `Радар: +${newJobs} новых вакансий, ${scored} интересных на борде, ${archived} в архив.`,
     ...(top.length > 0 ? ["", `Горячие (score ≥ ${config.thresholds.prepare}):`, ...top] : []),
     "",
-    "Борда: https://trello.com/b/cDGxpOKB",
+    `Борда: ${boardUrl}`,
   ];
   await sendTelegram(lines.join("\n"));
   console.log("digest sent to telegram");

@@ -2,8 +2,9 @@
 .env
 secrets/
 
-# personal data — never commit (profile.example.yaml is the shareable template)
+# personal data — never commit (*.example.yaml are the shareable templates)
 profile/profile.yaml
+config.yaml
 *.pdf
 data/
 out/

@@ -4,6 +4,7 @@ import { loadEnv } from "./env.ts";
 
 const env = loadEnv();
 export const boardId = env.TRELLO_BOARD_ID;
+export const boardUrl = `https://trello.com/b/${env.TRELLO_BOARD_ID}`;
 
 export async function trello(path: string, method = "GET", body?: unknown): Promise<unknown> {
   const url = new URL(`https://api.trello.com/1${path}`);

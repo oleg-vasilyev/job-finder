@@ -1,61 +1,70 @@
-export const config = {
-  dbPath: "data/jobs.db",
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { parse } from "yaml";
+import { rootDir } from "./lib/env.ts";
 
-  llm: {
-    scoringModel: "sonnet",
-    packageModel: "sonnet",
-    scoreBatchSize: 8,
-  },
-
-  packages: {
-    outDir: "out/packages",
-    chromePath: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  },
-
-  thresholds: {
-    prepare: 75,
-    review: 60,
-  },
-
+// System defaults. User overrides live in config.yaml (gitignored);
+// config.example.yaml is the shareable template. Anything omitted from
+// config.yaml falls back to these values.
+const defaults = {
+  llm: { scoringModel: "sonnet", packageModel: "sonnet", scoreBatchSize: 8 },
+  thresholds: { prepare: 75, review: 60 },
+  chromePath: "",
   titleFilter: {
     include: [
-      /angular/i,
-      /front[\s-]?end/i,
-      /\bui\b.*(engineer|developer)/i,
-      /typescript/i,
-      /web (developer|engineer)/i,
-      /engineering manager/i,
-      /(team|tech) lead/i,
+      "angular",
+      "front[\\s-]?end",
+      "\\bui\\b.*(engineer|developer)",
+      "typescript",
+      "web (developer|engineer)",
+      "engineering manager",
+      "(team|tech) lead",
     ],
-    exclude: [/\bwordpress\b/i, /\bshopify\b/i, /\bdrupal\b/i, /intern(ship)?\b/i, /\bjunior\b/i],
+    exclude: ["\\bwordpress\\b", "\\bshopify\\b", "\\bdrupal\\b", "intern(ship)?\\b", "\\bjunior\\b"],
   },
-
-  // Вотчлист компаний с публичными ATS-бордами (прямые формы заявок).
-  // Слаги проверяются на лету: несуществующие просто логируются как failed — смело добавляй кандидатов.
-  atsWatchlist: {
-    greenhouse: ["gitlab", "dropbox", "elastic", "grafanalabs", "postman"],
-    lever: [],
-    ashby: ["linear", "ramp"],
+  sources: {
+    linkedin: {
+      pagesPerSearch: 2,
+      searches: [{ keywords: "Frontend", location: "Worldwide", remoteOnly: true }],
+    },
+    remotive: { searches: ["frontend"] },
+    atsWatchlist: { greenhouse: [] as string[], lever: [] as string[], ashby: [] as string[] },
   },
+};
 
-  remotive: {
-    searches: ["angular", "frontend lead", "frontend engineering manager"],
+interface LinkedInSearch {
+  keywords: string;
+  location: string;
+  remoteOnly: boolean;
+}
+
+const userPath = resolve(rootDir, "config.yaml");
+const user: Record<string, any> = existsSync(userPath)
+  ? (parse(readFileSync(userPath, "utf8")) ?? {})
+  : {};
+
+const compile = (patterns: string[]): RegExp[] => patterns.map((p) => new RegExp(p, "i"));
+
+export const config = {
+  dbPath: "data/jobs.db",
+  llm: { ...defaults.llm, ...user.llm },
+  packages: {
+    outDir: "out/packages",
+    chromePath: user.chromePath ?? defaults.chromePath,
   },
-
-  weworkremotely: {
-    feeds: [
-      "https://weworkremotely.com/categories/remote-front-end-programming-jobs.rss",
-      "https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss",
-    ],
+  thresholds: { ...defaults.thresholds, ...user.thresholds },
+  titleFilter: {
+    include: compile(user.titleFilter?.include ?? defaults.titleFilter.include),
+    exclude: compile(user.titleFilter?.exclude ?? defaults.titleFilter.exclude),
   },
-
-  linkedinGuest: {
-    searches: [
-      { keywords: "Angular", location: "Tbilisi, Georgia", remoteOnly: false },
-      { keywords: "Frontend", location: "Tbilisi, Georgia", remoteOnly: false },
-      { keywords: "Engineering Manager", location: "Tbilisi, Georgia", remoteOnly: false },
-      { keywords: "Angular", location: "Worldwide", remoteOnly: true },
-    ],
-    pagesPerSearch: 2,
+  atsWatchlist: (user.sources?.atsWatchlist ?? defaults.sources.atsWatchlist) as {
+    greenhouse: string[];
+    lever: string[];
+    ashby: string[];
+  },
+  remotive: (user.sources?.remotive ?? defaults.sources.remotive) as { searches: string[] },
+  linkedinGuest: (user.sources?.linkedin ?? defaults.sources.linkedin) as {
+    pagesPerSearch: number;
+    searches: LinkedInSearch[];
   },
 };

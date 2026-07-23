@@ -1,0 +1,57 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# OPERATIONAL CONFIG — copy this file to `config.yaml` and adjust.
+#
+# Everything here is optional: anything you omit falls back to a built-in
+# default (see src/config.ts). config.yaml is gitignored; this template is not.
+# Tune it to YOUR stack — the example below is for a React engineer.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Which Claude model to use. "sonnet" is a good default; "haiku" is cheaper for
+# scoring at some quality cost. Requires the Claude CLI logged in, or an API key.
+llm:
+  scoringModel: sonnet
+  packageModel: sonnet
+
+# Score routing (0–100). A job scoring >= review is surfaced on the board;
+# >= prepare also gets an application package auto-generated; below review → archived.
+thresholds:
+  prepare: 75
+  review: 60
+
+# Cheap keyword pre-filter applied before the LLM even sees a job (case-insensitive
+# regex). Keep it broad — it only drops obvious noise. Match your stack.
+titleFilter:
+  include:
+    - react
+    - front[\s-]?end
+    - typescript
+    - web (developer|engineer)
+    - engineering manager
+    - (team|tech) lead
+  exclude:
+    - wordpress
+    - shopify
+    - intern(ship)?
+    - junior
+
+sources:
+  # Public LinkedIn guest search (no login). One entry per saved search.
+  linkedin:
+    pagesPerSearch: 2
+    searches:
+      - { keywords: React, location: "Berlin, Germany", remoteOnly: false }
+      - { keywords: Frontend, location: "Berlin, Germany", remoteOnly: false }
+      - { keywords: React, location: Worldwide, remoteOnly: true }
+  # Remotive API keyword searches.
+  remotive:
+    searches: [react, frontend lead]
+  # Companies with public ATS boards → direct application forms. Slugs are the
+  # company handle in the board URL. Unknown slugs just log a warning, so add freely.
+  atsWatchlist:
+    greenhouse: [figma, vercel] # boards.greenhouse.io/<slug>
+    lever: [] #                     jobs.lever.co/<slug>
+    ashby: [linear] #               jobs.ashbyhq.com/<slug>
+
+# Path to Chrome/Chromium (for CV→PDF and form autofill). Leave empty to rely on
+# the default location for your OS.
+chromePath: ""
