@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { loadEnv } from "./env.ts";
+import { loadEnv } from "../shared/env.ts";
 
 const env = loadEnv();
 export const boardId = env.TRELLO_BOARD_ID;

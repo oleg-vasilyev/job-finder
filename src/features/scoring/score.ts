@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { db } from "./db.ts";
-import { config } from "./config.ts";
-import { rootDir } from "./lib/env.ts";
-import { askClaude, parseJsonReply } from "./lib/llm.ts";
+import { db } from "../../shared/db.ts";
+import { config } from "../../shared/config.ts";
+import { rootDir } from "../../shared/env.ts";
+import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
 
 interface ScoreResult {
   id: number;

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
-import { config } from "../config.ts";
+import { config } from "../shared/config.ts";
 
 export function htmlToPdf(htmlPath: string, pdfPath: string): void {
   const result = spawnSync(

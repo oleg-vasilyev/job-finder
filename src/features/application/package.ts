@@ -1,16 +1,16 @@
 import { mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { db } from "./db.ts";
-import { config } from "./config.ts";
-import { rootDir } from "./lib/env.ts";
-import { askClaude, parseJsonReply } from "./lib/llm.ts";
-import { renderCvHtml, loadProfile, type Tailoring } from "./lib/cvhtml.ts";
-import { htmlToPdf } from "./lib/pdf.ts";
-import { trello, trelloAttachFile, listIdByName } from "./lib/trello.ts";
-import { COLUMNS } from "./lib/columns.ts";
+import { db } from "../../shared/db.ts";
+import { config } from "../../shared/config.ts";
+import { rootDir } from "../../shared/env.ts";
+import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
+import { renderCvHtml, loadProfile, type Tailoring } from "./cv-html.ts";
+import { htmlToPdf } from "../../integrations/chrome-pdf.ts";
+import { trello, trelloAttachFile, listIdByName } from "../../integrations/trello.ts";
+import { COLUMNS } from "../../shared/columns.ts";
 import { scanAndCommentForm } from "./formscan.ts";
-import { sendTelegram } from "./notify.ts";
+import { sendTelegram } from "../../integrations/telegram.ts";
 
 const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
 

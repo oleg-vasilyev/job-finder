@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { rootDir } from "./lib/env.ts";
+import { rootDir } from "./env.ts";
 import { config } from "./config.ts";
 import type { RawJob } from "./types.ts";
 

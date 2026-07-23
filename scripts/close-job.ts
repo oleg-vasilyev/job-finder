@@ -1,7 +1,7 @@
 // Marks a job as closed (pulled by the employer): node scripts/close-job.ts <id>
-import { db } from "../src/db.ts";
-import { trello, listIdByName } from "../src/lib/trello.ts";
-import { COLUMNS } from "../src/lib/columns.ts";
+import { db } from "../src/shared/db.ts";
+import { trello, listIdByName } from "../src/integrations/trello.ts";
+import { COLUMNS } from "../src/shared/columns.ts";
 
 const id = Number(process.argv[2]);
 const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(id) as Record<string, unknown> | undefined;

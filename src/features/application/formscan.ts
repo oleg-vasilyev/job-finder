@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright-core";
-import { config } from "./config.ts";
-import { rootDir } from "./lib/env.ts";
-import { askClaude, parseJsonReply } from "./lib/llm.ts";
-import { trello } from "./lib/trello.ts";
+import { config } from "../../shared/config.ts";
+import { rootDir } from "../../shared/env.ts";
+import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
+import { trello } from "../../integrations/trello.ts";
 
 const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
 

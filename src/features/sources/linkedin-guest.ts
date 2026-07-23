@@ -1,6 +1,6 @@
-import { fetchText } from "../lib/http.ts";
-import { config } from "../config.ts";
-import type { RawJob } from "../types.ts";
+import { fetchText } from "../../shared/http.ts";
+import { config } from "../../shared/config.ts";
+import type { RawJob } from "../../shared/types.ts";
 
 const BASE = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search";
 

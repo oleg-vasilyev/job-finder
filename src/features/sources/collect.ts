@@ -1,11 +1,11 @@
 import { pathToFileURL } from "node:url";
-import { insertJob } from "./db.ts";
-import { config } from "./config.ts";
-import { collectRemotive } from "./collectors/remotive.ts";
-import { collectRemoteOk } from "./collectors/remoteok.ts";
-import { collectLinkedInGuest } from "./collectors/linkedin-guest.ts";
-import { collectAts } from "./collectors/ats.ts";
-import type { RawJob } from "./types.ts";
+import { insertJob } from "../../shared/db.ts";
+import { config } from "../../shared/config.ts";
+import { collectRemotive } from "./remotive.ts";
+import { collectRemoteOk } from "./remoteok.ts";
+import { collectLinkedInGuest } from "./linkedin-guest.ts";
+import { collectAts } from "./ats.ts";
+import type { RawJob } from "../../shared/types.ts";
 
 function passesTitleFilter(job: RawJob): boolean {
   const haystack = `${job.title} ${(job.tags ?? []).join(" ")}`;

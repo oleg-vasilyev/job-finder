@@ -1,15 +1,15 @@
 import { pathToFileURL } from "node:url";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
-import { db } from "./db.ts";
-import { loadEnv } from "./lib/env.ts";
-import { askClaude, parseJsonReply } from "./lib/llm.ts";
-import { trello, listIdByName } from "./lib/trello.ts";
-import { COLUMNS } from "./lib/columns.ts";
-import { fetchLinkedInJob } from "./lib/linkedin-job.ts";
-import { insertJob } from "./db.ts";
-import { config } from "./config.ts";
-import { sendTelegram } from "./notify.ts";
+import { db } from "../../shared/db.ts";
+import { loadEnv } from "../../shared/env.ts";
+import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
+import { trello, listIdByName } from "../../integrations/trello.ts";
+import { COLUMNS } from "../../shared/columns.ts";
+import { fetchLinkedInJob } from "../ingest/linkedin-job.ts";
+import { insertJob } from "../../shared/db.ts";
+import { config } from "../../shared/config.ts";
+import { sendTelegram } from "../../integrations/telegram.ts";
 
 const env = loadEnv();
 

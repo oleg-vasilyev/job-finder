@@ -1,8 +1,8 @@
 import { pathToFileURL } from "node:url";
-import { db } from "./db.ts";
-import { config } from "./config.ts";
-import { trello, boardId } from "./lib/trello.ts";
-import { COLUMNS } from "./lib/columns.ts";
+import { db } from "../../shared/db.ts";
+import { config } from "../../shared/config.ts";
+import { trello, boardId } from "../../integrations/trello.ts";
+import { COLUMNS } from "../../shared/columns.ts";
 
 export interface BoardedJob {
   id: number;

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { config } from "../config.ts";
+import { config } from "../shared/config.ts";
 
 export function askClaude(prompt: string, model = config.llm.scoringModel): string {
   const result = spawnSync(

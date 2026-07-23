@@ -1,7 +1,7 @@
-import { fetchJson, fetchText } from "./http.ts";
+import { fetchJson, fetchText } from "../../shared/http.ts";
 import { fetchLinkedInJob } from "./linkedin-job.ts";
-import { askClaude, parseJsonReply } from "./llm.ts";
-import type { RawJob } from "../types.ts";
+import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
+import type { RawJob } from "../../shared/types.ts";
 
 const clean = (html: string) =>
   html

@@ -1,5 +1,5 @@
-import { fetchText } from "./http.ts";
-import type { RawJob } from "../types.ts";
+import { fetchText } from "../../shared/http.ts";
+import type { RawJob } from "../../shared/types.ts";
 
 const decode = (s: string) =>
   s

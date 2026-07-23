@@ -1,11 +1,11 @@
-import { collectAll } from "./collect.ts";
-import { enrichNew } from "./enrich.ts";
-import { scoreNew } from "./score.ts";
-import { syncBoard } from "./board.ts";
-import { makePackages } from "./package.ts";
-import { sendTelegram } from "./notify.ts";
-import { config } from "./config.ts";
-import { boardUrl } from "./lib/trello.ts";
+import { collectAll } from "./features/sources/collect.ts";
+import { enrichNew } from "./features/sources/enrich.ts";
+import { scoreNew } from "./features/scoring/score.ts";
+import { syncBoard } from "./features/board/board.ts";
+import { makePackages } from "./features/application/package.ts";
+import { sendTelegram } from "./integrations/telegram.ts";
+import { config } from "./shared/config.ts";
+import { boardUrl } from "./integrations/trello.ts";
 
 const startedAt = new Date();
 console.log(`pipeline run ${startedAt.toISOString()}`);

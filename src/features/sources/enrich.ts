@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url";
-import { db } from "./db.ts";
-import { fetchText } from "./lib/http.ts";
+import { db } from "../../shared/db.ts";
+import { fetchText } from "../../shared/http.ts";
 
 const decode = (s: string) =>
   s

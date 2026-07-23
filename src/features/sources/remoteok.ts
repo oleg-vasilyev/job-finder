@@ -1,5 +1,5 @@
-import { fetchJson } from "../lib/http.ts";
-import type { RawJob } from "../types.ts";
+import { fetchJson } from "../../shared/http.ts";
+import type { RawJob } from "../../shared/types.ts";
 
 interface RemoteOkJob {
   id?: string;

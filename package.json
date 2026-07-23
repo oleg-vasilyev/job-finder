@@ -7,11 +7,11 @@
   },
   "scripts": {
     "run:pipeline": "node src/run.ts",
-    "collect": "node src/collect.ts",
-    "enrich": "node src/enrich.ts",
-    "score": "node src/score.ts",
-    "board": "node src/board.ts",
-    "package": "node src/package.ts",
+    "collect": "node src/features/sources/collect.ts",
+    "enrich": "node src/features/sources/enrich.ts",
+    "score": "node src/features/scoring/score.ts",
+    "board": "node src/features/board/board.ts",
+    "package": "node src/features/application/package.ts",
     "setup:phase0": "node scripts/setup-phase0.mjs"
   },
   "dependencies": {

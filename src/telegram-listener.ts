@@ -1,12 +1,12 @@
-import { db, insertJob } from "./db.ts";
-import { fetchJobByUrl } from "./lib/fetch-job.ts";
-import { scoreOne } from "./score.ts";
-import { syncBoard } from "./board.ts";
-import { loadEnv } from "./lib/env.ts";
-import { trello, listIdByName } from "./lib/trello.ts";
-import { COLUMNS } from "./lib/columns.ts";
-import { makePackage, presentForApproval } from "./package.ts";
-import { checkMail } from "./mailmon.ts";
+import { db, insertJob } from "./shared/db.ts";
+import { fetchJobByUrl } from "./features/ingest/fetch-job.ts";
+import { scoreOne } from "./features/scoring/score.ts";
+import { syncBoard } from "./features/board/board.ts";
+import { loadEnv } from "./shared/env.ts";
+import { trello, listIdByName } from "./integrations/trello.ts";
+import { COLUMNS } from "./shared/columns.ts";
+import { makePackage, presentForApproval } from "./features/application/package.ts";
+import { checkMail } from "./features/mail/mailmon.ts";
 
 const env = loadEnv();
 const TG = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;

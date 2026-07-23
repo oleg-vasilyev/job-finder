@@ -1,6 +1,6 @@
-import { fetchJson } from "../lib/http.ts";
-import { config } from "../config.ts";
-import type { RawJob } from "../types.ts";
+import { fetchJson } from "../../shared/http.ts";
+import { config } from "../../shared/config.ts";
+import type { RawJob } from "../../shared/types.ts";
 
 const strip = (html: string) =>
   html

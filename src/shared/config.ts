@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
-import { rootDir } from "./lib/env.ts";
+import { rootDir } from "./env.ts";
 
 // System defaults. User overrides live in config.yaml (gitignored);
 // config.example.yaml is the shareable template. Anything omitted from
