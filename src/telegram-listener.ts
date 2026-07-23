@@ -5,10 +5,8 @@ import { syncBoard } from "./board.ts";
 import { loadEnv } from "./lib/env.ts";
 import { trello, listIdByName } from "./lib/trello.ts";
 import { COLUMNS } from "./lib/columns.ts";
-import { makePackage, notifyPackageReady } from "./package.ts";
+import { makePackage, presentForApproval } from "./package.ts";
 import { checkMail } from "./mailmon.ts";
-import { submitApplication } from "./submit.ts";
-import { sendTelegramPhoto } from "./notify.ts";
 
 const env = loadEnv();
 const TG = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;
@@ -26,89 +24,77 @@ async function tg(method: string, payload: Record<string, unknown>): Promise<any
 const reply = (text: string) =>
   tg("sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, text: text.slice(0, 4000), disable_web_page_preview: true });
 
-async function moveJob(jobId: number, column: string, newStatus: string): Promise<string> {
-  const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as Record<string, unknown> | undefined;
-  if (!job) return `Job #${jobId} not found`;
+// Replace a message's text and drop its inline buttons (so they can't be re-clicked).
+async function finalizeMessage(chatId: number, messageId: number, text: string): Promise<void> {
+  await tg("editMessageText", {
+    chat_id: chatId,
+    message_id: messageId,
+    text: text.slice(0, 4000),
+    disable_web_page_preview: true,
+  });
+}
+
+type Callback = {
+  id: string;
+  data?: string;
+  message?: { message_id: number; chat: { id: number }; text?: string };
+};
+
+// While set, the next text message from the user is the cancellation reason for this job.
+let pendingCancel: number | null = null;
+
+async function moveCard(job: Record<string, unknown>, column: string): Promise<void> {
   if (job.trello_card_id) {
     await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName(column) });
   }
-  db.prepare(
-    "UPDATE jobs SET status = ?, applied_at = CASE WHEN ? = 'applied' THEN datetime('now') ELSE applied_at END WHERE id = ?"
-  ).run(newStatus, newStatus, jobId);
-  return `${job.title} — ${job.company}: → ${column}`;
 }
 
-async function runSubmit(jobId: number, dryRun: boolean): Promise<void> {
-  const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as Record<string, unknown> | undefined;
-  if (!job) {
-    await reply(`Job #${jobId} not found`);
-    return;
-  }
-  await reply(`${dryRun ? "Dry-fill" : "Filling and submitting"}: ${job.title} — ${job.company}…`);
-  try {
-    const res = await submitApplication(job, { dryRun });
-    const notes = res.notes.length > 0 ? `\n${res.notes.join("\n")}` : "";
-    if (res.status === "submitted") {
-      await moveJob(jobId, COLUMNS.applied, "applied");
-      await sendTelegramPhoto(res.screenshotPath, `✅ Application submitted: ${job.title} — ${job.company}${notes}`);
-    } else if (res.status === "filled_dry") {
-      await sendTelegramPhoto(res.screenshotPath, `Dry-fill (NOT submitted): ${job.title}${notes}`);
-    } else {
-      await sendTelegramPhoto(
-        res.screenshotPath,
-        `⚠️ Not submitted — needs you: ${job.title} — ${job.company}${notes}\n${job.url}`
-      );
-    }
-  } catch (e) {
-    await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
-  }
-}
-
-async function handleCallback(cb: { id: string; data?: string }): Promise<void> {
+async function handleCallback(cb: Callback): Promise<void> {
   const [action, idStr] = (cb.data ?? "").split(":");
   const jobId = Number(idStr);
-  let note = "OK";
+  const msg = cb.message;
+  const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as Record<string, unknown> | undefined;
+  if (!job) {
+    await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Job not found" });
+    return;
+  }
+  const label = `${job.title} — ${job.company}`;
+
   try {
-    if (action === "done") note = await moveJob(jobId, COLUMNS.applied, "applied");
-    else if (action === "skip") note = await moveJob(jobId, COLUMNS.rejected, "skipped");
-    else if (action === "submit") {
-      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Submitting…" });
-      await runSubmit(jobId, false);
-      return;
-    } else if (action === "pkg") {
-      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Building package…" });
-      const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as
-        | Record<string, unknown>
-        | undefined;
-      if (!job) {
-        await reply(`Job #${jobId} not found`);
-        return;
-      }
-      await reply(`Preparing package: ${job.title} — ${job.company}, ~1 min…`);
-      try {
-        await makePackage(job);
-      } catch (e) {
-        await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
-      }
-      return;
+    if (action === "approve") {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Approving…" });
+      if (msg) await finalizeMessage(msg.chat.id, msg.message_id, `✅ Approved: ${label}\nPreparing the package…`);
+      await moveCard(job, COLUMNS.readyToApprove);
+      await presentForApproval(job); // builds package (if needed), scans form, sends the approval card
+    } else if (action === "decline") {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Declined" });
+      await moveCard(job, COLUMNS.rejected);
+      db.prepare("UPDATE jobs SET status = 'skipped' WHERE id = ?").run(jobId);
+      if (msg) await finalizeMessage(msg.chat.id, msg.message_id, `🚫 Declined: ${label}`);
+    } else if (action === "done") {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Marked as applied" });
+      await moveCard(job, COLUMNS.applied);
+      db.prepare("UPDATE jobs SET status = 'applied', applied_at = datetime('now') WHERE id = ?").run(jobId);
+      if (msg) await finalizeMessage(msg.chat.id, msg.message_id, `✅ Applied: ${label}`);
+    } else if (action === "cancel") {
+      pendingCancel = jobId;
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Send the reason" });
+      if (msg) await finalizeMessage(msg.chat.id, msg.message_id, `🚫 Cancelling: ${label}`);
+      await reply(`Why are you cancelling "${label}"? Send the reason in one message.`);
     }
   } catch (e) {
-    note = `Error: ${(e as Error).message.slice(0, 150)}`;
+    await reply(`Error: ${(e as Error).message.slice(0, 300)}`);
   }
-  await tg("answerCallbackQuery", { callback_query_id: cb.id, text: note.slice(0, 190) });
-  await reply(note);
 }
 
 // Manually add a job by URL: fetch the description, score it, put it on the
-// board, build a package. Score doesn't gate — a manual add is an intent signal.
+// board, then run the full approval flow. Score doesn't gate — a manual add is intent.
 async function addByUrl(url: string): Promise<void> {
   const existing = db
     .prepare("SELECT id, title, company, status FROM jobs WHERE url = ? OR url LIKE ?")
     .get(url, `${url}%`) as Record<string, unknown> | undefined;
   if (existing) {
-    await reply(
-      `Already in the pipeline: #${existing.id} ${existing.title} — ${existing.company} (status: ${existing.status})`
-    );
+    await reply(`Already in the pipeline: #${existing.id} ${existing.title} — ${existing.company} (status: ${existing.status})`);
     return;
   }
 
@@ -138,94 +124,100 @@ async function addByUrl(url: string): Promise<void> {
     await reply(`Score ${verdict.score}. ${verdict.summary ?? ""}${flags}\n\nBuilding the package…`);
   }
 
-  // Goes on the board regardless of score — a manual add is deliberate, not a radar find.
   db.prepare("UPDATE jobs SET status = 'scored' WHERE id = ?").run(row.id);
   await syncBoard();
-
   const jobRow = db.prepare("SELECT * FROM jobs WHERE id = ?").get(row.id) as Record<string, unknown>;
-  await makePackage(jobRow);
+  await presentForApproval(jobRow);
+}
+
+// /review — send every card currently in the Review column, each with Approve/Decline.
+async function sendReview(): Promise<void> {
+  const listId = await listIdByName(COLUMNS.review);
+  const cards = (await trello(`/lists/${listId}/cards?fields=id`)) as Array<{ id: string }>;
+  if (cards.length === 0) {
+    await reply(`"${COLUMNS.review}" is empty.`);
+    return;
+  }
+  const cardIds = new Set(cards.map((c) => c.id));
+  const jobs = (
+    db
+      .prepare("SELECT id, title, company, location, score, score_json, url, trello_card_id FROM jobs WHERE trello_card_id IS NOT NULL ORDER BY score DESC")
+      .all() as Array<Record<string, unknown>>
+  ).filter((j) => cardIds.has(String(j.trello_card_id)));
+
+  await reply(`${jobs.length} card(s) in "${COLUMNS.review}":`);
+  for (const job of jobs) {
+    const meta = JSON.parse(String(job.score_json ?? "{}"));
+    const text = `[${job.score}] ${job.title} — ${job.company}${job.location ? `\n📍 ${job.location}` : ""}\n${meta.summary ?? ""}`;
+    await tg("sendMessage", {
+      chat_id: env.TELEGRAM_CHAT_ID,
+      text,
+      disable_web_page_preview: true,
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: "🔗 Job", url: job.url },
+            { text: "✅ Approve", callback_data: `approve:${job.id}` },
+            { text: "🚫 Decline", callback_data: `decline:${job.id}` },
+          ],
+        ],
+      },
+    });
+    await new Promise((r) => setTimeout(r, 200));
+  }
 }
 
 async function handleText(text: string): Promise<void> {
   const t = text.trim();
-  if (/^(\/)?add\s+https?:\/\/\S+/i.test(t)) {
+
+  // A pending cancellation is waiting for its reason.
+  if (pendingCancel !== null && !t.startsWith("/")) {
+    const jobId = pendingCancel;
+    pendingCancel = null;
+    const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as Record<string, unknown> | undefined;
+    if (!job) {
+      await reply(`Job #${jobId} not found.`);
+      return;
+    }
+    if (job.trello_card_id) {
+      await trello(`/cards/${job.trello_card_id}/actions/comments`, "POST", { text: `**Cancelled** — ${t}` });
+      await moveCard(job, COLUMNS.rejected);
+    }
+    db.prepare("UPDATE jobs SET status = 'skipped' WHERE id = ?").run(jobId);
+    await reply(`Cancelled ${job.title} — ${job.company}. Reason saved to the card.`);
+    return;
+  }
+
+  if (/^\/?add\s+https?:\/\/\S+/i.test(t) || /^https?:\/\/\S+$/i.test(t)) {
     const url = t.match(/https?:\/\/\S+/)![0];
     try {
       await addByUrl(url);
     } catch (e) {
       await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
     }
-  } else if (/^https?:\/\/\S+$/i.test(t)) {
-    // A bare link with no command — add it too.
+  } else if (t === "/review" || t === "review") {
     try {
-      await addByUrl(t);
+      await sendReview();
     } catch (e) {
       await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
     }
-  } else if (t === "/status" || t === "status") {
-    const rows = db.prepare("SELECT status, COUNT(*) c FROM jobs GROUP BY status ORDER BY c DESC").all() as Array<{
-      status: string;
-      c: number;
-    }>;
-    await reply("Statuses:\n" + rows.map((r) => `${r.status}: ${r.c}`).join("\n"));
-  } else if (/^(\/)?pkg\s+\d+$/.test(t)) {
-    const jobId = Number(t.match(/\d+/)![0]);
-    const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as Record<string, unknown> | undefined;
-    if (!job) {
-      await reply(`Job #${jobId} not found`);
-      return;
-    }
-    await reply(`Preparing package for #${jobId} ${job.title} — ${job.company}, ~1 min…`);
-    try {
-      await makePackage(job);
-    } catch (e) {
-      await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
-    }
-  } else if (t === "/list" || t === "list") {
-    const rows = db
-      .prepare(
-        "SELECT id, score, title, company, location FROM jobs WHERE status = 'on_board' AND package_dir IS NULL ORDER BY score DESC LIMIT 10"
-      )
-      .all() as Array<Record<string, unknown>>;
-    if (rows.length === 0) {
-      await reply(`"${COLUMNS.review}" is empty — every card already has a package.`);
-      return;
-    }
-    const lines = rows.map(
-      (r) => `#${r.id} · [${r.score}] ${r.title} — ${r.company}${r.location ? ` (${r.location})` : ""}`
-    );
-    const buttons = rows.map((r) => [
-      { text: `📦 #${r.id} ${String(r.company).slice(0, 22)}`, callback_data: `pkg:${r.id}` },
-    ]);
-    await tg("sendMessage", {
-      chat_id: env.TELEGRAM_CHAT_ID,
-      text: `Cards without a package (${rows.length}):\n\n${lines.join("\n")}\n\nTap a button — I'll build the CV and cover letter.`,
-      disable_web_page_preview: true,
-      reply_markup: { inline_keyboard: buttons },
-    });
-  } else if (/^(\/)?dry\s+\d+$/.test(t)) {
-    await runSubmit(Number(t.match(/\d+/)![0]), true);
-  } else if (/^(\/)?submit\s+\d+$/.test(t)) {
-    await runSubmit(Number(t.match(/\d+/)![0]), false);
-  } else if (t === "/help" || t === "help") {
+  } else if (t === "/help" || t === "help" || t === "/start") {
     await reply(
       [
         "Commands:",
-        "add <url> — add a job manually (or just send a link)",
-        `list — cards in "${COLUMNS.review}" without a package, with build buttons`,
-        "status — counts by status",
-        "pkg <id> — build an application package for a job",
-        "dry <id> — dry-fill the form (no submit, I'll send a screenshot)",
-        "submit <id> — fill the form and submit",
+        "/add <url> — add a job manually (or just send a link)",
+        "/review — show cards awaiting review, with Approve / Decline buttons",
+        "/help — this message",
         "",
-        "Buttons under pings: 🚀 Submit / ✅ Applied / 🚫 Skip",
+        "Approve → builds the package and sends it here to apply.",
+        "On the approval card: ✅ Applied, or 🚫 Cancel (I'll ask for a reason).",
       ].join("\n")
     );
   }
 }
 
-// Watches the "Ready to approve" column: when a card is dragged there by hand,
-// send it to Telegram with buttons (building a package first if there is none).
+// Watches "Ready to approve": when a card is dragged there by hand, run the
+// approval flow (build a package if there is none, scan the form, send the card).
 async function checkApprovalColumn(): Promise<void> {
   const listId = await listIdByName(COLUMNS.readyToApprove);
   const cards = (await trello(`/lists/${listId}/cards?fields=id`)) as Array<{ id: string }>;
@@ -236,15 +228,9 @@ async function checkApprovalColumn(): Promise<void> {
       .prepare("SELECT * FROM jobs WHERE trello_card_id = ? AND approval_notified_at IS NULL")
       .get(card.id) as Record<string, unknown> | undefined;
     if (!job) continue;
-
-    db.prepare("UPDATE jobs SET approval_notified_at = datetime('now') WHERE id = ?").run(job.id);
     try {
-      if (!job.package_dir) {
-        await reply(`Dragged into "${COLUMNS.readyToApprove}": ${job.title} — ${job.company}. No package yet, building…`);
-        await makePackage(job);
-      } else {
-        await notifyPackageReady(job);
-      }
+      await reply(`Dragged into "${COLUMNS.readyToApprove}": ${job.title} — ${job.company}. Preparing…`);
+      await presentForApproval(job);
     } catch (e) {
       await reply(`Couldn't prepare #${job.id}: ${(e as Error).message.slice(0, 300)}`);
     }
@@ -263,12 +249,23 @@ async function checkApprovalColumn(): Promise<void> {
   }
 }
 
+async function registerCommands(): Promise<void> {
+  await tg("setMyCommands", {
+    commands: [
+      { command: "add", description: "Add a job by URL" },
+      { command: "review", description: "Cards awaiting review (Approve / Decline)" },
+      { command: "help", description: "Show commands" },
+    ],
+  });
+}
+
 let lastBoardCheck = 0;
 const BOARD_INTERVAL = 60 * 1000;
 let lastMailCheck = 0;
 const MAIL_INTERVAL = 20 * 60 * 1000;
 
 console.log("telegram-listener: started");
+await registerCommands();
 let offset = 0;
 while (true) {
   try {

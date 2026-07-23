@@ -9,7 +9,7 @@ import { renderCvHtml, loadProfile, type Tailoring } from "./lib/cvhtml.ts";
 import { htmlToPdf } from "./lib/pdf.ts";
 import { trello, trelloAttachFile, listIdByName } from "./lib/trello.ts";
 import { COLUMNS } from "./lib/columns.ts";
-import { detectAts } from "./submit.ts";
+import { scanAndCommentForm } from "./formscan.ts";
 import { sendTelegram } from "./notify.ts";
 
 const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
@@ -53,8 +53,12 @@ Format:
 const slug = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "company";
 
+// Builds the tailored CV + cover letter + form answers, writes them to disk,
+// and attaches them to the Trello card (moving it to "Ready to approve").
+// Does NOT notify — presentForApproval owns the Telegram side.
 export async function makePackage(job: Record<string, unknown>): Promise<string> {
   console.log(`package: generating for #${job.id} ${job.title} — ${job.company}`);
+  const profile = loadProfile();
   const reply = askClaude(buildPrompt(job), config.llm.packageModel);
   const t = parseJsonReply(reply) as Tailoring;
 
@@ -71,16 +75,29 @@ export async function makePackage(job: Record<string, unknown>): Promise<string>
     "utf8"
   );
 
+  const nameSlug = slug(String(profile.identity?.name ?? "candidate"));
   const htmlPath = resolve(dir, "cv.html");
-  const pdfPath = resolve(dir, `Aleh_Vasilyeu_CV_${slug(String(job.company))}.pdf`);
-  writeFileSync(htmlPath, renderCvHtml(loadProfile(), t), "utf8");
+  const pdfPath = resolve(dir, `${nameSlug}_CV_${slug(String(job.company))}.pdf`);
+  writeFileSync(htmlPath, renderCvHtml(profile, t), "utf8");
   htmlToPdf(htmlPath, pdfPath);
 
   db.prepare("UPDATE jobs SET package_dir = ? WHERE id = ?").run(dir, job.id);
   await attachPackageToCard({ ...job, package_dir: dir });
   console.log(`package: done → ${dir}`);
-  await notifyPackageReady(job);
   return dir;
+}
+
+// The full "put this job in front of me for approval" flow, used by the radar,
+// the /review approve button, and the manual drag watcher:
+//   ensure a package exists → scan the apply form → send the Telegram card.
+export async function presentForApproval(job: Record<string, unknown>): Promise<void> {
+  if (!job.package_dir) {
+    await makePackage(job);
+    job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(job.id) as Record<string, unknown>;
+  }
+  await scanAndCommentForm(job);
+  await sendApprovalCard(job);
+  db.prepare("UPDATE jobs SET approval_notified_at = datetime('now') WHERE id = ?").run(job.id);
 }
 
 // Prefix that marks the bot's auto-generated package comment. Used both to
@@ -129,31 +146,23 @@ export async function attachPackageToCard(job: Record<string, unknown>): Promise
   await trello(`/cards/${cardId}`, "PUT", { idList: await listIdByName(COLUMNS.readyToApprove) });
 }
 
-export async function notifyPackageReady(job: Record<string, unknown>): Promise<void> {
+// Sends the Telegram approval card for a job that's ready to approve.
+async function sendApprovalCard(job: Record<string, unknown>): Promise<void> {
   if (!job.trello_card_id) return;
-  db.prepare("UPDATE jobs SET approval_notified_at = datetime('now') WHERE id = ?").run(job.id);
   const card = (await trello(`/cards/${job.trello_card_id}`, "GET")) as { shortUrl: string };
-  const autoSubmitable = detectAts(String(job.url)) !== null;
-  const actionRow = autoSubmitable
-    ? [
-        { text: "🚀 Submit", callback_data: `submit:${job.id}` },
-        { text: "✅ Applied myself", callback_data: `done:${job.id}` },
-        { text: "🚫 Skip", callback_data: `skip:${job.id}` },
-      ]
-    : [
-        { text: "✅ Applied", callback_data: `done:${job.id}` },
-        { text: "🚫 Skip", callback_data: `skip:${job.id}` },
-      ];
   await sendTelegram(
-    `Application package ready: [${job.score}] ${job.title} — ${job.company}\nCheck the CV and cover letter on the card${autoSubmitable ? " — I can submit it, tap “Submit”" : ", apply and mark it with a button"}.`,
+    `Ready to approve: [${job.score}] ${job.title} — ${job.company}\nCV, cover letter and form answers are on the card. Apply, then mark it here.`,
     {
       reply_markup: {
         inline_keyboard: [
           [
-            { text: "🔗 Вакансия", url: job.url },
-            { text: "📋 Карточка", url: card.shortUrl },
+            { text: "🔗 Job", url: job.url },
+            { text: "📋 Trello card", url: card.shortUrl },
           ],
-          actionRow,
+          [
+            { text: "✅ Applied", callback_data: `done:${job.id}` },
+            { text: "🚫 Cancel", callback_data: `cancel:${job.id}` },
+          ],
         ],
       },
     }
@@ -170,7 +179,7 @@ export async function makePackages(): Promise<number> {
   let made = 0;
   for (const job of rows) {
     try {
-      await makePackage(job);
+      await presentForApproval(job);
       made++;
     } catch (e) {
       console.error(`package: #${job.id} failed — ${(e as Error).message}`);
