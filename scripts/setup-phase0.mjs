@@ -28,7 +28,7 @@ console.log(`telegram bot: @${me.result.username}`);
 const board = await trello(`/boards/${env.TRELLO_BOARD_ID}`, { fields: "name,url,shortUrl" });
 console.log(`trello board: "${board.name}" ${board.shortUrl}`);
 
-const wanted = ["Inbox", "Посмотреть", "Готово к апруву", "Отправлено", "Интервью", "Оффер", "Отказ / Архив"];
+const wanted = ["Inbox", "Review", "Ready to approve", "Applied", "Interview", "Offer", "Rejected / Archived"];
 const existing = await trello(`/boards/${env.TRELLO_BOARD_ID}/lists`, { filter: "open", fields: "name" });
 const existingNames = existing.map((l) => l.name);
 console.log(`existing lists: ${existingNames.join(", ") || "(none)"}`);
@@ -52,10 +52,10 @@ for (const l of existing) {
 }
 
 const text = [
-  "Система на связи. Фаза 0 завершена:",
-  `— борда: ${board.shortUrl}`,
-  "— колонки: " + wanted.join(" → "),
-  "Дальше: сборщики вакансий и скоринг (фаза 1).",
+  "Setup complete.",
+  `— board: ${board.shortUrl}`,
+  "— columns: " + wanted.join(" → "),
+  "Next: job collectors and scoring.",
 ].join("\n");
 const sent = await fetch(`${TG}/sendMessage`, {
   method: "POST",

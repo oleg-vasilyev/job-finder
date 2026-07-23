@@ -2,8 +2,9 @@
 // чтобы новый вотчер колонки не прислал их повторно.
 import { db } from "../src/db.ts";
 import { trello, listIdByName } from "../src/lib/trello.ts";
+import { COLUMNS } from "../src/lib/columns.ts";
 
-const listId = await listIdByName("Готово к апруву");
+const listId = await listIdByName(COLUMNS.readyToApprove);
 const cards = (await trello(`/lists/${listId}/cards?fields=id,name`)) as Array<{
   id: string;
   name: string;

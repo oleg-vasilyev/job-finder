@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { db } from "./db.ts";
 import { config } from "./config.ts";
 import { trello, boardId } from "./lib/trello.ts";
+import { COLUMNS } from "./lib/columns.ts";
 
 export interface BoardedJob {
   id: number;
@@ -37,19 +38,19 @@ export async function syncBoard(): Promise<BoardedJob[]> {
   for (const row of rows) {
     const score = Number(row.score);
     const meta = JSON.parse(String(row.score_json ?? "{}"));
-    const listName = score >= config.thresholds.prepare ? "Inbox" : "Посмотреть";
+    const listName = score >= config.thresholds.prepare ? COLUMNS.inbox : COLUMNS.review;
     const descLines = [
-      `**ID вакансии:** #${row.id} (для команд бота: \`pkg ${row.id}\`)`,
-      `**Ссылка:** ${row.url}`,
-      `**Локация:** ${row.location || "—"}`,
-      `**Зарплата:** ${row.salary || "не указана"}`,
-      `**Источник:** ${row.source}`,
+      `**Job ID:** #${row.id} (for bot commands: \`pkg ${row.id}\`)`,
+      `**Link:** ${row.url}`,
+      `**Location:** ${row.location || "—"}`,
+      `**Salary:** ${row.salary || "not listed"}`,
+      `**Source:** ${row.source}`,
       "",
-      `**Резюме:** ${meta.summary ?? "—"}`,
-      `**Совпало:** ${(meta.matched ?? []).join(", ") || "—"}`,
-      `**Пробелы:** ${(meta.gaps ?? []).join(", ") || "—"}`,
-      `**Ред-флаги:** ${(meta.red_flags ?? []).join(", ") || "нет"}`,
-      `**Тип роли:** ${meta.role_type === "em" ? "Engineering Manager" : "IC"}`,
+      `**Summary:** ${meta.summary ?? "—"}`,
+      `**Matched:** ${(meta.matched ?? []).join(", ") || "—"}`,
+      `**Gaps:** ${(meta.gaps ?? []).join(", ") || "—"}`,
+      `**Red flags:** ${(meta.red_flags ?? []).join(", ") || "none"}`,
+      `**Role type:** ${meta.role_type === "em" ? "Engineering Manager" : "IC"}`,
     ];
     const card = (await trello("/cards", "POST", {
       idList: listId(listName),

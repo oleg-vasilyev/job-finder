@@ -86,18 +86,18 @@ async function fromLinkedIn(url: string): Promise<RawJob | null> {
   return job ? { ...job, source: "manual:linkedin" } : null;
 }
 
-// Незнакомый сайт: скачиваем страницу и просим Claude вытащить поля.
+// Unknown site: fetch the page and ask Claude to extract the fields.
 async function fromGenericPage(url: string): Promise<RawJob> {
   const text = clean(await fetchText(url)).slice(0, 12000);
   const reply = askClaude(
-    `Это текст страницы с описанием вакансии. Верни ТОЛЬКО JSON-объект с полями:
-{"title":"...","company":"...","location":"...","description":"полное описание вакансии: обязанности, требования, стек, условия"}
+    `This is the text of a job-posting page. Return ONLY a JSON object with these fields:
+{"title":"...","company":"...","location":"...","description":"the full job posting: responsibilities, requirements, stack, terms"}
 
-Ничего не выдумывай: если поля нет на странице — пустая строка. description должен содержать сам текст вакансии, а не пересказ.
+Invent nothing: if a field is not on the page, use an empty string. "description" must contain the actual posting text, not a summary.
 
-<страница url="${url}">
+<page url="${url}">
 ${text}
-</страница>`
+</page>`
   );
   const parsed = parseJsonReply(reply) as Record<string, string>;
   return {

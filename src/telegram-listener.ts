@@ -4,6 +4,7 @@ import { scoreOne } from "./score.ts";
 import { syncBoard } from "./board.ts";
 import { loadEnv } from "./lib/env.ts";
 import { trello, listIdByName } from "./lib/trello.ts";
+import { COLUMNS } from "./lib/columns.ts";
 import { makePackage, notifyPackageReady } from "./package.ts";
 import { checkMail } from "./mailmon.ts";
 import { submitApplication } from "./submit.ts";
@@ -25,102 +26,100 @@ async function tg(method: string, payload: Record<string, unknown>): Promise<any
 const reply = (text: string) =>
   tg("sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, text: text.slice(0, 4000), disable_web_page_preview: true });
 
-async function moveJob(jobId: number, listName: string, newStatus: string): Promise<string> {
+async function moveJob(jobId: number, column: string, newStatus: string): Promise<string> {
   const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as Record<string, unknown> | undefined;
-  if (!job) return `Вакансия #${jobId} не найдена`;
+  if (!job) return `Job #${jobId} not found`;
   if (job.trello_card_id) {
-    await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName(listName) });
+    await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName(column) });
   }
-  db.prepare("UPDATE jobs SET status = ?, applied_at = CASE WHEN ? = 'applied' THEN datetime('now') ELSE applied_at END WHERE id = ?").run(
-    newStatus,
-    newStatus,
-    jobId
-  );
-  return `${job.title} — ${job.company}: → ${listName}`;
+  db.prepare(
+    "UPDATE jobs SET status = ?, applied_at = CASE WHEN ? = 'applied' THEN datetime('now') ELSE applied_at END WHERE id = ?"
+  ).run(newStatus, newStatus, jobId);
+  return `${job.title} — ${job.company}: → ${column}`;
 }
 
 async function runSubmit(jobId: number, dryRun: boolean): Promise<void> {
   const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as Record<string, unknown> | undefined;
   if (!job) {
-    await reply(`Вакансия #${jobId} не найдена`);
+    await reply(`Job #${jobId} not found`);
     return;
   }
-  await reply(`${dryRun ? "Пробное заполнение" : "Заполняю и подаю"}: ${job.title} — ${job.company}…`);
+  await reply(`${dryRun ? "Dry-fill" : "Filling and submitting"}: ${job.title} — ${job.company}…`);
   try {
     const res = await submitApplication(job, { dryRun });
     const notes = res.notes.length > 0 ? `\n${res.notes.join("\n")}` : "";
     if (res.status === "submitted") {
-      await moveJob(jobId, "Отправлено", "applied");
-      await sendTelegramPhoto(res.screenshotPath, `✅ Заявка отправлена: ${job.title} — ${job.company}${notes}`);
+      await moveJob(jobId, COLUMNS.applied, "applied");
+      await sendTelegramPhoto(res.screenshotPath, `✅ Application submitted: ${job.title} — ${job.company}${notes}`);
     } else if (res.status === "filled_dry") {
-      await sendTelegramPhoto(res.screenshotPath, `Пробное заполнение (НЕ отправлено): ${job.title}${notes}`);
+      await sendTelegramPhoto(res.screenshotPath, `Dry-fill (NOT submitted): ${job.title}${notes}`);
     } else {
       await sendTelegramPhoto(
         res.screenshotPath,
-        `⚠️ Не отправил — нужно твоё участие: ${job.title} — ${job.company}${notes}\n${job.url}`
+        `⚠️ Not submitted — needs you: ${job.title} — ${job.company}${notes}\n${job.url}`
       );
     }
   } catch (e) {
-    await reply(`Не вышло: ${(e as Error).message.slice(0, 300)}`);
+    await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
   }
 }
 
 async function handleCallback(cb: { id: string; data?: string }): Promise<void> {
   const [action, idStr] = (cb.data ?? "").split(":");
   const jobId = Number(idStr);
-  let note = "Ок";
+  let note = "OK";
   try {
-    if (action === "done") note = await moveJob(jobId, "Отправлено", "applied");
-    else if (action === "skip") note = await moveJob(jobId, "Отказ / Архив", "skipped");
+    if (action === "done") note = await moveJob(jobId, COLUMNS.applied, "applied");
+    else if (action === "skip") note = await moveJob(jobId, COLUMNS.rejected, "skipped");
     else if (action === "submit") {
-      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Запускаю подачу…" });
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Submitting…" });
       await runSubmit(jobId, false);
       return;
     } else if (action === "pkg") {
-      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Собираю пакет…" });
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Building package…" });
       const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as
         | Record<string, unknown>
         | undefined;
       if (!job) {
-        await reply(`Вакансия #${jobId} не найдена`);
+        await reply(`Job #${jobId} not found`);
         return;
       }
-      await reply(`Готовлю пакет: ${job.title} — ${job.company}, ~1 минута…`);
+      await reply(`Preparing package: ${job.title} — ${job.company}, ~1 min…`);
       try {
         await makePackage(job);
       } catch (e) {
-        await reply(`Не вышло: ${(e as Error).message.slice(0, 300)}`);
+        await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
       }
       return;
     }
   } catch (e) {
-    note = `Ошибка: ${(e as Error).message.slice(0, 150)}`;
+    note = `Error: ${(e as Error).message.slice(0, 150)}`;
   }
   await tg("answerCallbackQuery", { callback_query_id: cb.id, text: note.slice(0, 190) });
   await reply(note);
 }
 
-// Ручное добавление вакансии по ссылке: тянем описание, скорим, кладём на борду,
-// собираем пакет. Балл не блокирует — раз добавил вручную, значит интересно.
+// Manually add a job by URL: fetch the description, score it, put it on the
+// board, build a package. Score doesn't gate — a manual add is an intent signal.
 async function addByUrl(url: string): Promise<void> {
   const existing = db
     .prepare("SELECT id, title, company, status FROM jobs WHERE url = ? OR url LIKE ?")
     .get(url, `${url}%`) as Record<string, unknown> | undefined;
   if (existing) {
     await reply(
-      `Уже в пайплайне: #${existing.id} ${existing.title} — ${existing.company} (статус: ${existing.status})`
+      `Already in the pipeline: #${existing.id} ${existing.title} — ${existing.company} (status: ${existing.status})`
     );
     return;
   }
 
-  await reply("Тяну описание вакансии…");
+  await reply("Fetching the job description…");
   const job = await fetchJobByUrl(url);
   if (!job.title) {
-    await reply("Не смог разобрать страницу — пришли прямую ссылку на вакансию.");
+    await reply("Couldn't parse the page — send a direct link to the job posting.");
     return;
   }
   if (!insertJob(job)) {
-    await reply(`Похоже, такая вакансия уже есть: ${job.title} — ${job.company}`);
+    await reply(`Looks like this job is already tracked: ${job.title} — ${job.company}`);
     return;
   }
 
@@ -128,18 +127,18 @@ async function addByUrl(url: string): Promise<void> {
     | { id: number }
     | undefined;
   if (!row) {
-    await reply("Вставил, но не нашёл в базе — странно, посмотри логи.");
+    await reply("Inserted but not found in the DB — odd, check the logs.");
     return;
   }
 
-  await reply(`Нашёл: ${job.title} — ${job.company}${job.location ? ` (${job.location})` : ""}. Оцениваю…`);
+  await reply(`Found: ${job.title} — ${job.company}${job.location ? ` (${job.location})` : ""}. Scoring…`);
   const verdict = await scoreOne(row.id);
   if (verdict) {
-    const flags = verdict.red_flags?.length ? `\nРед-флаги: ${verdict.red_flags.join(", ")}` : "";
-    await reply(`Балл ${verdict.score}. ${verdict.summary ?? ""}${flags}\n\nСобираю пакет…`);
+    const flags = verdict.red_flags?.length ? `\nRed flags: ${verdict.red_flags.join(", ")}` : "";
+    await reply(`Score ${verdict.score}. ${verdict.summary ?? ""}${flags}\n\nBuilding the package…`);
   }
 
-  // На борду кладём независимо от балла — это осознанное добавление, не находка радара.
+  // Goes on the board regardless of score — a manual add is deliberate, not a radar find.
   db.prepare("UPDATE jobs SET status = 'scored' WHERE id = ?").run(row.id);
   await syncBoard();
 
@@ -154,33 +153,33 @@ async function handleText(text: string): Promise<void> {
     try {
       await addByUrl(url);
     } catch (e) {
-      await reply(`Не получилось: ${(e as Error).message.slice(0, 300)}`);
+      await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
     }
   } else if (/^https?:\/\/\S+$/i.test(t)) {
-    // Просто ссылка без команды — тоже добавляем.
+    // A bare link with no command — add it too.
     try {
       await addByUrl(t);
     } catch (e) {
-      await reply(`Не получилось: ${(e as Error).message.slice(0, 300)}`);
+      await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
     }
   } else if (t === "/status" || t === "status") {
     const rows = db.prepare("SELECT status, COUNT(*) c FROM jobs GROUP BY status ORDER BY c DESC").all() as Array<{
       status: string;
       c: number;
     }>;
-    await reply("Статусы:\n" + rows.map((r) => `${r.status}: ${r.c}`).join("\n"));
+    await reply("Statuses:\n" + rows.map((r) => `${r.status}: ${r.c}`).join("\n"));
   } else if (/^(\/)?pkg\s+\d+$/.test(t)) {
     const jobId = Number(t.match(/\d+/)![0]);
     const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(jobId) as Record<string, unknown> | undefined;
     if (!job) {
-      await reply(`Вакансия #${jobId} не найдена`);
+      await reply(`Job #${jobId} not found`);
       return;
     }
-    await reply(`Готовлю пакет для #${jobId} ${job.title} — ${job.company}, ~1 минута…`);
+    await reply(`Preparing package for #${jobId} ${job.title} — ${job.company}, ~1 min…`);
     try {
       await makePackage(job);
     } catch (e) {
-      await reply(`Не получилось: ${(e as Error).message.slice(0, 300)}`);
+      await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
     }
   } else if (t === "/list" || t === "list") {
     const rows = db
@@ -189,7 +188,7 @@ async function handleText(text: string): Promise<void> {
       )
       .all() as Array<Record<string, unknown>>;
     if (rows.length === 0) {
-      await reply("В «Посмотреть» пусто — все карточки уже с пакетами.");
+      await reply(`"${COLUMNS.review}" is empty — every card already has a package.`);
       return;
     }
     const lines = rows.map(
@@ -200,7 +199,7 @@ async function handleText(text: string): Promise<void> {
     ]);
     await tg("sendMessage", {
       chat_id: env.TELEGRAM_CHAT_ID,
-      text: `Карточки без пакета (${rows.length}):\n\n${lines.join("\n")}\n\nЖми кнопку — соберу CV и письмо.`,
+      text: `Cards without a package (${rows.length}):\n\n${lines.join("\n")}\n\nTap a button — I'll build the CV and cover letter.`,
       disable_web_page_preview: true,
       reply_markup: { inline_keyboard: buttons },
     });
@@ -211,24 +210,24 @@ async function handleText(text: string): Promise<void> {
   } else if (t === "/help" || t === "help") {
     await reply(
       [
-        "Команды:",
-        "add <ссылка> — добавить вакансию вручную (можно просто прислать ссылку)",
-        "list — карточки из «Посмотреть» без пакета, с кнопками «собрать пакет»",
-        "status — счётчики по статусам",
-        "pkg <id> — собрать пакет заявки для вакансии",
-        "dry <id> — пробно заполнить форму (без отправки, пришлю скрин)",
-        "submit <id> — заполнить форму и отправить",
+        "Commands:",
+        "add <url> — add a job manually (or just send a link)",
+        `list — cards in "${COLUMNS.review}" without a package, with build buttons`,
+        "status — counts by status",
+        "pkg <id> — build an application package for a job",
+        "dry <id> — dry-fill the form (no submit, I'll send a screenshot)",
+        "submit <id> — fill the form and submit",
         "",
-        "Кнопки под пингами: 🚀 Подать / ✅ Отправил / 🚫 Скип",
+        "Buttons under pings: 🚀 Submit / ✅ Applied / 🚫 Skip",
       ].join("\n")
     );
   }
 }
 
-// Следит за колонкой «Готово к апруву»: карточку перетащили туда руками —
-// присылаем её в Telegram с кнопками (собрав пакет, если его ещё нет).
+// Watches the "Ready to approve" column: when a card is dragged there by hand,
+// send it to Telegram with buttons (building a package first if there is none).
 async function checkApprovalColumn(): Promise<void> {
-  const listId = await listIdByName("Готово к апруву");
+  const listId = await listIdByName(COLUMNS.readyToApprove);
   const cards = (await trello(`/lists/${listId}/cards?fields=id`)) as Array<{ id: string }>;
   const cardIds = cards.map((c) => c.id);
 
@@ -241,17 +240,17 @@ async function checkApprovalColumn(): Promise<void> {
     db.prepare("UPDATE jobs SET approval_notified_at = datetime('now') WHERE id = ?").run(job.id);
     try {
       if (!job.package_dir) {
-        await reply(`Перетащил в «Готово к апруву»: ${job.title} — ${job.company}. Пакета нет, собираю…`);
+        await reply(`Dragged into "${COLUMNS.readyToApprove}": ${job.title} — ${job.company}. No package yet, building…`);
         await makePackage(job);
       } else {
         await notifyPackageReady(job);
       }
     } catch (e) {
-      await reply(`Не смог подготовить #${job.id}: ${(e as Error).message.slice(0, 300)}`);
+      await reply(`Couldn't prepare #${job.id}: ${(e as Error).message.slice(0, 300)}`);
     }
   }
 
-  // Карточку увели из колонки — снимаем отметку, чтобы повторное перетаскивание снова сработало.
+  // Card moved out of the column — clear the flag so dragging it back fires again.
   if (cardIds.length > 0) {
     const placeholders = cardIds.map(() => "?").join(",");
     db.prepare(
@@ -260,9 +259,7 @@ async function checkApprovalColumn(): Promise<void> {
          AND trello_card_id NOT IN (${placeholders})`
     ).run(...cardIds);
   } else {
-    db.prepare(
-      "UPDATE jobs SET approval_notified_at = NULL WHERE approval_notified_at IS NOT NULL"
-    ).run();
+    db.prepare("UPDATE jobs SET approval_notified_at = NULL WHERE approval_notified_at IS NOT NULL").run();
   }
 }
 

@@ -5,6 +5,7 @@ import { db } from "./db.ts";
 import { loadEnv } from "./lib/env.ts";
 import { askClaude, parseJsonReply } from "./lib/llm.ts";
 import { trello, listIdByName } from "./lib/trello.ts";
+import { COLUMNS } from "./lib/columns.ts";
 import { fetchLinkedInJob } from "./lib/linkedin-job.ts";
 import { insertJob } from "./db.ts";
 import { config } from "./config.ts";
@@ -59,28 +60,28 @@ interface MailVerdict {
 }
 
 function buildPrompt(mails: MailItem[], activeJobs: Array<Record<string, unknown>>): string {
-  return `Ты — классификатор входящей почты для системы поиска работы. Верни ТОЛЬКО JSON-массив.
+  return `You classify incoming email for a job-search assistant. Return ONLY a JSON array.
 
-Кандидат откликается на вакансии. Вот его активные заявки/вакансии в работе:
+The candidate is applying to jobs. Their active applications / tracked jobs:
 ${JSON.stringify(activeJobs, null, 1)}
 
-Письма:
+Emails:
 ${JSON.stringify(
     mails.map((m, i) => ({ index: i, from: m.from, subject: m.subject, text: m.text.slice(0, 1500) })),
     null,
     1
   )}
 
-Категории:
-- "rejection" — отказ по заявке кандидата
-- "interview" — приглашение на интервью / следующий этап / запрос слотов
-- "recruiter_outreach" — рекрутер сам пишет с предложением вакансии
-- "job_alert" — автоматическая рассылка вакансий (LinkedIn alerts и т.п.)
-- "other" — всё остальное (рассылки, сервисные письма, личное)
+Categories:
+- "rejection" — a rejection of the candidate's application
+- "interview" — an interview invite / next step / request for slots
+- "recruiter_outreach" — a recruiter reaching out with an opportunity
+- "job_alert" — an automated job digest (LinkedIn alerts etc.)
+- "other" — everything else (newsletters, service mail, personal)
 
-Если письмо относится к одной из активных заявок — укажи matched_job_id из списка. gist — одна строка по-русски, о чём письмо.
+If an email relates to one of the active applications, set matched_job_id from the list. gist — one English sentence about what the email is.
 
-Формат: [{"index":0,"category":"...","company":"...","matched_job_id":123|null,"gist":"..."}]`;
+Format: [{"index":0,"category":"...","company":"...","matched_job_id":123|null,"gist":"..."}]`;
 }
 
 export async function checkMail(): Promise<void> {
@@ -163,20 +164,20 @@ export async function checkMail(): Promise<void> {
     try {
       if (v.category === "interview") {
         if (job?.trello_card_id) {
-          await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName("Интервью") });
+          await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName(COLUMNS.interview) });
           db.prepare("UPDATE jobs SET status = 'interview' WHERE id = ?").run(job.id);
         }
         await sendTelegram(
-          `🎉 Похоже, зовут на интервью!\n${v.company ?? mail.from}: ${mail.subject}\n${v.gist ?? ""}\nПисьмо в Gmail — ответь сам.`
+          `🎉 Looks like an interview invite!\n${v.company ?? mail.from}: ${mail.subject}\n${v.gist ?? ""}\nThe email is in Gmail — reply yourself.`
         );
       } else if (v.category === "rejection") {
         if (job?.trello_card_id) {
-          await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName("Отказ / Архив") });
+          await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName(COLUMNS.rejected) });
           db.prepare("UPDATE jobs SET status = 'rejected' WHERE id = ?").run(job.id);
         }
-        await sendTelegram(`Отказ: ${v.company ?? mail.from} — ${mail.subject}\n${v.gist ?? ""}`);
+        await sendTelegram(`Rejection: ${v.company ?? mail.from} — ${mail.subject}\n${v.gist ?? ""}`);
       } else if (v.category === "recruiter_outreach") {
-        await sendTelegram(`Рекрутер пишет: ${mail.from}\n${mail.subject}\n${v.gist ?? ""}`);
+        await sendTelegram(`Recruiter reaching out: ${mail.from}\n${mail.subject}\n${v.gist ?? ""}`);
       }
     } catch (e) {
       console.error(`mailmon: action for "${mail.subject}" failed — ${(e as Error).message}`);

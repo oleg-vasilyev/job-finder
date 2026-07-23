@@ -1,6 +1,6 @@
-// Перегенерирует PDF пакета из сохранённого tailoring.json (без нового вызова LLM),
-// заменяет вложения на карточке Trello и убирает дубли бот-комментариев.
-// Запуск: node scripts/rerender.ts <jobId>
+// Re-renders a package PDF from the saved tailoring.json (no new LLM call),
+// replaces the Trello card attachments, and removes duplicate bot comments.
+// Run: node scripts/rerender.ts <jobId>
 
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -8,6 +8,7 @@ import { db } from "../src/db.ts";
 import { renderCvHtml, loadProfile, type Tailoring } from "../src/lib/cvhtml.ts";
 import { htmlToPdf } from "../src/lib/pdf.ts";
 import { trello, trelloAttachFile } from "../src/lib/trello.ts";
+import { PACKAGE_COMMENT_PREFIX } from "../src/package.ts";
 
 const id = Number(process.argv[2]);
 const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(id) as Record<string, unknown> | undefined;
@@ -40,7 +41,7 @@ if (cardId) {
     data: { text?: string };
   }>;
   const botComments = comments.filter(
-    (c) => c.type === "commentCard" && c.data.text?.startsWith("**Пакет заявки готов**")
+    (c) => c.type === "commentCard" && c.data.text?.startsWith(PACKAGE_COMMENT_PREFIX)
   );
   for (const c of botComments.slice(1)) {
     await trello(`/actions/${c.id}`, "DELETE");

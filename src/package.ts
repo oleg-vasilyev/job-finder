@@ -8,6 +8,7 @@ import { askClaude, parseJsonReply } from "./lib/llm.ts";
 import { renderCvHtml, loadProfile, type Tailoring } from "./lib/cvhtml.ts";
 import { htmlToPdf } from "./lib/pdf.ts";
 import { trello, trelloAttachFile, listIdByName } from "./lib/trello.ts";
+import { COLUMNS } from "./lib/columns.ts";
 import { detectAts } from "./submit.ts";
 import { sendTelegram } from "./notify.ts";
 
@@ -82,8 +83,12 @@ export async function makePackage(job: Record<string, unknown>): Promise<string>
   return dir;
 }
 
-// Прикрепляет уже собранный пакет к карточке: PDF, комментарий с письмом и
-// ответами формы, перенос в «Готово к апруву».
+// Prefix that marks the bot's auto-generated package comment. Used both to
+// write the comment and to find/delete a previous one (dedup on re-attach).
+export const PACKAGE_COMMENT_PREFIX = "**Application package ready**";
+
+// Attaches an already-built package to the card: PDF, a comment with the cover
+// letter and form answers, and a move into "Ready to approve".
 export async function attachPackageToCard(job: Record<string, unknown>): Promise<void> {
   const cardId = String(job.trello_card_id ?? "");
   if (!cardId || !job.package_dir) return;
@@ -102,12 +107,12 @@ export async function attachPackageToCard(job: Record<string, unknown>): Promise
   await trelloAttachFile(cardId, resolve(dir, pdfName), "application/pdf");
 
   const comment = [
-    "**Пакет заявки готов** (сгенерирован автоматически)",
+    `${PACKAGE_COMMENT_PREFIX} (auto-generated)`,
     "",
     "**Cover letter:**",
     t.cover_letter,
     "",
-    "**Ответы для формы:**",
+    "**Form answers:**",
     ...Object.entries(t.form_answers).map(([k, v]) => `- **${k}**: ${v}`),
   ].join("\n");
   const actions = (await trello(`/cards/${cardId}/actions`)) as Array<{
@@ -116,12 +121,12 @@ export async function attachPackageToCard(job: Record<string, unknown>): Promise
     data: { text?: string };
   }>;
   for (const a of actions) {
-    if (a.type === "commentCard" && a.data.text?.startsWith("**Пакет заявки готов**")) {
+    if (a.type === "commentCard" && a.data.text?.startsWith(PACKAGE_COMMENT_PREFIX)) {
       await trello(`/actions/${a.id}`, "DELETE");
     }
   }
   await trello(`/cards/${cardId}/actions/comments`, "POST", { text: comment.slice(0, 15000) });
-  await trello(`/cards/${cardId}`, "PUT", { idList: await listIdByName("Готово к апруву") });
+  await trello(`/cards/${cardId}`, "PUT", { idList: await listIdByName(COLUMNS.readyToApprove) });
 }
 
 export async function notifyPackageReady(job: Record<string, unknown>): Promise<void> {
@@ -131,16 +136,16 @@ export async function notifyPackageReady(job: Record<string, unknown>): Promise<
   const autoSubmitable = detectAts(String(job.url)) !== null;
   const actionRow = autoSubmitable
     ? [
-        { text: "🚀 Подать", callback_data: `submit:${job.id}` },
-        { text: "✅ Отправил сам", callback_data: `done:${job.id}` },
-        { text: "🚫 Скип", callback_data: `skip:${job.id}` },
+        { text: "🚀 Submit", callback_data: `submit:${job.id}` },
+        { text: "✅ Applied myself", callback_data: `done:${job.id}` },
+        { text: "🚫 Skip", callback_data: `skip:${job.id}` },
       ]
     : [
-        { text: "✅ Отправил", callback_data: `done:${job.id}` },
-        { text: "🚫 Скип", callback_data: `skip:${job.id}` },
+        { text: "✅ Applied", callback_data: `done:${job.id}` },
+        { text: "🚫 Skip", callback_data: `skip:${job.id}` },
       ];
   await sendTelegram(
-    `Пакет заявки готов: [${job.score}] ${job.title} — ${job.company}\nПроверь CV и письмо на карточке${autoSubmitable ? ", могу подать сам — жми «Подать»" : ", подай заявку и отметь кнопкой"}.`,
+    `Application package ready: [${job.score}] ${job.title} — ${job.company}\nCheck the CV and cover letter on the card${autoSubmitable ? " — I can submit it, tap “Submit”" : ", apply and mark it with a button"}.`,
     {
       reply_markup: {
         inline_keyboard: [
