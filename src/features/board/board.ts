@@ -4,23 +4,13 @@ import { config } from "../../shared/config.ts";
 import { trello, boardId } from "../../integrations/trello.ts";
 import { COLUMNS } from "../../shared/columns.ts";
 import { createLogger } from "../../shared/logger.ts";
+import type { BoardedJob } from "../../shared/types.ts";
 
 
 const log = createLogger("board");
 
 // Pause between Trello card creations so we stay under the API rate limit.
 const CARD_THROTTLE_MS = 300;
-
-export interface BoardedJob {
-  id: number;
-  title: string;
-  company: string;
-  location: string;
-  url: string;
-  score: number;
-  summary: string;
-  list: string;
-}
 
 export async function syncBoard(): Promise<BoardedJob[]> {
   const lists = (await trello(`/boards/${boardId}/lists`, "GET")) as Array<{
