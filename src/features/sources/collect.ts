@@ -29,25 +29,34 @@ const collectors: Array<[string, () => Promise<RawJob[]>]> = [
 ];
 
 export async function collectAll(): Promise<number> {
-  let totalNew = 0;
-
-  for (const [name, collect] of collectors) {
-    try {
-      const raw = await collect();
-      const relevant = raw.filter(passesTitleFilter);
-
-      let added = 0;
-      for (const job of relevant) {
-        if (jobs.insert(job)) {
-          added++;
-        }
+  // The sources are independent and hit different hosts, so fetch them
+  // concurrently. A failing source yields no jobs instead of sinking the rest.
+  const fetched = await Promise.all(
+    collectors.map(async ([name, collect]) => {
+      try {
+        return { name, raw: await collect() };
+      } catch (e) {
+        log.error(`${name}: failed — ${(e as Error).message}`);
+        return { name, raw: [] as RawJob[] };
       }
-      totalNew += added;
+    })
+  );
 
-      log.info(`${name}: fetched ${raw.length}, relevant ${relevant.length}, new ${added}`);
-    } catch (e) {
-      log.error(`${name}: failed — ${(e as Error).message}`);
+  // Inserts stay sequential and in a fixed order: SQLite writes are synchronous
+  // and this keeps the per-source log deterministic.
+  let totalNew = 0;
+  for (const { name, raw } of fetched) {
+    const relevant = raw.filter(passesTitleFilter);
+
+    let added = 0;
+    for (const job of relevant) {
+      if (jobs.insert(job)) {
+        added++;
+      }
     }
+    totalNew += added;
+
+    log.info(`${name}: fetched ${raw.length}, relevant ${relevant.length}, new ${added}`);
   }
 
   log.info(`total new jobs: ${totalNew}`);
