@@ -193,6 +193,12 @@ behalf.
 The code is TypeScript run directly by Node — no build step. `CLAUDE.md`
 describes the architecture and the rules the code follows.
 
+**Adding a source** is the most likely thing you'll want to change. Write one
+file in `src/features/sources/` that exports a function returning `RawJob[]`
+(copy `remotive.ts` — it's the shortest), then add a line to the list in
+`registry.ts`. Nothing else changes: dedup, the keyword pre-filter, scoring and
+the board all work off that shape.
+
 ---
 
 ## Privacy and safety
@@ -202,3 +208,9 @@ describes the architecture and the rules the code follows.
   captchas, and never presses a final submit button.
 - Job text is sent to Claude for scoring; that is the only data that leaves
   your machine.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE). Use it, change it, share it.

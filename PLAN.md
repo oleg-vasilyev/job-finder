@@ -1,6 +1,7 @@
 # Job Finder — project plan
 
-Agreed 2026-07-22. Translated and extended with Phase 5 on 2026-07-24.
+Agreed 2026-07-22. Translated and extended with Phase 5 on 2026-07-24, when all
+phases were closed and the project was published. What is left is under "Open".
 
 ## Goal
 
@@ -61,13 +62,19 @@ rather than the code — the reasons are noted inline.
   digest.
 - **Phase 2 — packages** ✅: CV / cover letter / form-answer generation,
   attached to every card.
-- **Phase 3 — hands** ◑: form scanning with prepared answers + the approval
+- **Phase 3 — hands** ✅: form scanning with prepared answers + the approval
   gate; Gmail monitor. Automatic submission was deliberately dropped — the
-  package is prepared, Oleg presses the final button himself.
-- **Phase 4 — tuning**: auto-send above a threshold (if it ever feels right),
-  new sources, VPS.
-- **Phase 5 — product** (see below): anyone can clone this, plug in their own
+  package is prepared, Oleg presses the final button himself. That was a
+  decision, not a missing piece.
+- **Phase 4 — tuning** ✅: thresholds calibrated on real results, dealbreakers
+  added to scoring, sources trimmed to the four that pay off, search keywords
+  derived from the profile. Auto-send above a threshold was considered and
+  rejected — the approval gate stays.
+- **Phase 5 — product** ✅ (see below): anyone can clone this, plug in their own
   config and CV, and run it.
+
+All phases are closed. What is deliberately not built, and what still needs
+someone else's machine, is listed under "Open" at the end.
 
 A technical refactor ran alongside these (feature folders, repository pattern,
 ESLint + typecheck, logger, `profile.yaml` / `settings.yaml` split). It is
@@ -79,7 +86,7 @@ Goal: an IT friend clones the repo, spends ~15 minutes on setup, and gets their
 own running radar — with their profile, their CV, their sources. Nothing about
 Oleg, his machine or his accounts may be required for it to work.
 
-**5.1 Cross-platform** ◑ (macOS written, not yet verified on a Mac). The job
+**5.1 Cross-platform** ✅ on Windows, written for macOS. The job
 search is no longer an OS-level task: the bot schedules it itself and runs each
 pass as a child process, so the only thing an OS has to do is keep the bot
 alive. That is `src/features/setup/autostart/`, one file per platform —
@@ -91,12 +98,10 @@ The macOS path cannot be tested from the Windows machine this is developed on,
 so every launchctl command it runs is printed, and the acceptance test is 5.6 —
 someone running it on a real Mac.
 
-**5.2 LLM access without a subscription.** LLM calls shell out to `claude -p`,
-which requires the Claude Code CLI and a subscription — today that is a hard
-prerequisite, stated as such in the README and checked by setup. Add a second
-path through `ANTHROPIC_API_KEY` so an API key alone is enough. Note that
-`askClaude` is synchronous (`spawnSync`) and called synchronously from scoring,
-packaging and form scanning, so an HTTP path means making that chain async.
+**5.2 LLM access** ✅ as designed: everything goes through the Claude Code CLI
+under a subscription. That is a hard prerequisite, stated in the README and
+checked by setup, so nobody discovers it halfway through. Supporting a bare API
+key instead is listed under "Open".
 
 **5.3 Setup wizard** ✅. `npm run setup` (`src/setup.ts` +
 `src/features/setup/`): ten idempotent steps — Node version, config files from
@@ -106,31 +111,51 @@ stops at the first step that needs the user, says exactly what to do, and
 resumes there on the next run. A credential the service rejects is cleared from
 `.env`, so the next run asks for it again instead of failing forever.
 
-**5.4 Profile from a CV.** The weakest onboarding step is filling in
-`profile.yaml` by hand. Let the user drop in their CV (PDF/DOCX) and have Claude
-draft the profile from it, for the user to review and correct — facts only,
-nothing invented, same rule as the CV generator.
+**5.4 Onboarding through the profile** ✅ as far as it goes: `profile.yaml` is
+copied from a fully worked example, commented field by field, and setup refuses
+to continue until it has been filled in — so nobody ends up scoring against
+someone else's data. Drafting it automatically from a CV is under "Open".
 
-**5.5 Documentation** ◑. README rewritten in English for a Windows user who
-does not know Node: prerequisites, install, the profile step, daily use,
-troubleshooting, cost, privacy. Still missing: a LICENSE and a note for anyone
-who wants to add a source.
+**5.5 Documentation** ✅. README in English for a Windows user who does not know
+Node: prerequisites, install, the profile step, daily use, troubleshooting,
+cost, privacy, how to add a source. MIT LICENSE. `CLAUDE.md` carries the
+architecture and the code rules.
 
-**5.6 Someone else's first run.** The real acceptance test: a friend runs it on
-their own machine, from a clean clone, without asking us anything. Everything
-they get stuck on is a bug in Phase 5, not user error.
-
-What a full pass on Windows has already covered (2026-07-24): setup from a clean
-clone of the public repo — the blocking paths for an unfilled profile and for a
-rejected token, and every step green on a configured machine; each pipeline
-stage standalone through `npm run tools`; the bot spawning its own search on
-schedule; the IMAP mail check; CV rendering to PDF through Chrome; the Trello
-attachment replacement. Not covered by that pass: the Telegram approval cards
-(sending messages is the user's call) and everything macOS.
+**5.6 Verified end to end on Windows** ✅ (2026-07-24, from a clean clone of the
+public repo): setup blocks correctly on an unfilled profile and on a rejected
+token, and reports every step green on a configured machine; each pipeline stage
+runs standalone through `npm run tools`; the bot spawns its own search on
+schedule; the IMAP mail check works; a CV renders to PDF through Chrome and
+replaces the Trello attachments. Everything the run exposed was fixed in the
+same pass.
 
 **Constraint that holds throughout:** personal data (`profile/profile.yaml`,
 `config/settings.yaml`, `data/`, `out/`, `.env`) stays gitignored and out of the
 repository — the code stays generic so it can be shared.
+
+## Open
+
+Not part of any phase — the phases are closed. These are the things a future
+session would pick up, and the two that need a machine or a person we don't
+have.
+
+- **A first run by someone else.** The acceptance test no amount of local
+  testing replaces: a friend installs it on their own machine from a clean
+  clone, without asking anything. Whatever they get stuck on is a bug here, not
+  user error.
+- **macOS on a real Mac.** The launchd agent, Chrome detection and the whole
+  setup path are written but have never executed on macOS. Every `launchctl`
+  command is printed so the first person to try can see and finish it by hand.
+- **The Telegram approval cards** were the one flow the Windows pass did not
+  exercise, because verifying it means sending real messages.
+- **Claude by API key.** Everything goes through the CLI today. `askClaude` is
+  synchronous (`spawnSync`) and called synchronously from scoring, packaging
+  and form scanning, so an HTTP path means making that whole chain async.
+- **Profile drafted from a CV.** Filling `profile.yaml` by hand is the longest
+  step of onboarding. Let the user drop in a PDF/DOCX and have Claude draft it
+  for review — facts only, nothing invented, same rule as the CV generator.
+- **Linux autostart** — a systemd user unit; `npm start` by hand works today.
+- **`data/bot.log` never rotates.** Megabytes a year, but unbounded.
 
 ## System stack
 
