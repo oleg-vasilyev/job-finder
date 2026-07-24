@@ -1,52 +1,88 @@
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
 import { loadEnv } from "../shared/env.ts";
 
 
-// Telegram caps a message at 4096 chars and a caption at 1024; stay under both.
+// Telegram caps a message at 4096 chars; stay safely under it.
 const TG_TEXT_LIMIT = 4000;
-const CAPTION_LIMIT = 1000;
+
+// HTTP timeout for a call, and how long getUpdates holds the long-poll open.
+const CALL_TIMEOUT_MS = 65000;
+const POLL_TIMEOUT_S = 50;
 
 const env = loadEnv();
+const API = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;
 
-export async function sendTelegramPhoto(
-  photoPath: string,
-  caption: string,
-  extra?: { reply_markup?: unknown }
-): Promise<void> {
-  const form = new FormData();
-  form.append("chat_id", env.TELEGRAM_CHAT_ID);
-  form.append("caption", caption.slice(0, CAPTION_LIMIT));
-  if (extra?.reply_markup) {
-    form.append("reply_markup", JSON.stringify(extra.reply_markup));
-  }
+export const CHAT_ID = env.TELEGRAM_CHAT_ID;
 
-  form.append("photo", new Blob([readFileSync(photoPath)], { type: "image/png" }), basename(photoPath));
-  const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendPhoto`, {
-    method: "POST",
-    body: form,
-  });
-  const data = (await res.json()) as { ok: boolean };
-  if (!data.ok) {
-    throw new Error(`telegram sendPhoto failed: ${JSON.stringify(data)}`);
-  }
+export interface TelegramMessage {
+  message_id: number;
+  chat: { id: number };
+  text?: string;
 }
 
-export async function sendTelegram(
-  text: string,
-  extra?: { reply_markup?: unknown }
-): Promise<void> {
-  const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+export interface CallbackQuery {
+  id: string;
+  data?: string;
+  message?: TelegramMessage;
+}
+
+export interface Update {
+  update_id: number;
+  message?: TelegramMessage;
+  callback_query?: CallbackQuery;
+}
+
+export interface ReplyMarkup {
+  reply_markup?: unknown;
+}
+
+// Low-level Telegram Bot API call. Returns the parsed JSON envelope as-is.
+async function callTelegram(method: string, payload: Record<string, unknown>): Promise<any> {
+  const res = await fetch(`${API}/${method}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      chat_id: env.TELEGRAM_CHAT_ID,
-      text: text.slice(0, TG_TEXT_LIMIT),
-      disable_web_page_preview: true,
-      ...(extra?.reply_markup ? { reply_markup: extra.reply_markup } : {}),
-    }),
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
   });
-  const data = (await res.json()) as { ok: boolean };
+  return res.json();
+}
+
+// Long-poll for the next batch of updates after `offset`.
+export function getUpdates(offset: number): Promise<{ ok: boolean; result?: Update[] }> {
+  return callTelegram("getUpdates", {
+    timeout: POLL_TIMEOUT_S,
+    offset,
+    allowed_updates: ["message", "callback_query"],
+  });
+}
+
+// Acknowledge a button press (the brief toast the user sees).
+export function answerCallback(callbackId: string, text: string): Promise<unknown> {
+  return callTelegram("answerCallbackQuery", { callback_query_id: callbackId, text });
+}
+
+// Replace a message's text and drop its inline buttons (so they can't be re-clicked).
+export function editMessageText(chatId: number, messageId: number, text: string): Promise<unknown> {
+  return callTelegram("editMessageText", {
+    chat_id: chatId,
+    message_id: messageId,
+    text: text.slice(0, TG_TEXT_LIMIT),
+    disable_web_page_preview: true,
+  });
+}
+
+// Register the bot's slash-command menu.
+export function setBotCommands(commands: Array<{ command: string; description: string }>): Promise<unknown> {
+  return callTelegram("setMyCommands", { commands });
+}
+
+// Send a message to the configured chat, optionally with an inline keyboard.
+export async function sendTelegram(text: string, extra?: ReplyMarkup): Promise<void> {
+  const data = await callTelegram("sendMessage", {
+    chat_id: CHAT_ID,
+    text: text.slice(0, TG_TEXT_LIMIT),
+    disable_web_page_preview: true,
+    ...(extra?.reply_markup ? { reply_markup: extra.reply_markup } : {}),
+  });
   if (!data.ok) {
     throw new Error(`telegram sendMessage failed: ${JSON.stringify(data)}`);
   }
