@@ -49,6 +49,21 @@ features (ingest, scoring, board, application, mail) by design.
 Entry files stay thin and declarative — they name the steps, never the
 implementation (see `run.ts` and `telegram-listener.ts`).
 
+## Configuration
+
+Two files, one rule: **`profile/profile.yaml` says who you are and what you
+want; `config.yaml` says how the machine runs.**
+
+- `profile.yaml` is the only place to state your stack, target roles and city.
+  It is injected **verbatim** into the scoring / CV / form-answer prompts, so
+  keep operational noise (paths, models, thresholds) out of it.
+- `config.yaml` holds models, thresholds, the ATS watchlist and the Chrome
+  path. Search keywords and the title pre-filter are *derived* from
+  `profile.targets` — set `include`/`exclude` to replace the derived lists, or
+  `extraInclude`/`extraExclude` to extend them.
+
+Never restate the same fact in both files.
+
 ## Data integrity
 
 CV / cover-letter / form answers use **only** facts from `profile.yaml` —

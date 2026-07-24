@@ -1,9 +1,13 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # OPERATIONAL CONFIG — copy this file to `config.yaml` and adjust.
 #
-# Everything here is optional: anything you omit falls back to a built-in
-# default (see src/config.ts). config.yaml is gitignored; this template is not.
-# Tune it to YOUR stack — the example below is for a React engineer.
+# WHAT YOU'RE LOOKING FOR (stack, roles, city) belongs in profile/profile.yaml,
+# not here. The LinkedIn/Remotive search keywords and the title pre-filter are
+# DERIVED from profile.targets + identity.location, so you state it once.
+#
+# This file is only for operational knobs and deliberate overrides. Everything
+# is optional — anything you omit falls back to the derived value or a built-in
+# default (see src/shared/config.ts). config.yaml is gitignored; this is not.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Which Claude model to use. "sonnet" is a good default; "haiku" is cheaper for
@@ -18,40 +22,41 @@ thresholds:
   prepare: 75
   review: 60
 
-# Cheap keyword pre-filter applied before the LLM even sees a job (case-insensitive
-# regex). Keep it broad — it only drops obvious noise. Match your stack.
+# Cheap keyword pre-filter (case-insensitive regex) applied before the LLM sees
+# a job. By default it's built from profile.targets.primary_stack plus generic
+# frontend/lead wording, so you normally don't need this block at all.
 titleFilter:
-  include:
-    - react
-    - front[\s-]?end
-    - typescript
-    - web (developer|engineer)
-    - engineering manager
-    - (team|tech) lead
-  exclude:
-    - wordpress
-    - shopify
-    - intern(ship)?
-    - junior
+  # Appended to the derived patterns — use this to add something niche.
+  extraInclude:
+    - \bui\b.*(engineer|developer)
+  # Appended to the default noise list (wordpress/shopify/drupal/intern/junior).
+  extraExclude: []
+  # To take FULL control instead, set `include:` / `exclude:` — they replace the
+  # derived lists outright:
+  # include: [angular, front[\s-]?end]
+  # exclude: [\bwordpress\b]
 
 sources:
-  # Public LinkedIn guest search (no login). One entry per saved search.
   linkedin:
+    # How many result pages to walk per search.
     pagesPerSearch: 2
-    searches:
-      - { keywords: React, location: "Berlin, Germany", remoteOnly: false }
-      - { keywords: Frontend, location: "Berlin, Germany", remoteOnly: false }
-      - { keywords: React, location: Worldwide, remoteOnly: true }
-  # Remotive API keyword searches.
+    # Derived by default: your main stack in your city, "Frontend" in your city,
+    # your main stack remote-worldwide, plus a manager search if you target
+    # those roles. Uncomment to override with your own saved searches:
+    # searches:
+    #   - { keywords: React, location: "Berlin, Germany", remoteOnly: false }
+    #   - { keywords: React, location: Worldwide, remoteOnly: true }
   remotive:
-    searches: [react, frontend lead]
+    # Derived by default from your stack. Uncomment to override:
+    # searches: [react, frontend lead]
   # Companies with public ATS boards → direct application forms. Slugs are the
-  # company handle in the board URL. Unknown slugs just log a warning, so add freely.
+  # company handle in the board URL. Unknown slugs just log a warning, so add
+  # freely. This one is NOT derivable — list the companies you care about.
   atsWatchlist:
     greenhouse: [figma, vercel] # boards.greenhouse.io/<slug>
     lever: [] #                     jobs.lever.co/<slug>
     ashby: [linear] #               jobs.ashbyhq.com/<slug>
 
-# Path to Chrome/Chromium (for CV→PDF and form autofill). Leave empty to rely on
+# Path to Chrome/Chromium (for CV→PDF and form scanning). Leave empty to rely on
 # the default location for your OS.
 chromePath: ""

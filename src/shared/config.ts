@@ -4,34 +4,42 @@ import { parse } from "yaml";
 import { rootDir } from "./env.ts";
 
 
-// System defaults. User overrides live in config.yaml (gitignored);
-// config.example.yaml is the shareable template. Anything omitted from
-// config.yaml falls back to these values.
-const defaults = {
-  llm: { scoringModel: "sonnet", packageModel: "sonnet", scoreBatchSize: 8 },
-  thresholds: { prepare: 75, review: 60 },
-  chromePath: "",
-  titleFilter: {
-    include: [
-      "angular",
-      "front[\\s-]?end",
-      "\\bui\\b.*(engineer|developer)",
-      "typescript",
-      "web (developer|engineer)",
-      "engineering manager",
-      "(team|tech) lead",
-    ],
-    exclude: ["\\bwordpress\\b", "\\bshopify\\b", "\\bdrupal\\b", "intern(ship)?\\b", "\\bjunior\\b"],
-  },
-  sources: {
-    linkedin: {
-      pagesPerSearch: 2,
-      searches: [{ keywords: "Frontend", location: "Worldwide", remoteOnly: true }],
-    },
-    remotive: { searches: ["frontend"] },
-    atsWatchlist: { greenhouse: [] as string[], lever: [] as string[], ashby: [] as string[] },
-  },
-};
+// Operational settings live in config.yaml (gitignored); config.example.yaml is
+// the shareable template. What you're LOOKING FOR is stated once, in
+// profile.yaml — the search keywords and the title pre-filter are derived from
+// profile.targets. Anything set explicitly in config.yaml wins over the derived
+// value, and anything absent everywhere falls back to the defaults below.
+
+const CONFIG_PATH = resolve(rootDir, "config.yaml");
+const PROFILE_PATH = resolve(rootDir, "profile", "profile.yaml");
+
+// LinkedIn guest result pages to walk per saved search.
+const DEFAULT_PAGES_PER_SEARCH = 2;
+
+// Jobs per scoring LLM call, and the score routing thresholds (0-100).
+const DEFAULT_SCORE_BATCH_SIZE = 8;
+const DEFAULT_PREPARE_THRESHOLD = 75;
+const DEFAULT_REVIEW_THRESHOLD = 60;
+
+// Title noise that's a poor fit whatever your stack is.
+const DEFAULT_TITLE_EXCLUDE = [
+  "\\bwordpress\\b",
+  "\\bshopify\\b",
+  "\\bdrupal\\b",
+  "intern(ship)?\\b",
+  "\\bjunior\\b",
+];
+
+// Role wording worth surfacing regardless of framework.
+const GENERIC_ROLE_PATTERNS = ["front[\\s-]?end", "web (developer|engineer)", "(team|tech) lead"];
+
+function readYaml(path: string): Record<string, any> {
+  if (!existsSync(path)) {
+    return {};
+  }
+
+  return parse(readFileSync(path, "utf8")) ?? {};
+}
 
 interface LinkedInSearch {
   keywords: string;
@@ -39,33 +47,90 @@ interface LinkedInSearch {
   remoteOnly: boolean;
 }
 
-const userPath = resolve(rootDir, "config.yaml");
-const user: Record<string, any> = existsSync(userPath)
-  ? (parse(readFileSync(userPath, "utf8")) ?? {})
-  : {};
+const user = readYaml(CONFIG_PATH);
+const profile = readYaml(PROFILE_PATH);
 
-const compile = (patterns: string[]): RegExp[] => patterns.map((p) => new RegExp(p, "i"));
+const targets = profile.targets ?? {};
+const primaryStack: string[] = (targets.primary_stack ?? []).map(String);
+
+// Your main framework drives the search keywords; your city scopes local searches.
+const mainTech = primaryStack[0] ?? "Frontend";
+const homeLocation = String(profile.identity?.location ?? "Worldwide");
+const targetsManagement = [...(targets.roles_primary ?? []), ...(targets.roles_secondary ?? [])].some(
+  (role) => /manager/i.test(String(role))
+);
+
+const escapeRegex = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Cheap keyword pre-filter: your stack plus generic role wording.
+const derivedTitleInclude = [
+  ...primaryStack.map((tech) => escapeRegex(tech.toLowerCase())),
+  ...GENERIC_ROLE_PATTERNS,
+  ...(targetsManagement ? ["engineering manager"] : []),
+];
+
+// Your stack where you live, the same stack fully remote, plus management
+// searches when you target those roles.
+const derivedLinkedInSearches: LinkedInSearch[] = [
+  { keywords: mainTech, location: homeLocation, remoteOnly: false },
+  { keywords: "Frontend", location: homeLocation, remoteOnly: false },
+  ...(targetsManagement
+    ? [{ keywords: "Engineering Manager", location: homeLocation, remoteOnly: false }]
+    : []),
+  { keywords: mainTech, location: "Worldwide", remoteOnly: true },
+];
+
+const derivedRemotiveSearches = [
+  mainTech.toLowerCase(),
+  "frontend lead",
+  ...(targetsManagement ? ["frontend engineering manager"] : []),
+];
+
+const compile = (patterns: string[]): RegExp[] => patterns.map((pattern) => new RegExp(pattern, "i"));
+
+// `include`/`exclude` replace the derived lists outright; `extraInclude`/
+// `extraExclude` are appended to them, so you can add a niche pattern without
+// restating your whole stack.
+const titleInclude = [
+  ...(user.titleFilter?.include ?? derivedTitleInclude),
+  ...(user.titleFilter?.extraInclude ?? []),
+];
+const titleExclude = [
+  ...(user.titleFilter?.exclude ?? DEFAULT_TITLE_EXCLUDE),
+  ...(user.titleFilter?.extraExclude ?? []),
+];
 
 export const config = {
   dbPath: "data/jobs.db",
-  llm: { ...defaults.llm, ...user.llm },
+  llm: {
+    scoringModel: "sonnet",
+    packageModel: "sonnet",
+    scoreBatchSize: DEFAULT_SCORE_BATCH_SIZE,
+    ...user.llm,
+  },
   packages: {
     outDir: "out/packages",
-    chromePath: user.chromePath ?? defaults.chromePath,
+    chromePath: user.chromePath ?? "",
   },
-  thresholds: { ...defaults.thresholds, ...user.thresholds },
+  thresholds: {
+    prepare: DEFAULT_PREPARE_THRESHOLD,
+    review: DEFAULT_REVIEW_THRESHOLD,
+    ...user.thresholds,
+  },
   titleFilter: {
-    include: compile(user.titleFilter?.include ?? defaults.titleFilter.include),
-    exclude: compile(user.titleFilter?.exclude ?? defaults.titleFilter.exclude),
+    include: compile(titleInclude),
+    exclude: compile(titleExclude),
   },
-  atsWatchlist: (user.sources?.atsWatchlist ?? defaults.sources.atsWatchlist) as {
+  atsWatchlist: (user.sources?.atsWatchlist ?? { greenhouse: [], lever: [], ashby: [] }) as {
     greenhouse: string[];
     lever: string[];
     ashby: string[];
   },
-  remotive: (user.sources?.remotive ?? defaults.sources.remotive) as { searches: string[] },
-  linkedinGuest: (user.sources?.linkedin ?? defaults.sources.linkedin) as {
-    pagesPerSearch: number;
-    searches: LinkedInSearch[];
+  remotive: {
+    searches: (user.sources?.remotive?.searches ?? derivedRemotiveSearches) as string[],
+  },
+  linkedinGuest: {
+    pagesPerSearch: user.sources?.linkedin?.pagesPerSearch ?? DEFAULT_PAGES_PER_SEARCH,
+    searches: (user.sources?.linkedin?.searches ?? derivedLinkedInSearches) as LinkedInSearch[],
   },
 };
