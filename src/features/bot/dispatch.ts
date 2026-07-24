@@ -64,7 +64,7 @@ async function handleText(rawText: string): Promise<void> {
 
 async function handleCallback(callback: CallbackQuery): Promise<void> {
   const [actionName, jobIdPart] = (callback.data ?? "").split(":");
-  const action = callbackActions[actionName];
+  const action = actionName ? callbackActions[actionName] : undefined;
   const job = jobs.byId(Number(jobIdPart));
   if (!action || !job) {
     await answerCallback(callback.id, "Job not found");

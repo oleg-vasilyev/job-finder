@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { jobs } from "../../shared/repository/index.ts";
+import { jobs, type JobRecord } from "../../shared/repository/index.ts";
 import { config } from "../../shared/config.ts";
 import { rootDir } from "../../shared/env.ts";
 import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
@@ -27,7 +27,7 @@ const COMMENT_CHARS = 15000;
 
 const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
 
-function buildPrompt(job: Record<string, unknown>): string {
+function buildPrompt(job: JobRecord): string {
   return `You prepare a job-application package for a candidate. Return ONLY a JSON object, no markdown.
 
 IRON RULE: use only facts from the profile. Never invent anything — not technologies, not numbers, not responsibilities. You may rephrase, re-emphasise, reorder, and omit what is irrelevant.
@@ -69,7 +69,7 @@ const slug = (s: string) =>
 // Builds the tailored CV + cover letter + form answers, writes them to disk,
 // and attaches them to the Trello card (moving it to "Ready to approve").
 // Does NOT notify — presentForApproval owns the Telegram side.
-export async function makePackage(job: Record<string, unknown>): Promise<string> {
+export async function makePackage(job: JobRecord): Promise<string> {
   log.info(`generating for #${job.id} ${job.title} — ${job.company}`);
   const profile = loadProfile();
   const reply = askClaude(buildPrompt(job), config.llm.packageModel);
@@ -94,7 +94,7 @@ export async function makePackage(job: Record<string, unknown>): Promise<string>
   writeFileSync(htmlPath, renderCvHtml(profile, t), "utf8");
   htmlToPdf(htmlPath, pdfPath);
 
-  jobs.savePackageDir(Number(job.id), dir);
+  jobs.savePackageDir(job.id, dir);
   await attachPackageToCard({ ...job, package_dir: dir });
 
   log.info(`done → ${dir}`);
@@ -104,15 +104,15 @@ export async function makePackage(job: Record<string, unknown>): Promise<string>
 // The full "put this job in front of me for approval" flow, used by the radar,
 // the /review approve button, and the manual drag watcher:
 //   ensure a package exists → scan the apply form → send the Telegram card.
-export async function presentForApproval(job: Record<string, unknown>): Promise<void> {
+export async function presentForApproval(job: JobRecord): Promise<void> {
   if (!job.package_dir) {
     await makePackage(job);
-    job = jobs.byId(Number(job.id)) as Record<string, unknown>;
+    job = jobs.byId(job.id)!;
   }
 
   await scanAndCommentForm(job);
   await sendApprovalCard(job);
-  jobs.markApprovalNotified(Number(job.id));
+  jobs.markApprovalNotified(job.id);
 }
 
 // Prefix that marks the bot's auto-generated package comment. Used both to
@@ -121,7 +121,7 @@ export const PACKAGE_COMMENT_PREFIX = "**Application package ready**";
 
 // Attaches an already-built package to the card: PDF, a comment with the cover
 // letter and form answers, and a move into "Ready to approve".
-export async function attachPackageToCard(job: Record<string, unknown>): Promise<void> {
+export async function attachPackageToCard(job: JobRecord): Promise<void> {
   const cardId = String(job.trello_card_id ?? "");
   if (!cardId || !job.package_dir) {
     return;
@@ -171,7 +171,7 @@ export async function attachPackageToCard(job: Record<string, unknown>): Promise
 }
 
 // Sends the Telegram approval card for a job that's ready to approve.
-async function sendApprovalCard(job: Record<string, unknown>): Promise<void> {
+async function sendApprovalCard(job: JobRecord): Promise<void> {
   if (!job.trello_card_id) {
     return;
   }

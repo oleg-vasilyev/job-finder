@@ -14,7 +14,9 @@
     "package": "node src/features/application/package.ts",
     "setup:phase0": "node scripts/setup-phase0.mjs",
     "lint": "eslint src scripts",
-    "lint:fix": "eslint --fix src scripts"
+    "lint:fix": "eslint --fix src scripts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck"
   },
   "dependencies": {
     "fast-xml-parser": "^4.5.0",
@@ -24,8 +26,11 @@
     "yaml": "^2.6.0"
   },
   "devDependencies": {
+    "@types/mailparser": "^3.4.6",
+    "@types/node": "^26.1.1",
     "@typescript-eslint/parser": "^8.65.0",
     "eslint": "^9.39.5",
-    "eslint-plugin-unused-imports": "^4.4.1"
+    "eslint-plugin-unused-imports": "^4.4.1",
+    "typescript": "^6.0.3"
   }
 }

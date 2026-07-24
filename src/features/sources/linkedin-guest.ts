@@ -38,7 +38,7 @@ function extractCards(html: string): RawJob[] {
       title: decode(title),
       company: decode(company ?? ""),
       location: decode(location ?? ""),
-      url: url.split("?")[0],
+      url: url.split("?")[0] ?? url,
       postedAt,
     });
   }

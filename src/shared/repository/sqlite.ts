@@ -90,7 +90,7 @@ export const sqliteJobsRepository: JobsRepository = {
       .prepare(
         "SELECT * FROM jobs WHERE status = 'on_board' AND score >= ? AND package_dir IS NULL ORDER BY score DESC"
       )
-      .all(minScore) as JobRecord[];
+      .all(minScore) as unknown as JobRecord[];
   },
 
   needingDescription(limit) {

@@ -62,8 +62,11 @@ async function ingestAlertJobs(alerts: MailItem[]): Promise<number> {
   const ids = new Set<string>();
   for (const mailItem of alerts) {
     const body = (mailItem.html ?? "") + " " + mailItem.text;
-    for (const m of body.matchAll(/linkedin\.com\/(?:comm\/)?jobs\/view\/(\d+)/g)) {
-      ids.add(m[1]);
+    for (const match of body.matchAll(/linkedin\.com\/(?:comm\/)?jobs\/view\/(\d+)/g)) {
+      const linkedInJobId = match[1];
+      if (linkedInJobId) {
+        ids.add(linkedInJobId);
+      }
     }
   }
 

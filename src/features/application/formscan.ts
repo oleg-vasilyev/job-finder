@@ -5,6 +5,7 @@ import { config } from "../../shared/config.ts";
 import { rootDir } from "../../shared/env.ts";
 import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
 import { trello } from "../../integrations/trello.ts";
+import type { JobRecord } from "../../shared/repository/index.ts";
 
 
 // How many fields / select options to keep, and the longest label we accept.
@@ -113,7 +114,7 @@ async function extractFields(formUrl: string): Promise<FormField[]> {
   }
 }
 
-function buildPrompt(job: Record<string, unknown>, fields: FormField[]): string {
+function buildPrompt(job: JobRecord, fields: FormField[]): string {
   return `You are filling a job-application form for a candidate. For EACH form field, produce the answer the candidate should give, using ONLY facts from the profile. Return ONLY a JSON array.
 
 IRON RULE: never invent facts. If a field cannot be answered from the profile, set "answer" to "" and explain in "note" (e.g. "candidate must decide"). For select fields, the answer MUST be one of the given options (or "" if none fit).
@@ -136,7 +137,7 @@ Return one object per field: [{"label":"...","answer":"...","note":""}]`;
 // Scans the application form (when it's a scrapeable ATS page), generates an
 // answer for every field from the profile, and posts it as a card comment.
 // For non-scrapeable forms (LinkedIn/Workday/other) it notes to fill manually.
-export async function scanAndCommentForm(job: Record<string, unknown>): Promise<void> {
+export async function scanAndCommentForm(job: JobRecord): Promise<void> {
   const cardId = String(job.trello_card_id ?? "");
   if (!cardId) {
     return;

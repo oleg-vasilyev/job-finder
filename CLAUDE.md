@@ -27,6 +27,18 @@ itself stays generic so the repo can be shared.
   `LOG_LEVEL` (debug|info|warn|error, default `info`) sets the threshold.
   Raw `console.*` is fine only in `scripts/` dev utilities.
 
+## Checks
+
+- `npm run lint` / `npm run lint:fix` — ESLint (unused imports, braces). The
+  Stop hook applies fixes automatically.
+- `npm run typecheck` — `tsc --noEmit`, `strict` plus `noUncheckedIndexedAccess`.
+- `npm run check` — both. **Keep it at zero errors.**
+
+There is no build step: `tsconfig.json` mirrors how Node actually runs the
+code. `erasableSyntaxOnly` and `verbatimModuleSyntax` keep the source
+type-strippable (no enums, no namespaces, `import type` for types), and
+`allowImportingTsExtensions` matches the explicit `.ts` import paths.
+
 ## Architecture
 
 Imports point only **downward** — never sideways or up:

@@ -1,16 +1,19 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { loadEnv } from "../shared/env.ts";
+import { loadEnv, requireEnv } from "../shared/env.ts";
 
 
 const env = loadEnv();
-export const boardId = env.TRELLO_BOARD_ID;
-export const boardUrl = `https://trello.com/b/${env.TRELLO_BOARD_ID}`;
+const apiKey = requireEnv(env, "TRELLO_API_KEY");
+const token = requireEnv(env, "TRELLO_TOKEN");
+
+export const boardId = requireEnv(env, "TRELLO_BOARD_ID");
+export const boardUrl = `https://trello.com/b/${boardId}`;
 
 export async function trello(path: string, method = "GET", body?: unknown): Promise<unknown> {
   const url = new URL(`https://api.trello.com/1${path}`);
-  url.searchParams.set("key", env.TRELLO_API_KEY);
-  url.searchParams.set("token", env.TRELLO_TOKEN);
+  url.searchParams.set("key", apiKey);
+  url.searchParams.set("token", token);
   const res = await fetch(url, {
     method,
     headers: body ? { "content-type": "application/json" } : undefined,
@@ -25,8 +28,8 @@ export async function trello(path: string, method = "GET", body?: unknown): Prom
 
 export async function trelloAttachFile(cardId: string, filePath: string, mimeType: string): Promise<void> {
   const url = new URL(`https://api.trello.com/1/cards/${cardId}/attachments`);
-  url.searchParams.set("key", env.TRELLO_API_KEY);
-  url.searchParams.set("token", env.TRELLO_TOKEN);
+  url.searchParams.set("key", apiKey);
+  url.searchParams.set("token", token);
   const form = new FormData();
   form.append("file", new Blob([readFileSync(filePath)], { type: mimeType }), basename(filePath));
   const res = await fetch(url, { method: "POST", body: form });

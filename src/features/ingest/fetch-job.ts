@@ -33,12 +33,13 @@ const clean = (html: string) =>
     .trim();
 
 async function fromLever(url: string): Promise<RawJob | null> {
-  const m = url.match(/lever\.co\/([^/]+)\/([0-9a-f-]{36})/i);
-  if (!m) {
+  const match = url.match(/lever\.co\/([^/]+)\/([0-9a-f-]{36})/i);
+  const company = match?.[1];
+  const id = match?.[2];
+  if (!company || !id) {
     return null;
   }
 
-  const [, company, id] = m;
   const j = (await fetchJson(`https://api.lever.co/v0/postings/${company}/${id}`)) as Record<string, any>;
 
   // categories.team is the internal team ("Engineering"), not the employer —
@@ -57,12 +58,13 @@ async function fromLever(url: string): Promise<RawJob | null> {
 }
 
 async function fromGreenhouse(url: string): Promise<RawJob | null> {
-  const m = url.match(/greenhouse\.io\/([^/]+)\/jobs\/(\d+)/i);
-  if (!m) {
+  const match = url.match(/greenhouse\.io\/([^/]+)\/jobs\/(\d+)/i);
+  const company = match?.[1];
+  const id = match?.[2];
+  if (!company || !id) {
     return null;
   }
 
-  const [, company, id] = m;
   const j = (await fetchJson(
     `https://boards-api.greenhouse.io/v1/boards/${company}/jobs/${id}`
   )) as Record<string, any>;
@@ -79,12 +81,13 @@ async function fromGreenhouse(url: string): Promise<RawJob | null> {
 }
 
 async function fromAshby(url: string): Promise<RawJob | null> {
-  const m = url.match(/ashbyhq\.com\/([^/]+)\/([0-9a-f-]{36})/i);
-  if (!m) {
+  const match = url.match(/ashbyhq\.com\/([^/]+)\/([0-9a-f-]{36})/i);
+  const company = match?.[1];
+  const id = match?.[2];
+  if (!company || !id) {
     return null;
   }
 
-  const [, company, id] = m;
   const data = (await fetchJson(
     `https://api.ashbyhq.com/posting-api/job-board/${company}`
   )) as { jobs: Array<Record<string, any>> };
@@ -140,7 +143,8 @@ ${text}
 }
 
 export async function fetchJobByUrl(rawUrl: string): Promise<RawJob> {
-  const url = rawUrl.trim().split("?")[0];
+  const trimmed = rawUrl.trim();
+  const url = trimmed.split("?")[0] ?? trimmed;
   for (const fetcher of [fromLever, fromGreenhouse, fromAshby, fromLinkedIn]) {
     try {
       const job = await fetcher(url);
