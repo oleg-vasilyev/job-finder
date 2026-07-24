@@ -6,26 +6,14 @@
     "node": ">=24"
   },
   "scripts": {
+    "setup": "node src/setup.ts",
     "start": "node src/telegram-listener.ts",
-    "run-pipeline-once": "node src/run.ts",
-    "setup-integrations": "node scripts/setup-phase0.mjs",
-    "schedule-bot-at-logon": "powershell -ExecutionPolicy Bypass -File scripts/register-listener.ps1",
-    "schedule-pipeline-every-2h": "powershell -ExecutionPolicy Bypass -File scripts/register-schedule.ps1",
+    "search": "node src/run.ts",
+    "tools": "node scripts/tools.ts",
     "check": "npm run lint && npm run typecheck",
     "lint": "eslint src scripts",
     "lint:fix": "eslint --fix src scripts",
-    "typecheck": "tsc --noEmit",
-    "stage:collect-jobs": "node src/features/sources/collect.ts",
-    "stage:enrich-descriptions": "node src/features/sources/enrich.ts",
-    "stage:score-new-jobs": "node src/features/scoring/score.ts",
-    "stage:publish-to-trello": "node src/features/board/board.ts",
-    "stage:build-packages": "node src/features/application/package.ts",
-    "job:print-board": "node scripts/stats.mjs",
-    "job:print-archived": "node scripts/archived.mjs",
-    "job:attach-package": "node scripts/attach-package.ts",
-    "job:rerender-pdf": "node scripts/rerender.ts",
-    "job:mark-closed": "node scripts/close-job.ts",
-    "telegram:send-message": "node scripts/ping.ts"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "fast-xml-parser": "^4.5.0",

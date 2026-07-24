@@ -35,10 +35,18 @@ itself stays generic so the repo can be shared.
 ## npm scripts
 
 **Never put comment keys (`"// ...": "..."`) in `package.json`.** The script
-name itself has to say what the script does — `stage:score-new-jobs`, not
-`score` with a comment explaining it. Prefixes group them: no prefix for the
-everyday commands, `stage:` for a single pipeline stage, `job:` for an
-operation on one job id.
+name has to say what the script does on its own.
+
+Keep the list short — it is the first thing a new user reads. Only what someone
+runs regularly belongs there:
+
+```
+setup   start   search   tools   check   lint   lint:fix   typecheck
+```
+
+Everything occasional (single pipeline stages, one-job fixes, test messages)
+goes behind `scripts/tools.ts`, which lists itself when run with no argument.
+Adding a tool means one line in its table, not a new npm script.
 
 ## Checks
 

@@ -1,31 +1,188 @@
-# job-finder
+# Job Finder
 
-Система автопоиска работы. Полный план и архитектура: [PLAN.md](PLAN.md).
+A personal job-search radar that runs on your own PC.
 
-## Запуск
+Every two hours it collects fresh postings, scores each one against your
+profile with Claude, puts the good ones on a Trello board, writes a tailored CV
+and cover letter for the best ones, and asks you in Telegram before anything is
+sent. It never applies on its own — you press the button.
 
-```sh
-npm start                  # резидентный бот: кнопки апрува, /add, Gmail-монитор
-npm run run-pipeline-once  # один проход: сбор → обогащение → скоринг → борда → дайджест
+Everything runs locally. Your CV, your profile and your tokens stay on your
+machine; nothing is uploaded anywhere except the job text that goes to Claude
+for scoring.
+
+---
+
+## What you need before you start
+
+Set aside about 20 minutes. You will need:
+
+| | Why | Where |
+|---|---|---|
+| **Windows PC** | it has to be on for the search to run | — |
+| **Node.js 24+** | runs the project | https://nodejs.org (take the LTS installer, click through) |
+| **Google Chrome** | renders your CV to PDF | https://google.com/chrome |
+| **A Telegram account** | approval buttons and notifications | phone app |
+| **A Trello account** | the board with your job pipeline | https://trello.com (free) |
+| **Claude access** | scoring and writing | either the [Claude Code CLI](https://claude.com/claude-code) under a subscription, or an API key from https://console.anthropic.com |
+| **Your CV** | so you can fill in your profile | — |
+
+A Gmail account is optional: connect one and the bot will also watch for
+replies from employers and pick up LinkedIn job alerts.
+
+---
+
+## Install
+
+Open **Command Prompt** (press Win, type `cmd`, Enter) and run:
+
+```bash
+git clone https://github.com/YOUR-USERNAME/job-finder.git
 ```
 
-Остальные команды видно по `npm run`: `stage:*` — отдельная стадия конвейера,
-`job:*` — операция над одной вакансией по id.
+Then:
 
-## Компоненты
+```bash
+cd job-finder && npm install && npm run setup
+```
 
-- `profile/profile.yaml` — профиль кандидата, источник правды для скоринга и CV.
-- `src/collectors/` — источники: LinkedIn guest-поиск, Remotive, RemoteOK, WeWorkRemotely, ATS-вотчлист (Greenhouse/Lever/Ashby — слаги в `src/config.ts`), LinkedIn-алерты из почты.
-- `src/lib/fetch-job.ts` — разбор вакансии по любой ссылке: API Lever/Greenhouse/Ashby, guest-парсер LinkedIn, для незнакомых сайтов — извлечение полей из HTML через Claude. Используется командой `/add` в боте.
-- `src/formscan.ts` — сканирует форму заявки (Greenhouse/Lever/Ashby), собирает все поля и генерит ответ на каждое из профиля; кладёт комментарием к карточке.
-- `data/jobs.db` — SQLite, дедуп по компания+тайтл. Статусы: `new → scored → on_board | archived`.
-- Скоринг: батчи по 8 вакансий через `claude -p --model haiku`, пороги 60/80 в `src/config.ts`.
-- Борда: Trello (колонки Inbox / Посмотреть / …), дайджест в Telegram (@alehsjobfinder_bot).
-- Секреты: `.env` (см. `.env.example`).
+`npm run setup` is a wizard. It walks ten steps, tells you what it found at
+each one, and stops as soon as it needs something from you — with instructions
+for that exact thing. Fix it, run `npm run setup` again, and it picks up where
+it left off. Running it repeatedly is safe and expected.
 
-## Фоновые процессы (Task Scheduler)
+```
+[1/10] Node version: Node 24.13.0
+[2/10] Config files: created .env, profile/profile.yaml, config/settings.yaml
+[3/10] Your profile: profile.yaml still holds the example data
 
-- `scripts\register-schedule.ps1` — «JobFinder Pipeline»: полный цикл каждые 2 часа.
-- `scripts\register-listener.ps1` — «JobFinder Telegram Listener»: резидентный процесс. Слэш-команды `/add`, `/review`, `/help` в чате бота, кнопки апрува (Approve/Decline, Applied/Cancel), проверка Gmail (IMAP) каждые 20 минут + автозабор вакансий из LinkedIn-алертов, а также вотчер колонки «Ready to approve» на Trello раз в минуту: перетащил карточку — она прилетает в Telegram с кнопками (если пакета нет, он собирается автоматически).
+  → Open profile/profile.yaml and replace every field with your own data.
+  → This file is the only source of facts for scoring and for your CV.
+  → Then run setup again.
 
-Gmail-монитор требует `GMAIL_USER` + `GMAIL_APP_PASSWORD` в `.env` (app password: https://myaccount.google.com/apppasswords).
+Stopped at step 3. Do the above, then run `npm run setup` again.
+```
+
+The one step that takes real effort is **your profile**. Open
+`profile/profile.yaml` in any text editor and describe yourself: name, city,
+stack, the roles you want, your work history, your salary floor, your
+dealbreakers. The file is commented throughout, and `profile.example.yaml`
+next to it is a filled-in example. Take your time here — everything downstream
+reads this file, and the CV generator is allowed to use these facts *only*. It
+re-emphasises them per job, and never invents anything you didn't write.
+
+The wizard handles the rest: it creates your Telegram bot connection, creates
+the Trello board with its columns, finds Chrome, sets up the database, and
+offers to register the two Windows scheduled tasks that keep it all running.
+
+---
+
+## Daily use
+
+Once setup finishes, there is nothing to run by hand — the scheduled tasks
+start the bot when you log in and search for jobs every two hours. You live in
+two places:
+
+**Telegram.** New matches arrive as a digest. When a job is ready for a
+decision you get a card with buttons: approve, decline, mark as applied. You
+can also send the bot a link to any job posting and it will pull it in, score
+it and put it on the board. `/help` lists what it understands.
+
+**Trello.** One card per job, moving through `Inbox → Review → Ready to
+approve → Applied → Interview → Offer → Rejected`. Drag a card into *Ready to
+approve* and the bot picks it up within a minute, builds the application
+package if it doesn't exist yet, and pings you. The tailored CV and cover
+letter are attached to the card as files.
+
+Applications are never submitted automatically. You get the PDF and the
+prefilled answers, and you press send yourself.
+
+Two commands you may still want:
+
+```bash
+npm start
+```
+
+```bash
+npm run search
+```
+
+The first runs the bot in the current window (useful to see what it's doing, or
+if you skipped the scheduled tasks). The second searches for jobs right now
+instead of waiting for the two-hour timer.
+
+---
+
+## When something looks wrong
+
+Run `npm run setup` again first — it re-checks every connection and tells you
+which one broke.
+
+Anything else lives behind one command:
+
+```bash
+npm run tools
+```
+
+It prints the list: run a single pipeline stage (`collect`, `score`,
+`publish`…), print what's on the board, re-render a PDF, mark a job closed,
+send yourself a test message. Run one with `npm run tools -- score`.
+
+To see more detail from any command, set the log level:
+
+```bash
+set LOG_LEVEL=debug && npm run search
+```
+
+---
+
+## Tuning it
+
+- **`profile/profile.yaml`** — who you are and what you want. Change it
+  whenever your targets shift; scoring and CVs follow immediately.
+- **`config/settings.yaml`** — how the machine runs: which Claude model, the
+  score thresholds that decide what reaches the board, the list of companies
+  whose career pages to watch, keyword filters. Every value is optional and
+  commented; the search keywords are derived from your profile unless you
+  override them.
+
+Both files are gitignored. The templates next to them
+(`*.example.yaml`) are what ships in the repo.
+
+---
+
+## What it costs
+
+Claude usage only. Scoring runs in batches on the cheap model, and a full
+application package (CV + letter + form answers) is one larger call. On a
+subscription it comes out of your normal quota; on an API key expect a few
+dollars a month at a couple of hundred jobs a week.
+
+---
+
+## How it works
+
+`PLAN.md` has the full picture. The short version:
+
+```
+sources → dedup in SQLite → score with Claude → Trello card
+        → application package → your approval in Telegram → you apply
+```
+
+Sources are login-free: public LinkedIn guest search, Remotive, RemoteOK, the
+public ATS boards (Greenhouse, Lever, Ashby) of companies you list, and
+LinkedIn alert emails if you connect Gmail. Nothing logs into LinkedIn on your
+behalf.
+
+The code is TypeScript run directly by Node — no build step. `CLAUDE.md`
+describes the architecture and the rules the code follows.
+
+---
+
+## Privacy and safety
+
+- Your profile, CV, database and tokens live in gitignored files on your PC.
+- The bot never enters passwords, never creates accounts, never solves
+  captchas, and never presses a final submit button.
+- Job text is sent to Claude for scoring; that is the only data that leaves
+  your machine.

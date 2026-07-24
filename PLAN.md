@@ -87,20 +87,22 @@ the resident process, or launchd/systemd units) so `chromePath` becomes optional
 path through `ANTHROPIC_API_KEY` with auto-detection, so someone with just an
 API key can run it too.
 
-**5.3 Setup wizard.** `npm run setup`: check the Node version, create `.env`,
-`profile/profile.yaml` and `config/settings.yaml` from the templates, ask for
-the Telegram / Trello tokens, create the board with its columns, verify each
-integration answers, initialise the database.
+**5.3 Setup wizard** ✅. `npm run setup` (`src/setup.ts` +
+`src/features/setup/`): ten idempotent steps — Node version, config files from
+templates, profile filled in, Telegram bot + chat id, Trello credentials +
+board + columns, Claude access, Chrome, optional Gmail, database, Windows
+scheduled tasks. It stops at the first step that needs the user, says exactly
+what to do, and resumes there on the next run.
 
 **5.4 Profile from a CV.** The weakest onboarding step is filling in
 `profile.yaml` by hand. Let the user drop in their CV (PDF/DOCX) and have Claude
 draft the profile from it, for the user to review and correct — facts only,
 nothing invented, same rule as the CV generator.
 
-**5.5 Documentation.** README in English: what this is, what it costs to run,
-what you need before starting (Telegram bot, Trello key, Gmail app password),
-setup, daily use, troubleshooting. Plus a LICENSE and a short architecture note
-for anyone who wants to add a source.
+**5.5 Documentation** ◑. README rewritten in English for a Windows user who
+does not know Node: prerequisites, install, the profile step, daily use,
+troubleshooting, cost, privacy. Still missing: a LICENSE and a note for anyone
+who wants to add a source.
 
 **5.6 Someone else's first run.** The real acceptance test: a friend runs it on
 their own machine, from a clean clone, without asking us anything. Everything
