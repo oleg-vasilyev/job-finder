@@ -6,17 +6,35 @@
     "node": ">=24"
   },
   "scripts": {
-    "run:pipeline": "node src/run.ts",
-    "collect": "node src/features/sources/collect.ts",
-    "enrich": "node src/features/sources/enrich.ts",
-    "score": "node src/features/scoring/score.ts",
-    "board": "node src/features/board/board.ts",
-    "package": "node src/features/application/package.ts",
-    "setup:phase0": "node scripts/setup-phase0.mjs",
+    "//  RUN  ": "start = the always-on bot. pipeline = one radar pass (normally on a timer, see install:*).",
+    "start": "node src/telegram-listener.ts",
+    "pipeline": "node src/run.ts",
+
+    "//  INSTALL (once)  ": "Windows only for now: registers the two scheduled tasks.",
+    "setup": "node scripts/setup-phase0.mjs",
+    "install:bot": "powershell -ExecutionPolicy Bypass -File scripts/register-listener.ps1",
+    "install:pipeline": "powershell -ExecutionPolicy Bypass -File scripts/register-schedule.ps1",
+
+    "//  CHECK  ": "Keep `npm run check` at zero errors.",
+    "check": "npm run lint && npm run typecheck",
     "lint": "eslint src scripts",
     "lint:fix": "eslint --fix src scripts",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck"
+
+    "//  DEBUG: one pipeline stage  ": "Same stages `npm run pipeline` chains, runnable on their own.",
+    "debug:collect": "node src/features/sources/collect.ts",
+    "debug:enrich": "node src/features/sources/enrich.ts",
+    "debug:score": "node src/features/scoring/score.ts",
+    "debug:board": "node src/features/board/board.ts",
+    "debug:package": "node src/features/application/package.ts",
+
+    "//  DEBUG: inspect or fix one job  ": "stats/archived print the board; the rest take an id: npm run debug:close -- 42",
+    "debug:stats": "node scripts/stats.mjs",
+    "debug:archived": "node scripts/archived.mjs",
+    "debug:ping": "node scripts/ping.ts",
+    "debug:attach": "node scripts/attach-package.ts",
+    "debug:rerender": "node scripts/rerender.ts",
+    "debug:close": "node scripts/close-job.ts"
   },
   "dependencies": {
     "fast-xml-parser": "^4.5.0",

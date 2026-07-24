@@ -43,7 +43,7 @@ export async function collectAll(sources: JobSource[], titleFilter: TitleFilter)
   return totalNew;
 }
 
-// Standalone run (`npm run collect`). This block is the composition root, so it
+// Standalone run (`npm run debug:collect`). This block is the composition root, so it
 // is the only part of the file that decides where sources and filter come from.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { jobSources } = await import("./registry.ts");
