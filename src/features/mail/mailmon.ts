@@ -7,7 +7,7 @@ import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
 import { trello, listIdByName } from "../../integrations/trello.ts";
 import { COLUMNS } from "../../shared/columns.ts";
 import { fetchLinkedInJob } from "../ingest/linkedin-job.ts";
-import { passesTitleFilter } from "../sources/title-filter.ts";
+import { passesTitleFilter } from "../../shared/title-filter.ts";
 import { config } from "../../shared/config.ts";
 import { sendTelegram } from "../../integrations/telegram.ts";
 import { createLogger } from "../../shared/logger.ts";

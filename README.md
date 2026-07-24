@@ -38,7 +38,7 @@ Open a terminal — **Command Prompt** on Windows (press Win, type `cmd`, Enter)
 **Terminal** on a Mac (Cmd+Space, type `terminal`, Enter) — and run:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/job-finder.git
+git clone https://github.com/oleg-vasilyev/job-finder.git
 ```
 
 Then:

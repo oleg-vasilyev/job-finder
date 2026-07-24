@@ -1,4 +1,4 @@
-import type { RawJob } from "../../shared/types.ts";
+import type { RawJob } from "./types.ts";
 
 
 export interface TitleFilter {

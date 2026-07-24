@@ -80,14 +80,14 @@ entry (src/run.ts, src/telegram-listener.ts)
   → features/*  →  integrations/* + shared/*  →  (nothing)
 ```
 
-- `shared/`       — infra used everywhere: env, config, db, repository, types, columns, http, logger
+- `shared/`       — infra used everywhere: env, config, db, repository, types, columns, http, logger,
+                    title-filter
 - `integrations/` — thin clients for external services: trello, telegram, claude, chrome-pdf
 - `features/`     — one folder per capability: sources, ingest, scoring, board,
                     application, mail, digest, bot
 
 Keep cross-feature imports rare and one-directional. Current ones:
-`mail` → `ingest` (shared LinkedIn parser), `mail` → `sources` (shared title
-filter), and `bot`, which is the
+`mail` → `ingest` (shared LinkedIn parser), and `bot`, which is the
 orchestration layer behind the Telegram entry and composes the other
 features (ingest, scoring, board, application, mail) by design.
 
