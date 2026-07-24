@@ -6,15 +6,12 @@ import { rootDir } from "../../shared/env.ts";
 import { COLUMN_ORDER } from "../../shared/columns.ts";
 import { readEnvValues, writeEnvValues } from "./env-file.ts";
 import { findChrome, writeChromePath } from "./chrome.ts";
+import { autostart, autostartSupported } from "./autostart/index.ts";
 import { ask, confirm, say } from "./ui.ts";
 
 
 // The project runs TypeScript through Node's own type stripping, which needs 24+.
 const MIN_NODE_MAJOR = 24;
-
-// Names of the two Windows scheduled tasks, and the scripts that register them.
-const BOT_TASK = "JobFinder Telegram Listener";
-const PIPELINE_TASK = "JobFinder Pipeline";
 
 const TEMPLATES: Array<{ from: string; to: string }> = [
   { from: ".env.example", to: ".env" },
@@ -62,15 +59,6 @@ async function trelloApi(
   }
 
   return res.json();
-}
-
-function taskExists(name: string): boolean {
-  try {
-    execFileSync("schtasks", ["/query", "/tn", name], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export const setupSteps: SetupStep[] = [
@@ -243,8 +231,10 @@ export const setupSteps: SetupStep[] = [
         return { done: true, detail: "using ANTHROPIC_API_KEY" };
       }
 
+      // `where` on Windows, `which` everywhere else.
+      const locate = process.platform === "win32" ? "where" : "which";
       try {
-        execFileSync("where", ["claude"], { stdio: "ignore" });
+        execFileSync(locate, ["claude"], { stdio: "ignore" });
         return { done: true, detail: "using the Claude CLI (claude -p)" };
       } catch {
         return blocked(
@@ -320,29 +310,33 @@ export const setupSteps: SetupStep[] = [
   },
 
   {
-    title: "Background tasks",
+    title: "Autostart",
     async run() {
-      const installed = [BOT_TASK, PIPELINE_TASK].filter(taskExists);
-      if (installed.length === 2) {
-        return { done: true, detail: "both scheduled tasks registered" };
+      if (!autostartSupported) {
+        return {
+          done: true,
+          detail: `${process.platform} has no autostart yet — run \`npm start\` yourself`,
+        };
+      }
+
+      const removedLegacy = autostart.removeLegacySearchTask();
+      const legacyNote = removedLegacy ? ", removed the old separate search task" : "";
+
+      if (autostart.isInstalled()) {
+        return { done: true, detail: `registered with ${autostart.mechanism}${legacyNote}` };
       }
 
       say();
-      say("  Two Windows tasks keep this running without you: the bot starts when you log in,");
-      say("  and the job search runs every 2 hours. Your PC has to be on for them to fire.");
-      if (!(await confirm("  Register them now?"))) {
+      say(`  The bot can start on its own with ${autostart.mechanism}: it comes up when you log in,`);
+      say("  searches for jobs every 2 hours and restarts itself if it ever crashes.");
+      say("  Your computer has to be awake for that to happen.");
+      if (!(await confirm("  Set that up now?"))) {
         return { done: true, detail: "skipped — start it by hand with `npm start`" };
       }
 
-      for (const script of ["register-listener.ps1", "register-schedule.ps1"]) {
-        execFileSync(
-          "powershell",
-          ["-ExecutionPolicy", "Bypass", "-File", resolve(rootDir, "scripts", script)],
-          { stdio: "inherit" }
-        );
-      }
+      autostart.install();
 
-      return { done: true, detail: "scheduled tasks registered and the bot started" };
+      return { done: true, detail: `registered with ${autostart.mechanism} and started` };
     },
   },
 ];

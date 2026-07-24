@@ -19,7 +19,7 @@ Set aside about 20 minutes. You will need:
 
 | | Why | Where |
 |---|---|---|
-| **Windows PC** | it has to be on for the search to run | — |
+| **A Windows PC or a Mac** | it has to be awake for the search to run | — |
 | **Node.js 24+** | runs the project | https://nodejs.org (take the LTS installer, click through) |
 | **Google Chrome** | renders your CV to PDF | https://google.com/chrome |
 | **A Telegram account** | approval buttons and notifications | phone app |
@@ -34,7 +34,8 @@ replies from employers and pick up LinkedIn job alerts.
 
 ## Install
 
-Open **Command Prompt** (press Win, type `cmd`, Enter) and run:
+Open a terminal — **Command Prompt** on Windows (press Win, type `cmd`, Enter),
+**Terminal** on a Mac (Cmd+Space, type `terminal`, Enter) — and run:
 
 ```bash
 git clone https://github.com/YOUR-USERNAME/job-finder.git
@@ -73,15 +74,16 @@ re-emphasises them per job, and never invents anything you didn't write.
 
 The wizard handles the rest: it creates your Telegram bot connection, creates
 the Trello board with its columns, finds Chrome, sets up the database, and
-offers to register the two Windows scheduled tasks that keep it all running.
+offers to start the bot automatically when you log in — through Task Scheduler
+on Windows, through launchd on a Mac.
 
 ---
 
 ## Daily use
 
-Once setup finishes, there is nothing to run by hand — the scheduled tasks
-start the bot when you log in and search for jobs every two hours. You live in
-two places:
+Once setup finishes, there is nothing to run by hand. The bot starts when you
+log in, restarts itself if it ever crashes, and searches for jobs every two
+hours on its own. You live in two places:
 
 **Telegram.** New matches arrive as a digest. When a job is ready for a
 decision you get a card with buttons: approve, decline, mark as applied. You
@@ -108,8 +110,11 @@ npm run search
 ```
 
 The first runs the bot in the current window (useful to see what it's doing, or
-if you skipped the scheduled tasks). The second searches for jobs right now
+if you skipped the autostart step). The second searches for jobs right now
 instead of waiting for the two-hour timer.
+
+On a Mac the bot logs to `data/bot.log` and `data/bot.error.log`; on Windows
+its output goes to the Task Scheduler entry "JobFinder Telegram Listener".
 
 ---
 
@@ -128,10 +133,11 @@ It prints the list: run a single pipeline stage (`collect`, `score`,
 `publish`…), print what's on the board, re-render a PDF, mark a job closed,
 send yourself a test message. Run one with `npm run tools -- score`.
 
-To see more detail from any command, set the log level:
+To see more detail from any command, set the log level — `set LOG_LEVEL=debug`
+first on Windows, or on a Mac:
 
 ```bash
-set LOG_LEVEL=debug && npm run search
+LOG_LEVEL=debug npm run search
 ```
 
 ---

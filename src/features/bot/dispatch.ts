@@ -13,6 +13,7 @@ import { addJobByUrl, sendReviewCards, cancelWithReason, watchReadyToApprove } f
 import { HELP_TEXT } from "./commands.ts";
 import { jobs } from "../../shared/repository/index.ts";
 import { pendingCancel } from "./pending-cancel.ts";
+import { startPipelineRun } from "./pipeline-run.ts";
 
 
 const log = createLogger("listener");
@@ -24,6 +25,11 @@ const ERROR_TRUNC = 300;
 const POLL_RETRY_MS = 10000;
 const BOARD_INTERVAL_MS = 60 * 1000;
 const MAIL_INTERVAL_MS = 20 * 60 * 1000;
+const PIPELINE_INTERVAL_MS = 2 * 60 * 60 * 1000;
+
+// Don't search the moment the bot starts: a crash-restart loop would otherwise
+// launch a run every time. Wait a couple of minutes instead.
+const PIPELINE_FIRST_RUN_DELAY_MS = 2 * 60 * 1000;
 
 // A text message is matched against these routes in order; first match wins.
 const textRoutes: Array<{ match(text: string): boolean; run(text: string): Promise<void> }> = [
@@ -108,6 +114,7 @@ export async function pollAndDispatch(): Promise<void> {
 
 let lastBoardCheck = 0;
 let lastMailCheck = 0;
+let lastPipelineRun = Date.now() - PIPELINE_INTERVAL_MS + PIPELINE_FIRST_RUN_DELAY_MS;
 
 async function runCheck(name: string, check: () => Promise<void>): Promise<void> {
   try {
@@ -117,7 +124,7 @@ async function runCheck(name: string, check: () => Promise<void>): Promise<void>
   }
 }
 
-// Run the Trello and mail checks whenever their intervals come due.
+// Run the board, mail and job-search checks whenever their intervals come due.
 export async function runDueChecks(): Promise<void> {
   const now = Date.now();
   if (now - lastBoardCheck > BOARD_INTERVAL_MS) {
@@ -128,5 +135,10 @@ export async function runDueChecks(): Promise<void> {
   if (now - lastMailCheck > MAIL_INTERVAL_MS) {
     lastMailCheck = now;
     await runCheck("mail check", checkMail);
+  }
+
+  if (now - lastPipelineRun > PIPELINE_INTERVAL_MS) {
+    lastPipelineRun = now;
+    startPipelineRun();
   }
 }

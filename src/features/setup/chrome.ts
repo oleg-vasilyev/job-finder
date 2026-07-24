@@ -1,11 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { rootDir } from "../../shared/env.ts";
 
 
 const SETTINGS_PATH = resolve(rootDir, "config", "settings.yaml");
 
-// Where Chrome installs itself on Windows, most likely first.
+// Where Chrome installs itself, most likely location first.
 function windowsCandidates(): string[] {
   const programFiles = process.env["ProgramFiles"] ?? "C:\\Program Files";
   const programFilesX86 = process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)";
@@ -19,8 +20,30 @@ function windowsCandidates(): string[] {
   ];
 }
 
+function macosCandidates(): string[] {
+  const app = "Google Chrome.app/Contents/MacOS/Google Chrome";
+
+  return [
+    resolve("/Applications", app),
+    resolve(homedir(), "Applications", app),
+    resolve("/Applications", "Chromium.app/Contents/MacOS/Chromium"),
+  ];
+}
+
+function linuxCandidates(): string[] {
+  return ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium"];
+}
+
+const candidatesByPlatform: Record<string, () => string[]> = {
+  win32: windowsCandidates,
+  darwin: macosCandidates,
+  linux: linuxCandidates,
+};
+
 export function findChrome(): string | undefined {
-  return windowsCandidates().find((candidate) => existsSync(candidate));
+  const candidates = candidatesByPlatform[process.platform];
+
+  return candidates?.().find((candidate) => existsSync(candidate));
 }
 
 // settings.yaml is full of explanatory comments, so patch the one line instead

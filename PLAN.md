@@ -77,10 +77,17 @@ Goal: an IT friend clones the repo, spends ~15 minutes on setup, and gets their
 own running radar — with their profile, their CV, their sources. Nothing about
 Oleg, his machine or his accounts may be required for it to work.
 
-**5.1 Cross-platform.** Right now the project assumes Windows: Task Scheduler
-scripts (`scripts/register-*.ps1`) and a hardcoded `chromePath`. Needed: Chrome
-auto-detection per OS, and a scheduling path for macOS/Linux (node-cron inside
-the resident process, or launchd/systemd units) so `chromePath` becomes optional.
+**5.1 Cross-platform** ◑ (macOS written, not yet verified on a Mac). The job
+search is no longer an OS-level task: the bot schedules it itself and runs each
+pass as a child process, so the only thing an OS has to do is keep the bot
+alive. That is `src/features/setup/autostart/`, one file per platform —
+Task Scheduler on Windows, a launchd agent on macOS, nothing yet on Linux
+(`npm start` by hand there). Chrome is detected per platform. Setup removes the
+old separate search task when it finds one.
+
+The macOS path cannot be tested from the Windows machine this is developed on,
+so every launchctl command it runs is printed, and the acceptance test is 5.6 —
+someone running it on a real Mac.
 
 **5.2 LLM access without a subscription.** LLM calls currently shell out to
 `claude -p`, which requires the Claude Code CLI and a subscription. Add a second

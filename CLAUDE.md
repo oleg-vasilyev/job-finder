@@ -48,6 +48,17 @@ Everything occasional (single pipeline stages, one-job fixes, test messages)
 goes behind `scripts/tools.ts`, which lists itself when run with no argument.
 Adding a tool means one line in its table, not a new npm script.
 
+## Platform differences
+
+The project runs on Windows and macOS. Keep `process.platform` checks out of
+feature code: when behaviour differs per OS, add one file per platform behind a
+shared interface and pick the implementation in a single `index.ts`
+(`src/features/setup/autostart/` is the pattern). A lookup table of candidate
+paths, like `chrome.ts`, is the lighter version of the same idea.
+
+Only macOS support is written blind — it cannot be tested from the Windows dev
+machine — so its code paths print the commands they run.
+
 ## Checks
 
 - `npm run lint` / `npm run lint:fix` — ESLint (unused imports, braces). The
