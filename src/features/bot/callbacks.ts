@@ -1,13 +1,13 @@
 import { COLUMNS } from "../../shared/columns.ts";
 import { editMessageText, sendTelegram, type TelegramMessage } from "../../integrations/telegram.ts";
 import { presentForApproval } from "../application/package.ts";
-import { jobs, type JobRow } from "./job-store.ts";
+import { jobs, type JobRecord } from "../../shared/repository/index.ts";
 import { moveCard } from "./flows.ts";
 import { pendingCancel } from "./pending-cancel.ts";
 
 
 interface CallbackContext {
-  job: JobRow;
+  job: JobRecord;
   label: string;
   message?: TelegramMessage;
 }

@@ -36,7 +36,7 @@ entry (src/run.ts, src/telegram-listener.ts)
   → features/*  →  integrations/* + shared/*  →  (nothing)
 ```
 
-- `shared/`       — infra used everywhere: env, config, db, types, columns, http, logger
+- `shared/`       — infra used everywhere: env, config, db, repository, types, columns, http, logger
 - `integrations/` — thin clients for external services: trello, telegram, claude, chrome-pdf
 - `features/`     — one folder per capability: sources, ingest, scoring, board,
                     application, mail, digest, bot
@@ -48,6 +48,27 @@ features (ingest, scoring, board, application, mail) by design.
 
 Entry files stay thin and declarative — they name the steps, never the
 implementation (see `run.ts` and `telegram-listener.ts`).
+
+## Data access
+
+Features never touch the database. They depend on the **repository interface**
+(`shared/repository/types.ts`) and call named domain methods:
+
+```ts
+import { jobs } from "../../shared/repository/index.ts";
+
+const job = jobs.byId(id);
+jobs.setStatus(id, "applied");
+```
+
+- `shared/db.ts` — connection + schema only.
+- `shared/repository/sqlite.ts` — the **only** file allowed to contain SQL or
+  import `db`. Adding a query means adding a method here and to the interface.
+- `shared/repository/index.ts` — the composition point that binds the interface
+  to the SQLite implementation.
+
+No raw SQL, no `db.prepare`, and no knowledge of column names outside the
+repository. Swapping storage engines should mean writing one new file.
 
 ## Configuration
 

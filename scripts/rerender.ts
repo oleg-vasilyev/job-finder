@@ -4,14 +4,14 @@
 
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { db } from "../src/shared/db.ts";
+import { jobs } from "../src/shared/repository/index.ts";
 import { renderCvHtml, loadProfile, type Tailoring } from "../src/features/application/cv-html.ts";
 import { htmlToPdf } from "../src/integrations/chrome-pdf.ts";
 import { trello, trelloAttachFile } from "../src/integrations/trello.ts";
 import { PACKAGE_COMMENT_PREFIX } from "../src/features/application/package.ts";
 
 const id = Number(process.argv[2]);
-const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(id) as Record<string, unknown> | undefined;
+const job = jobs.byId(id);
 if (!job?.package_dir) {throw new Error(`job #${id} has no package`);}
 const dir = String(job.package_dir);
 

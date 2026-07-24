@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { db } from "../../shared/db.ts";
+import { jobs } from "../../shared/repository/index.ts";
 import { config } from "../../shared/config.ts";
 import { rootDir } from "../../shared/env.ts";
 import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
 import { createLogger } from "../../shared/logger.ts";
+import type { ScorableJob } from "../../shared/repository/index.ts";
 
 
 const log = createLogger("score");
@@ -67,40 +68,24 @@ Return strictly a JSON array, one object per job:
 }
 
 export async function scoreNew(): Promise<{ scored: number; archived: number }> {
-  const rows = db
-    .prepare(
-      "SELECT id, title, company, location, salary, tags, description FROM jobs WHERE status = 'new'"
-    )
-    .all() as Array<Record<string, unknown>>;
-
-  return scoreJobs(rows);
+  return scoreJobs(jobs.unscored());
 }
 
 export async function scoreOne(jobId: number): Promise<ScoreResult | null> {
-  const row = db
-    .prepare(
-      "SELECT id, title, company, location, salary, tags, description FROM jobs WHERE id = ?"
-    )
-    .get(jobId) as Record<string, unknown> | undefined;
+  const row = jobs.scorableById(jobId);
   if (!row) {
     return null;
   }
 
   await scoreJobs([row]);
 
-  const scored = db.prepare("SELECT score_json FROM jobs WHERE id = ?").get(jobId) as
-    | { score_json: string }
-    | undefined;
-  return scored?.score_json ? (JSON.parse(scored.score_json) as ScoreResult) : null;
+  const scoreJson = jobs.scoreJson(jobId);
+  return scoreJson ? (JSON.parse(scoreJson) as ScoreResult) : null;
 }
 
 async function scoreJobs(
-  rows: Array<Record<string, unknown>>
+  rows: ScorableJob[]
 ): Promise<{ scored: number; archived: number }> {
-  const update = db.prepare(
-    "UPDATE jobs SET score = ?, score_json = ?, status = ? WHERE id = ?"
-  );
-
   let scored = 0;
   let archived = 0;
   for (let i = 0; i < rows.length; i += config.llm.scoreBatchSize) {
@@ -123,7 +108,7 @@ async function scoreJobs(
         }
 
         const status = res.score >= config.thresholds.review ? "scored" : "archived";
-        update.run(res.score, JSON.stringify(res), status, res.id);
+        jobs.saveScore(res.id, res.score, JSON.stringify(res), status);
         if (status === "scored") {
           scored++;
         } else {

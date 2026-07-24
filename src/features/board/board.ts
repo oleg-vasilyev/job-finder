@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { db } from "../../shared/db.ts";
+import { jobs } from "../../shared/repository/index.ts";
 import { config } from "../../shared/config.ts";
 import { trello, boardId } from "../../integrations/trello.ts";
 import { COLUMNS } from "../../shared/columns.ts";
@@ -26,13 +26,7 @@ export async function syncBoard(): Promise<BoardedJob[]> {
     return found.id;
   };
 
-  const rows = db
-    .prepare(
-      "SELECT id, title, company, location, salary, url, source, score, score_json FROM jobs WHERE status = 'scored' AND trello_card_id IS NULL ORDER BY score DESC"
-    )
-    .all() as Array<Record<string, unknown>>;
-
-  const update = db.prepare("UPDATE jobs SET trello_card_id = ?, status = 'on_board' WHERE id = ?");
+  const rows = jobs.readyForBoard();
   const added: BoardedJob[] = [];
 
   for (const row of rows) {
@@ -59,7 +53,7 @@ export async function syncBoard(): Promise<BoardedJob[]> {
       desc: descLines.join("\n"),
       pos: "bottom",
     })) as { id: string };
-    update.run(card.id, row.id);
+    jobs.attachCard(Number(row.id), card.id);
     added.push({
       id: Number(row.id),
       title: String(row.title),

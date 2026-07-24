@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { db } from "../../shared/db.ts";
+import { jobs } from "../../shared/repository/index.ts";
 import { config } from "../../shared/config.ts";
 import { rootDir } from "../../shared/env.ts";
 import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
@@ -94,7 +94,7 @@ export async function makePackage(job: Record<string, unknown>): Promise<string>
   writeFileSync(htmlPath, renderCvHtml(profile, t), "utf8");
   htmlToPdf(htmlPath, pdfPath);
 
-  db.prepare("UPDATE jobs SET package_dir = ? WHERE id = ?").run(dir, job.id);
+  jobs.savePackageDir(Number(job.id), dir);
   await attachPackageToCard({ ...job, package_dir: dir });
 
   log.info(`done → ${dir}`);
@@ -107,12 +107,12 @@ export async function makePackage(job: Record<string, unknown>): Promise<string>
 export async function presentForApproval(job: Record<string, unknown>): Promise<void> {
   if (!job.package_dir) {
     await makePackage(job);
-    job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(job.id) as Record<string, unknown>;
+    job = jobs.byId(Number(job.id)) as Record<string, unknown>;
   }
 
   await scanAndCommentForm(job);
   await sendApprovalCard(job);
-  db.prepare("UPDATE jobs SET approval_notified_at = datetime('now') WHERE id = ?").run(job.id);
+  jobs.markApprovalNotified(Number(job.id));
 }
 
 // Prefix that marks the bot's auto-generated package comment. Used both to
@@ -197,11 +197,7 @@ async function sendApprovalCard(job: Record<string, unknown>): Promise<void> {
 }
 
 export async function makePackages(): Promise<number> {
-  const rows = db
-    .prepare(
-      "SELECT * FROM jobs WHERE status = 'on_board' AND score >= ? AND package_dir IS NULL ORDER BY score DESC"
-    )
-    .all(config.thresholds.prepare) as Array<Record<string, unknown>>;
+  const rows = jobs.readyForPackaging(config.thresholds.prepare);
 
   let made = 0;
   for (const job of rows) {
@@ -219,9 +215,7 @@ export async function makePackages(): Promise<number> {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = process.argv[2];
   if (arg) {
-    const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(Number(arg)) as
-      | Record<string, unknown>
-      | undefined;
+    const job = jobs.byId(Number(arg));
     if (!job) {
       throw new Error(`job #${arg} not found`);
     }

@@ -11,7 +11,7 @@ import { checkMail } from "../mail/mailmon.ts";
 import { callbackActions } from "./callbacks.ts";
 import { addJobByUrl, sendReviewCards, cancelWithReason, watchReadyToApprove } from "./flows.ts";
 import { HELP_TEXT } from "./commands.ts";
-import { jobs } from "./job-store.ts";
+import { jobs } from "../../shared/repository/index.ts";
 import { pendingCancel } from "./pending-cancel.ts";
 
 

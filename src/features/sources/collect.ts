@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { insertJob } from "../../shared/db.ts";
+import { jobs } from "../../shared/repository/index.ts";
 import { config } from "../../shared/config.ts";
 import { collectRemotive } from "./remotive.ts";
 import { collectRemoteOk } from "./remoteok.ts";
@@ -38,7 +38,7 @@ export async function collectAll(): Promise<number> {
 
       let added = 0;
       for (const job of relevant) {
-        if (insertJob(job)) {
+        if (jobs.insert(job)) {
           added++;
         }
       }

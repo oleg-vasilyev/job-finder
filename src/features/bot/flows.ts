@@ -1,4 +1,3 @@
-import { insertJob } from "../../shared/db.ts";
 import { COLUMNS } from "../../shared/columns.ts";
 import { trello, listIdByName } from "../../integrations/trello.ts";
 import { sendTelegram } from "../../integrations/telegram.ts";
@@ -6,7 +5,7 @@ import { fetchJobByUrl } from "../ingest/fetch-job.ts";
 import { scoreOne } from "../scoring/score.ts";
 import { syncBoard } from "../board/board.ts";
 import { presentForApproval } from "../application/package.ts";
-import { jobs, type JobRow } from "./job-store.ts";
+import { jobs, type JobRecord } from "../../shared/repository/index.ts";
 
 
 // Pause between the per-card messages in a /review batch.
@@ -16,7 +15,7 @@ const REVIEW_THROTTLE_MS = 200;
 const ERROR_TRUNC = 300;
 
 // Move a job's Trello card into a column (no-op if it has no card yet).
-export async function moveCard(job: JobRow, column: string): Promise<void> {
+export async function moveCard(job: JobRecord, column: string): Promise<void> {
   if (job.trello_card_id) {
     await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName(column) });
   }
@@ -40,7 +39,7 @@ export async function addJobByUrl(url: string): Promise<void> {
     return;
   }
 
-  if (!insertJob(job)) {
+  if (!jobs.insert(job)) {
     await sendTelegram(`Looks like this job is already tracked: ${job.title} — ${job.company}`);
     return;
   }
@@ -72,7 +71,7 @@ export async function sendReviewCards(): Promise<void> {
     return;
   }
 
-  const reviewJobs = jobs.inCards(new Set(cards.map((card) => card.id)));
+  const reviewJobs = jobs.byCardIds(new Set(cards.map((card) => card.id)));
   await sendTelegram(`${reviewJobs.length} card(s) in "${COLUMNS.review}":`);
   for (const job of reviewJobs) {
     const meta = JSON.parse(String(job.score_json ?? "{}"));
@@ -116,7 +115,7 @@ export async function watchReadyToApprove(): Promise<void> {
   const cards = (await trello(`/lists/${listId}/cards?fields=id`)) as Array<{ id: string }>;
 
   for (const card of cards) {
-    const job = jobs.pendingApprovalByCard(card.id);
+    const job = jobs.awaitingApprovalByCard(card.id);
     if (!job) {
       continue;
     }

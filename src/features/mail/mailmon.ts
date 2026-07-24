@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
-import { db, insertJob } from "../../shared/db.ts";
+import { jobs, mail } from "../../shared/repository/index.ts";
 import { loadEnv } from "../../shared/env.ts";
 import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
 import { trello, listIdByName } from "../../integrations/trello.ts";
@@ -60,8 +60,8 @@ function passesTitleFilter(title: string): boolean {
 
 async function ingestAlertJobs(alerts: MailItem[]): Promise<number> {
   const ids = new Set<string>();
-  for (const mail of alerts) {
-    const body = (mail.html ?? "") + " " + mail.text;
+  for (const mailItem of alerts) {
+    const body = (mailItem.html ?? "") + " " + mailItem.text;
     for (const m of body.matchAll(/linkedin\.com\/(?:comm\/)?jobs\/view\/(\d+)/g)) {
       ids.add(m[1]);
     }
@@ -69,14 +69,13 @@ async function ingestAlertJobs(alerts: MailItem[]): Promise<number> {
 
   let added = 0;
   for (const jobId of [...ids].slice(0, ALERT_JOB_LIMIT)) {
-    const exists = db.prepare("SELECT 1 FROM jobs WHERE source_id = ? OR url LIKE ?").get(jobId, `%/jobs/view/${jobId}%`);
-    if (exists) {
+    if (jobs.existsFromLinkedIn(jobId)) {
       continue;
     }
 
     try {
       const job = await fetchLinkedInJob(jobId);
-      if (job && passesTitleFilter(job.title) && insertJob(job)) {
+      if (job && passesTitleFilter(job.title) && jobs.insert(job)) {
         added++;
       }
     } catch (e) {
@@ -155,8 +154,7 @@ export async function checkMail(): Promise<void> {
 
       const parsed = await simpleParser(msg.source);
       const messageId = parsed.messageId ?? `uid-${uid}`;
-      const seen = db.prepare("SELECT 1 FROM mail_processed WHERE message_id = ?").get(messageId);
-      if (seen) {
+      if (mail.wasProcessed(messageId)) {
         continue;
       }
 
@@ -178,13 +176,12 @@ export async function checkMail(): Promise<void> {
     return;
   }
 
-  const markProcessedEarly = db.prepare("INSERT OR IGNORE INTO mail_processed (message_id) VALUES (?)");
   const alerts = mails.filter((m) => isLinkedInAlert(m.from));
   const regular = mails.filter((m) => !isLinkedInAlert(m.from));
   if (alerts.length > 0) {
     await ingestAlertJobs(alerts);
-    for (const a of alerts) {
-      markProcessedEarly.run(a.messageId);
+    for (const alert of alerts) {
+      mail.markProcessed(alert.messageId);
     }
   }
 
@@ -193,51 +190,41 @@ export async function checkMail(): Promise<void> {
     return;
   }
 
-  const activeJobs = db
-    .prepare(
-      "SELECT id, title, company FROM jobs WHERE status IN ('applied', 'on_board', 'interview') ORDER BY id DESC LIMIT ?"
-    )
-    .all(ACTIVE_JOBS_LIMIT) as Array<Record<string, unknown>>;
-
+  const activeJobs = jobs.activeApplications(ACTIVE_JOBS_LIMIT);
   const verdicts = parseJsonReply(askClaude(buildPrompt(regular, activeJobs))) as MailVerdict[];
-  const markProcessed = db.prepare("INSERT OR IGNORE INTO mail_processed (message_id) VALUES (?)");
 
-  for (const v of verdicts) {
-    const mail = regular[v.index];
-    if (!mail) {
+  for (const verdict of verdicts) {
+    const mailItem = regular[verdict.index];
+    if (!mailItem) {
       continue;
     }
 
-    markProcessed.run(mail.messageId);
+    mail.markProcessed(mailItem.messageId);
 
-    const job = v.matched_job_id
-      ? (db.prepare("SELECT * FROM jobs WHERE id = ?").get(v.matched_job_id) as
-          | Record<string, unknown>
-          | undefined)
-      : undefined;
+    const job = verdict.matched_job_id ? jobs.byId(verdict.matched_job_id) : undefined;
 
     try {
-      if (v.category === "interview") {
+      if (verdict.category === "interview") {
         if (job?.trello_card_id) {
           await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName(COLUMNS.interview) });
-          db.prepare("UPDATE jobs SET status = 'interview' WHERE id = ?").run(job.id);
+          jobs.setStatus(job.id, "interview");
         }
 
         await sendTelegram(
-          `🎉 Looks like an interview invite!\n${v.company ?? mail.from}: ${mail.subject}\n${v.gist ?? ""}\nThe email is in Gmail — reply yourself.`
+          `🎉 Looks like an interview invite!\n${verdict.company ?? mailItem.from}: ${mailItem.subject}\n${verdict.gist ?? ""}\nThe email is in Gmail — reply yourself.`
         );
-      } else if (v.category === "rejection") {
+      } else if (verdict.category === "rejection") {
         if (job?.trello_card_id) {
           await trello(`/cards/${job.trello_card_id}`, "PUT", { idList: await listIdByName(COLUMNS.rejected) });
-          db.prepare("UPDATE jobs SET status = 'rejected' WHERE id = ?").run(job.id);
+          jobs.setStatus(job.id, "rejected");
         }
 
-        await sendTelegram(`Rejection: ${v.company ?? mail.from} — ${mail.subject}\n${v.gist ?? ""}`);
-      } else if (v.category === "recruiter_outreach") {
-        await sendTelegram(`Recruiter reaching out: ${mail.from}\n${mail.subject}\n${v.gist ?? ""}`);
+        await sendTelegram(`Rejection: ${verdict.company ?? mailItem.from} — ${mailItem.subject}\n${verdict.gist ?? ""}`);
+      } else if (verdict.category === "recruiter_outreach") {
+        await sendTelegram(`Recruiter reaching out: ${mailItem.from}\n${mailItem.subject}\n${verdict.gist ?? ""}`);
       }
     } catch (e) {
-      log.error(`action for "${mail.subject}" failed — ${(e as Error).message}`);
+      log.error(`action for "${mailItem.subject}" failed — ${(e as Error).message}`);
     }
   }
 

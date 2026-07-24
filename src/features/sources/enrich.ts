@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { db } from "../../shared/db.ts";
+import { jobs } from "../../shared/repository/index.ts";
 import { fetchText } from "../../shared/http.ts";
 import { createLogger } from "../../shared/logger.ts";
 
@@ -27,13 +27,7 @@ const decode = (s: string) =>
     .trim();
 
 export async function enrichNew(limit = DEFAULT_LIMIT): Promise<number> {
-  const rows = db
-    .prepare(
-      "SELECT id, url FROM jobs WHERE status = 'new' AND source = 'linkedin-guest' AND (description = '' OR description IS NULL) LIMIT ?"
-    )
-    .all(limit) as Array<{ id: number; url: string }>;
-
-  const update = db.prepare("UPDATE jobs SET description = ? WHERE id = ?");
+  const rows = jobs.needingDescription(limit);
 
   let enriched = 0;
   for (const row of rows) {
@@ -45,7 +39,7 @@ export async function enrichNew(limit = DEFAULT_LIMIT): Promise<number> {
       if (raw) {
         const text = decode(raw.replace(/<br[^>]*>|<\/li>|<\/p>/g, "\n").replace(/<[^>]+>/g, " "))
           .slice(0, DESCRIPTION_CHARS);
-        update.run(text, row.id);
+        jobs.saveDescription(row.id, text);
         enriched++;
       }
     } catch (e) {
