@@ -1,38 +1,18 @@
 import { pathToFileURL } from "node:url";
 import { jobs } from "../../shared/repository/index.ts";
-import { config } from "../../shared/config.ts";
-import { collectRemotive } from "./remotive.ts";
-import { collectRemoteOk } from "./remoteok.ts";
-import { collectLinkedInGuest } from "./linkedin-guest.ts";
-import { collectAts } from "./ats.ts";
 import { createLogger } from "../../shared/logger.ts";
+import { passesTitleFilter, searchableText, type TitleFilter } from "./title-filter.ts";
 import type { RawJob } from "../../shared/types.ts";
+import type { JobSource } from "./registry.ts";
 
 
 const log = createLogger("collect");
 
-function passesTitleFilter(job: RawJob): boolean {
-  const haystack = `${job.title} ${(job.tags ?? []).join(" ")}`;
-  if (config.titleFilter.exclude.some((re) => re.test(haystack))) {
-    return false;
-  }
-
-  return config.titleFilter.include.some((re) => re.test(haystack));
-}
-
-const collectors: Array<[string, () => Promise<RawJob[]>]> = [
-  // WeWorkRemotely dropped: you can't apply there for free (Oleg's feedback).
-  ["remotive", collectRemotive],
-  ["remoteok", collectRemoteOk],
-  ["linkedin-guest", collectLinkedInGuest],
-  ["ats-watchlist", collectAts],
-];
-
-export async function collectAll(): Promise<number> {
+export async function collectAll(sources: JobSource[], titleFilter: TitleFilter): Promise<number> {
   // The sources are independent and hit different hosts, so fetch them
   // concurrently. A failing source yields no jobs instead of sinking the rest.
   const fetched = await Promise.all(
-    collectors.map(async ([name, collect]) => {
+    sources.map(async ({ name, collect }) => {
       try {
         return { name, raw: await collect() };
       } catch (e) {
@@ -46,7 +26,7 @@ export async function collectAll(): Promise<number> {
   // and this keeps the per-source log deterministic.
   let totalNew = 0;
   for (const { name, raw } of fetched) {
-    const relevant = raw.filter(passesTitleFilter);
+    const relevant = raw.filter((job) => passesTitleFilter(searchableText(job), titleFilter));
 
     let added = 0;
     for (const job of relevant) {
@@ -63,6 +43,11 @@ export async function collectAll(): Promise<number> {
   return totalNew;
 }
 
+// Standalone run (`npm run collect`). This block is the composition root, so it
+// is the only part of the file that decides where sources and filter come from.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await collectAll();
+  const { jobSources } = await import("./registry.ts");
+  const { config } = await import("../../shared/config.ts");
+
+  await collectAll(jobSources, config.titleFilter);
 }

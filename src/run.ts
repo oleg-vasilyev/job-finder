@@ -1,9 +1,11 @@
 import { collectAll } from "./features/sources/collect.ts";
+import { jobSources } from "./features/sources/registry.ts";
 import { enrichNew } from "./features/sources/enrich.ts";
 import { scoreNew } from "./features/scoring/score.ts";
 import { syncBoard } from "./features/board/board.ts";
 import { makePackages } from "./features/application/package.ts";
 import { sendRunDigest } from "./features/digest/digest.ts";
+import { config } from "./shared/config.ts";
 import { createLogger } from "./shared/logger.ts";
 
 
@@ -24,7 +26,7 @@ log.info("run started");
 // Running these concurrently would make each stage query before the previous
 // had written, so the run would quietly do nothing. Parallelism lives one level
 // down, inside collectAll(), where the sources are genuinely independent.
-const newJobs = await collectAll();
+const newJobs = await collectAll(jobSources, config.titleFilter);
 await enrichNew();
 const { scored, archived } = await scoreNew();
 const boarded = await syncBoard();

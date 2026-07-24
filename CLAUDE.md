@@ -13,6 +13,11 @@ itself stays generic so the repo can be shared.
 - **Separate semantically distinct blocks** with a single blank line so they
   don't visually merge (e.g. a `.map(...)` that builds one value, then the
   `const` that starts the next step).
+- **Keep functions pure where you can** — a function should work off its
+  arguments, not reach up into module-level state (`config`, singletons, mutable
+  module variables). Pass the data in; let the caller decide where it comes
+  from. Wiring belongs in the composition root (`run.ts`, the entry files, the
+  `if (import.meta.url === ...)` dev block), not inside the logic.
 - **No magic numbers** — name them with a `const` and a short comment on intent.
 - **No `console.*` for app logging** — use the scoped logger from
   `src/shared/logger.ts`:
@@ -54,7 +59,8 @@ entry (src/run.ts, src/telegram-listener.ts)
                     application, mail, digest, bot
 
 Keep cross-feature imports rare and one-directional. Current ones:
-`mail` → `ingest` (shared LinkedIn parser), and `bot`, which is the
+`mail` → `ingest` (shared LinkedIn parser), `mail` → `sources` (shared title
+filter), and `bot`, which is the
 orchestration layer behind the Telegram entry and composes the other
 features (ingest, scoring, board, application, mail) by design.
 

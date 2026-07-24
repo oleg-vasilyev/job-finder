@@ -7,6 +7,7 @@ import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
 import { trello, listIdByName } from "../../integrations/trello.ts";
 import { COLUMNS } from "../../shared/columns.ts";
 import { fetchLinkedInJob } from "../ingest/linkedin-job.ts";
+import { passesTitleFilter } from "../sources/title-filter.ts";
 import { config } from "../../shared/config.ts";
 import { sendTelegram } from "../../integrations/telegram.ts";
 import { createLogger } from "../../shared/logger.ts";
@@ -50,14 +51,6 @@ interface MailItem {
 const isLinkedInAlert = (from: string) =>
   /jobalerts-noreply@linkedin\.com|jobs-noreply@linkedin\.com/.test(from);
 
-function passesTitleFilter(title: string): boolean {
-  if (config.titleFilter.exclude.some((re) => re.test(title))) {
-    return false;
-  }
-
-  return config.titleFilter.include.some((re) => re.test(title));
-}
-
 async function ingestAlertJobs(alerts: MailItem[]): Promise<number> {
   const ids = new Set<string>();
   for (const mailItem of alerts) {
@@ -78,7 +71,7 @@ async function ingestAlertJobs(alerts: MailItem[]): Promise<number> {
 
     try {
       const job = await fetchLinkedInJob(jobId);
-      if (job && passesTitleFilter(job.title) && jobs.insert(job)) {
+      if (job && passesTitleFilter(job.title, config.titleFilter) && jobs.insert(job)) {
         added++;
       }
     } catch (e) {
