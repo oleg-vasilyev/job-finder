@@ -32,6 +32,14 @@ itself stays generic so the repo can be shared.
   `LOG_LEVEL` (debug|info|warn|error, default `info`) sets the threshold.
   Raw `console.*` is fine only in `scripts/` dev utilities.
 
+## npm scripts
+
+**Never put comment keys (`"// ...": "..."`) in `package.json`.** The script
+name itself has to say what the script does — `stage:score-new-jobs`, not
+`score` with a comment explaining it. Prefixes group them: no prefix for the
+everyday commands, `stage:` for a single pipeline stage, `job:` for an
+operation on one job id.
+
 ## Checks
 
 - `npm run lint` / `npm run lint:fix` — ESLint (unused imports, braces). The

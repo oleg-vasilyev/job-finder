@@ -6,35 +6,26 @@
     "node": ">=24"
   },
   "scripts": {
-    "//  RUN  ": "start = the always-on bot. pipeline = one radar pass (normally on a timer, see install:*).",
     "start": "node src/telegram-listener.ts",
-    "pipeline": "node src/run.ts",
-
-    "//  INSTALL (once)  ": "Windows only for now: registers the two scheduled tasks.",
-    "setup": "node scripts/setup-phase0.mjs",
-    "install:bot": "powershell -ExecutionPolicy Bypass -File scripts/register-listener.ps1",
-    "install:pipeline": "powershell -ExecutionPolicy Bypass -File scripts/register-schedule.ps1",
-
-    "//  CHECK  ": "Keep `npm run check` at zero errors.",
+    "run-pipeline-once": "node src/run.ts",
+    "setup-integrations": "node scripts/setup-phase0.mjs",
+    "schedule-bot-at-logon": "powershell -ExecutionPolicy Bypass -File scripts/register-listener.ps1",
+    "schedule-pipeline-every-2h": "powershell -ExecutionPolicy Bypass -File scripts/register-schedule.ps1",
     "check": "npm run lint && npm run typecheck",
     "lint": "eslint src scripts",
     "lint:fix": "eslint --fix src scripts",
     "typecheck": "tsc --noEmit",
-
-    "//  DEBUG: one pipeline stage  ": "Same stages `npm run pipeline` chains, runnable on their own.",
-    "debug:collect": "node src/features/sources/collect.ts",
-    "debug:enrich": "node src/features/sources/enrich.ts",
-    "debug:score": "node src/features/scoring/score.ts",
-    "debug:board": "node src/features/board/board.ts",
-    "debug:package": "node src/features/application/package.ts",
-
-    "//  DEBUG: inspect or fix one job  ": "stats/archived print the board; the rest take an id: npm run debug:close -- 42",
-    "debug:stats": "node scripts/stats.mjs",
-    "debug:archived": "node scripts/archived.mjs",
-    "debug:ping": "node scripts/ping.ts",
-    "debug:attach": "node scripts/attach-package.ts",
-    "debug:rerender": "node scripts/rerender.ts",
-    "debug:close": "node scripts/close-job.ts"
+    "stage:collect-jobs": "node src/features/sources/collect.ts",
+    "stage:enrich-descriptions": "node src/features/sources/enrich.ts",
+    "stage:score-new-jobs": "node src/features/scoring/score.ts",
+    "stage:publish-to-trello": "node src/features/board/board.ts",
+    "stage:build-packages": "node src/features/application/package.ts",
+    "job:print-board": "node scripts/stats.mjs",
+    "job:print-archived": "node scripts/archived.mjs",
+    "job:attach-package": "node scripts/attach-package.ts",
+    "job:rerender-pdf": "node scripts/rerender.ts",
+    "job:mark-closed": "node scripts/close-job.ts",
+    "telegram:send-message": "node scripts/ping.ts"
   },
   "dependencies": {
     "fast-xml-parser": "^4.5.0",
