@@ -4,13 +4,14 @@ import { parse } from "yaml";
 import { rootDir } from "./env.ts";
 
 
-// Operational settings live in config.yaml (gitignored); config.example.yaml is
-// the shareable template. What you're LOOKING FOR is stated once, in
-// profile.yaml — the search keywords and the title pre-filter are derived from
-// profile.targets. Anything set explicitly in config.yaml wins over the derived
-// value, and anything absent everywhere falls back to the defaults below.
+// Operational settings live in config/settings.yaml (gitignored);
+// config/settings.example.yaml is the shareable template. What you're LOOKING
+// FOR is stated once, in profile/profile.yaml — the search keywords and the
+// title pre-filter are derived from profile.targets. Anything set explicitly in
+// settings.yaml wins over the derived value, and anything absent everywhere
+// falls back to the defaults below.
 
-const CONFIG_PATH = resolve(rootDir, "config.yaml");
+const CONFIG_PATH = resolve(rootDir, "config", "settings.yaml");
 const PROFILE_PATH = resolve(rootDir, "profile", "profile.yaml");
 
 // LinkedIn guest result pages to walk per saved search.

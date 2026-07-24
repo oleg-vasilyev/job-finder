@@ -2,7 +2,7 @@
 
 Automated job-search pipeline (collect → score → package → approve, plus a
 Telegram bot and a Gmail monitor). Personal data lives in gitignored files
-(`profile/profile.yaml`, `config.yaml`, `data/`, `out/`, `.env`); the code
+(`profile/profile.yaml`, `config/settings.yaml`, `data/`, `out/`, `.env`); the code
 itself stays generic so the repo can be shared.
 
 ## Code style
@@ -52,12 +52,13 @@ implementation (see `run.ts` and `telegram-listener.ts`).
 ## Configuration
 
 Two files, one rule: **`profile/profile.yaml` says who you are and what you
-want; `config.yaml` says how the machine runs.**
+want; `config/settings.yaml` says how the machine runs.** Each folder holds the
+real (gitignored) file next to its `*.example.yaml` template.
 
 - `profile.yaml` is the only place to state your stack, target roles and city.
   It is injected **verbatim** into the scoring / CV / form-answer prompts, so
   keep operational noise (paths, models, thresholds) out of it.
-- `config.yaml` holds models, thresholds, the ATS watchlist and the Chrome
+- `settings.yaml` holds models, thresholds, the ATS watchlist and the Chrome
   path. Search keywords and the title pre-filter are *derived* from
   `profile.targets` — set `include`/`exclude` to replace the derived lists, or
   `extraInclude`/`extraExclude` to extend them.

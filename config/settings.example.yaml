@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# OPERATIONAL CONFIG — copy this file to `config.yaml` and adjust.
+# HOW THE PIPELINE RUNS — copy this file to `config/settings.yaml` and adjust.
 #
 # WHAT YOU'RE LOOKING FOR (stack, roles, city) belongs in profile/profile.yaml,
 # not here. The LinkedIn/Remotive search keywords and the title pre-filter are
@@ -7,7 +7,7 @@
 #
 # This file is only for operational knobs and deliberate overrides. Everything
 # is optional — anything you omit falls back to the derived value or a built-in
-# default (see src/shared/config.ts). config.yaml is gitignored; this is not.
+# default (see src/shared/config.ts). settings.yaml is gitignored; this is not.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Which Claude model to use. "sonnet" is a good default; "haiku" is cheaper for
