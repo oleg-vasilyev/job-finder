@@ -198,6 +198,10 @@ async function sendApprovalCard(job: JobRecord): Promise<void> {
 
 export async function makePackages(): Promise<number> {
   const rows = jobs.readyForPackaging(config.thresholds.prepare);
+  if (rows.length === 0) {
+    log.info(`nothing to package — no job on the board scores ${config.thresholds.prepare} or more`);
+    return 0;
+  }
 
   let made = 0;
   for (const job of rows) {

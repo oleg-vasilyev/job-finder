@@ -20,36 +20,38 @@ replies in Gmail.
 
 ## Pipeline
 
-1. **Sources** (every ~2h, no login):
-   - LinkedIn alerts for saved searches → arrive in Gmail, parsed there
-   - LinkedIn public guest search (Georgia geo + remote filters)
-   - ATS APIs for a company watchlist (Greenhouse / Lever / Ashby and others) —
-     international companies with offices in Tbilisi/Batumi plus interesting
-     remote-first ones
-   - Remote boards: Remotive, RemoteOK, WeWorkRemotely, HN Who is Hiring
-   - jobs.ge and other local Georgian boards (added as we find them)
-   - Telegram channels: Georgia / relocation / remote job feeds (list TBD)
-2. **Dedup and storage**: SQLite, job fingerprint (company + title + location /
-   canonical URL), full history.
+As built. Where reality diverged from the original plan, the plan was corrected
+rather than the code — the reasons are noted inline.
+
+1. **Sources** (every ~2h, no login) — `src/features/sources/registry.ts`:
+   - LinkedIn public guest search (home city + remote, derived from the profile)
+   - Remotive and RemoteOK
+   - ATS APIs for a company watchlist (Greenhouse / Lever / Ashby)
+   - LinkedIn alert emails, if the Gmail monitor is connected
+   - *Dropped:* WeWorkRemotely (applying there is paid). *Not built:* HN Who is
+     Hiring, jobs.ge, Telegram channels — the four live sources already produce
+     more than a person can review.
+2. **Dedup and storage**: SQLite, job fingerprint (normalised company + title),
+   full history.
 3. **Scoring (Claude)**: score 0–100, matched skills, gaps, red flags (geo,
-   visa, seniority, timezone). Routing: ≥80 → prepare an application; 60–79 →
-   "Review" column; <60 → archive. Thresholds calibrated after the first week.
-4. **Application package**: CV tailored to the posting (DOCX template → PDF;
-   facts from `profile.yaml` only), cover letter, form answers, a draft DM for
-   HR posts.
-5. **Approval**: Telegram bot with "send / fix / skip" buttons.
-6. **Sending**:
-   - Simple ATS forms (Greenhouse/Lever/Ashby, no accounts) — Playwright
-     autofill after approval
-   - Workday and anything with personal accounts or captchas — package plus a
-     link, final step by hand
-   - LinkedIn Easy Apply, HR DMs, posts — assisted live session only
-7. **Monitoring**: Gmail API every ~20 min — classify replies (rejection /
+   visa, seniority, timezone). Routing by the thresholds in `settings.yaml`,
+   defaults: ≥75 → prepare an application; 60–74 → the board for review;
+   <60 → archived.
+4. **Application package**: CV tailored to the posting (HTML template → PDF via
+   Chrome; facts from `profile.yaml` only), cover letter, answers to the actual
+   questions on the application form.
+5. **Approval**: Telegram bot with buttons — approve, decline, applied, cancel.
+6. **Sending**: the package and the prefilled answers are handed over; the final
+   submit is always done by hand. Automatic form submission was built and then
+   deliberately removed. LinkedIn Easy Apply, HR DMs and posts stay in assisted
+   live sessions.
+7. **Monitoring**: Gmail over IMAP every ~20 min — classify replies (rejection /
    interview / question) → update the card + ping Telegram. Trello: one card per
-   job, columns Inbox → Review → Ready to approve → Sent → Interview → Offer /
-   Rejected / Archive.
-8. **Schedule**: Windows Task Scheduler on this machine (the computer has to be
-   on); possibly a VPS later.
+   job, columns Inbox → Review → Ready to approve → Applied → Interview → Offer
+   → Rejected / Archived.
+8. **Schedule**: the bot runs continuously and starts a search every 2 hours by
+   itself; the OS only keeps the bot alive (Task Scheduler on Windows, launchd
+   on macOS). The computer has to be awake; a VPS is still an option later.
 
 ## Phases
 
@@ -89,17 +91,20 @@ The macOS path cannot be tested from the Windows machine this is developed on,
 so every launchctl command it runs is printed, and the acceptance test is 5.6 —
 someone running it on a real Mac.
 
-**5.2 LLM access without a subscription.** LLM calls currently shell out to
-`claude -p`, which requires the Claude Code CLI and a subscription. Add a second
-path through `ANTHROPIC_API_KEY` with auto-detection, so someone with just an
-API key can run it too.
+**5.2 LLM access without a subscription.** LLM calls shell out to `claude -p`,
+which requires the Claude Code CLI and a subscription — today that is a hard
+prerequisite, stated as such in the README and checked by setup. Add a second
+path through `ANTHROPIC_API_KEY` so an API key alone is enough. Note that
+`askClaude` is synchronous (`spawnSync`) and called synchronously from scoring,
+packaging and form scanning, so an HTTP path means making that chain async.
 
 **5.3 Setup wizard** ✅. `npm run setup` (`src/setup.ts` +
 `src/features/setup/`): ten idempotent steps — Node version, config files from
 templates, profile filled in, Telegram bot + chat id, Trello credentials +
-board + columns, Claude access, Chrome, optional Gmail, database, Windows
-scheduled tasks. It stops at the first step that needs the user, says exactly
-what to do, and resumes there on the next run.
+board + columns, Claude CLI, Chrome, optional Gmail, database, autostart. It
+stops at the first step that needs the user, says exactly what to do, and
+resumes there on the next run. A credential the service rejects is cleared from
+`.env`, so the next run asks for it again instead of failing forever.
 
 **5.4 Profile from a CV.** The weakest onboarding step is filling in
 `profile.yaml` by hand. Let the user drop in their CV (PDF/DOCX) and have Claude
@@ -114,6 +119,14 @@ who wants to add a source.
 **5.6 Someone else's first run.** The real acceptance test: a friend runs it on
 their own machine, from a clean clone, without asking us anything. Everything
 they get stuck on is a bug in Phase 5, not user error.
+
+What a full pass on Windows has already covered (2026-07-24): setup from a clean
+clone of the public repo — the blocking paths for an unfilled profile and for a
+rejected token, and every step green on a configured machine; each pipeline
+stage standalone through `npm run tools`; the bot spawning its own search on
+schedule; the IMAP mail check; CV rendering to PDF through Chrome; the Trello
+attachment replacement. Not covered by that pass: the Telegram approval cards
+(sending messages is the user's call) and everything macOS.
 
 **Constraint that holds throughout:** personal data (`profile/profile.yaml`,
 `config/settings.yaml`, `data/`, `out/`, `.env`) stays gitignored and out of the

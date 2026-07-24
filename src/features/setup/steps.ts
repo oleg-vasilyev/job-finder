@@ -135,9 +135,13 @@ export const setupSteps: SetupStep[] = [
 
       const me = await telegram(token, "getMe");
       if (!me["ok"]) {
+        // Forget the bad value, otherwise the next run would see a token
+        // present, skip the question, and fail here again forever.
+        writeEnvValues({ TELEGRAM_BOT_TOKEN: "" });
+
         return blocked(
           "Telegram rejected the token",
-          "Check TELEGRAM_BOT_TOKEN in .env against what @BotFather gave you."
+          "Run setup again and paste the token from @BotFather once more."
         );
       }
 
@@ -191,7 +195,14 @@ export const setupSteps: SetupStep[] = [
       try {
         await trelloApi(credentials, "/members/me", "GET", { fields: "username" });
       } catch {
-        return blocked("Trello rejected the credentials", "Check TRELLO_API_KEY and TRELLO_TOKEN in .env.");
+        writeEnvValues({ TRELLO_API_KEY: "", TRELLO_TOKEN: "" });
+
+        return blocked(
+          "Trello rejected the credentials",
+          "Run setup again and paste the key and token once more.",
+          "Both come from https://trello.com/power-ups/admin — the key is on the Power-Up's API key tab,",
+          "and the token is behind the 'Token' link on that same page."
+        );
       }
 
       let boardId = env["TRELLO_BOARD_ID"] ?? "";
@@ -227,21 +238,18 @@ export const setupSteps: SetupStep[] = [
   {
     title: "Claude access",
     async run() {
-      if (readEnvValues()["ANTHROPIC_API_KEY"]) {
-        return { done: true, detail: "using ANTHROPIC_API_KEY" };
-      }
-
-      // `where` on Windows, `which` everywhere else.
+      // Scoring and writing go through the Claude CLI. An API key is not a
+      // substitute yet — nothing in the code reads ANTHROPIC_API_KEY.
       const locate = process.platform === "win32" ? "where" : "which";
       try {
         execFileSync(locate, ["claude"], { stdio: "ignore" });
         return { done: true, detail: "using the Claude CLI (claude -p)" };
       } catch {
         return blocked(
-          "no way to reach Claude",
-          "Either install the Claude Code CLI (npm i -g @anthropic-ai/claude-code) and log in,",
-          "or put an API key from https://console.anthropic.com into ANTHROPIC_API_KEY in .env.",
-          "Scoring and CV generation both need one of the two."
+          "the Claude CLI is not installed",
+          "Install it with: npm i -g @anthropic-ai/claude-code",
+          "Then run `claude` once and log in with your Claude subscription.",
+          "Scoring and CV generation both go through it."
         );
       }
     },

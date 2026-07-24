@@ -43,6 +43,13 @@ if (!tool) {
   process.exit(wanted ? 1 : 0);
 }
 
+// Catch the missing argument here: the tools themselves would run into it deep
+// inside and print a stack trace at the user.
+if (tool.args && rest.length === 0) {
+  console.log(`"${tool.name}" needs an argument: npm run tools -- ${tool.name} ${tool.args}`);
+  process.exit(1);
+}
+
 const result = spawnSync(process.execPath, [resolve(rootDir, tool.file), ...rest], { stdio: "inherit" });
 
 process.exit(result.status ?? 1);

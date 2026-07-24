@@ -76,7 +76,7 @@ type-strippable (no enums, no namespaces, `import type` for types), and
 Imports point only **downward** — never sideways or up:
 
 ```
-entry (src/run.ts, src/telegram-listener.ts)
+entry (src/run.ts, src/telegram-listener.ts, src/setup.ts)
   → features/*  →  integrations/* + shared/*  →  (nothing)
 ```
 
@@ -84,7 +84,7 @@ entry (src/run.ts, src/telegram-listener.ts)
                     title-filter
 - `integrations/` — thin clients for external services: trello, telegram, claude, chrome-pdf
 - `features/`     — one folder per capability: sources, ingest, scoring, board,
-                    application, mail, digest, bot
+                    application, mail, digest, bot, setup
 
 Keep cross-feature imports rare and one-directional. Current ones:
 `mail` → `ingest` (shared LinkedIn parser), and `bot`, which is the

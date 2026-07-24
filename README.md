@@ -24,7 +24,7 @@ Set aside about 20 minutes. You will need:
 | **Google Chrome** | renders your CV to PDF | https://google.com/chrome |
 | **A Telegram account** | approval buttons and notifications | phone app |
 | **A Trello account** | the board with your job pipeline | https://trello.com (free) |
-| **Claude access** | scoring and writing | either the [Claude Code CLI](https://claude.com/claude-code) under a subscription, or an API key from https://console.anthropic.com |
+| **A Claude subscription** | scoring and writing | the [Claude Code CLI](https://claude.com/claude-code), installed with `npm i -g @anthropic-ai/claude-code` and logged in once. An API key is not enough yet — everything goes through the CLI |
 | **Your CV** | so you can fill in your profile | — |
 
 A Gmail account is optional: connect one and the bot will also watch for
@@ -91,7 +91,7 @@ can also send the bot a link to any job posting and it will pull it in, score
 it and put it on the board. `/help` lists what it understands.
 
 **Trello.** One card per job, moving through `Inbox → Review → Ready to
-approve → Applied → Interview → Offer → Rejected`. Drag a card into *Ready to
+approve → Applied → Interview → Offer → Rejected / Archived`. Drag a card into *Ready to
 approve* and the bot picks it up within a minute, builds the application
 package if it doesn't exist yet, and pings you. The tailored CV and cover
 letter are attached to the card as files.
@@ -167,10 +167,12 @@ Both files are gitignored. The templates next to them
 
 ## What it costs
 
-Claude usage only. Scoring runs in batches on the cheap model, and a full
-application package (CV + letter + form answers) is one larger call. On a
-subscription it comes out of your normal quota; on an API key expect a few
-dollars a month at a couple of hundred jobs a week.
+Claude usage only. Scoring goes out in batches of eight jobs per call, and a
+full application package (CV + letter + form answers) is one larger call. Both
+use Sonnet by default; switching `llm.scoringModel` in `config/settings.yaml`
+to `haiku` makes scoring noticeably cheaper at some cost in judgement. It all
+runs through the Claude CLI, so it comes out of your subscription quota — no
+separate bill, but a heavy day of searching can eat into it.
 
 ---
 
