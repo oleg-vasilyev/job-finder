@@ -12,14 +12,14 @@ import { PACKAGE_COMMENT_PREFIX } from "../src/features/application/package.ts";
 
 const id = Number(process.argv[2]);
 const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(id) as Record<string, unknown> | undefined;
-if (!job?.package_dir) throw new Error(`job #${id} has no package`);
+if (!job?.package_dir) {throw new Error(`job #${id} has no package`);}
 const dir = String(job.package_dir);
 
 const t = JSON.parse(readFileSync(resolve(dir, "tailoring.json"), "utf8")) as Tailoring;
 const htmlPath = resolve(dir, "cv.html");
 writeFileSync(htmlPath, renderCvHtml(loadProfile(), t), "utf8");
 const pdfName = readdirSync(dir).find((f) => f.endsWith(".pdf"));
-if (!pdfName) throw new Error("no existing pdf in package dir");
+if (!pdfName) {throw new Error("no existing pdf in package dir");}
 const pdfPath = resolve(dir, pdfName);
 htmlToPdf(htmlPath, pdfPath);
 console.log(`rerendered: ${pdfPath}`);
@@ -46,5 +46,5 @@ if (cardId) {
   for (const c of botComments.slice(1)) {
     await trello(`/actions/${c.id}`, "DELETE");
   }
-  if (botComments.length > 1) console.log(`trello: removed ${botComments.length - 1} duplicate comments`);
+  if (botComments.length > 1) {console.log(`trello: removed ${botComments.length - 1} duplicate comments`);}
 }

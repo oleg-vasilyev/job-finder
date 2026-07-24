@@ -12,7 +12,9 @@
     "score": "node src/features/scoring/score.ts",
     "board": "node src/features/board/board.ts",
     "package": "node src/features/application/package.ts",
-    "setup:phase0": "node scripts/setup-phase0.mjs"
+    "setup:phase0": "node scripts/setup-phase0.mjs",
+    "lint": "eslint src scripts",
+    "lint:fix": "eslint --fix src scripts"
   },
   "dependencies": {
     "fast-xml-parser": "^4.5.0",
@@ -20,5 +22,10 @@
     "mailparser": "^3.9.14",
     "playwright-core": "^1.61.1",
     "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.65.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-unused-imports": "^4.4.1"
   }
 }
