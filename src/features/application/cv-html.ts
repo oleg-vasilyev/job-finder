@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { parse } from "yaml";
 import { rootDir } from "../../shared/env.ts";
 
+
 export interface Tailoring {
   language: "en" | "ru";
   headline: string;

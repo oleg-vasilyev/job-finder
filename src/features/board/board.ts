@@ -3,6 +3,13 @@ import { db } from "../../shared/db.ts";
 import { config } from "../../shared/config.ts";
 import { trello, boardId } from "../../integrations/trello.ts";
 import { COLUMNS } from "../../shared/columns.ts";
+import { createLogger } from "../../shared/logger.ts";
+
+
+const log = createLogger("board");
+
+// Pause between Trello card creations so we stay under the API rate limit.
+const CARD_THROTTLE_MS = 300;
 
 export interface BoardedJob {
   id: number;
@@ -22,7 +29,10 @@ export async function syncBoard(): Promise<BoardedJob[]> {
   }>;
   const listId = (name: string) => {
     const found = lists.find((l) => l.name === name);
-    if (!found) throw new Error(`Trello list "${name}" not found on board`);
+    if (!found) {
+      throw new Error(`Trello list "${name}" not found on board`);
+    }
+
     return found.id;
   };
 
@@ -40,7 +50,7 @@ export async function syncBoard(): Promise<BoardedJob[]> {
     const meta = JSON.parse(String(row.score_json ?? "{}"));
     const listName = score >= config.thresholds.prepare ? COLUMNS.inbox : COLUMNS.review;
     const descLines = [
-      `**Job ID:** #${row.id} (for bot commands: \`pkg ${row.id}\`)`,
+      `**Job ID:** #${row.id}`,
       `**Link:** ${row.url}`,
       `**Location:** ${row.location || "—"}`,
       `**Salary:** ${row.salary || "not listed"}`,
@@ -52,6 +62,7 @@ export async function syncBoard(): Promise<BoardedJob[]> {
       `**Red flags:** ${(meta.red_flags ?? []).join(", ") || "none"}`,
       `**Role type:** ${meta.role_type === "em" ? "Engineering Manager" : "IC"}`,
     ];
+
     const card = (await trello("/cards", "POST", {
       idList: listId(listName),
       name: `[${score}] ${row.title} — ${row.company}`,
@@ -69,9 +80,11 @@ export async function syncBoard(): Promise<BoardedJob[]> {
       summary: String(meta.summary ?? ""),
       list: listName,
     });
-    await new Promise((r) => setTimeout(r, 300));
+
+    await new Promise((r) => setTimeout(r, CARD_THROTTLE_MS));
   }
-  console.log(`board: ${added.length} cards created`);
+
+  log.info(`${added.length} cards created`);
   return added;
 }
 

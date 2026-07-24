@@ -1,6 +1,7 @@
 import { fetchJson } from "../../shared/http.ts";
 import type { RawJob } from "../../shared/types.ts";
 
+
 interface RemoteOkJob {
   id?: string;
   position?: string;
@@ -18,7 +19,10 @@ export async function collectRemoteOk(): Promise<RawJob[]> {
   const data = (await fetchJson("https://remoteok.com/api")) as RemoteOkJob[];
   const jobs: RawJob[] = [];
   for (const j of data) {
-    if (!j.position || !j.url) continue;
+    if (!j.position || !j.url) {
+      continue;
+    }
+
     const salary =
       j.salary_min && j.salary_max ? `$${j.salary_min}–$${j.salary_max}/year` : "";
     jobs.push({
@@ -34,5 +38,6 @@ export async function collectRemoteOk(): Promise<RawJob[]> {
       postedAt: j.date,
     });
   }
+
   return jobs;
 }

@@ -1,6 +1,20 @@
 import { pathToFileURL } from "node:url";
 import { db } from "../../shared/db.ts";
 import { fetchText } from "../../shared/http.ts";
+import { createLogger } from "../../shared/logger.ts";
+
+
+const log = createLogger("enrich");
+
+// How many un-enriched LinkedIn jobs to fetch descriptions for per run.
+const DEFAULT_LIMIT = 40;
+
+// Cap a stored description so a single posting can't bloat the DB.
+const DESCRIPTION_CHARS = 8000;
+
+// Polite throttle between LinkedIn fetches (base delay + random jitter).
+const THROTTLE_MIN_MS = 3000;
+const THROTTLE_JITTER_MS = 2500;
 
 const decode = (s: string) =>
   s
@@ -12,7 +26,7 @@ const decode = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-export async function enrichNew(limit = 40): Promise<number> {
+export async function enrichNew(limit = DEFAULT_LIMIT): Promise<number> {
   const rows = db
     .prepare(
       "SELECT id, url FROM jobs WHERE status = 'new' AND source = 'linkedin-guest' AND (description = '' OR description IS NULL) LIMIT ?"
@@ -20,6 +34,7 @@ export async function enrichNew(limit = 40): Promise<number> {
     .all(limit) as Array<{ id: number; url: string }>;
 
   const update = db.prepare("UPDATE jobs SET description = ? WHERE id = ?");
+
   let enriched = 0;
   for (const row of rows) {
     try {
@@ -29,16 +44,18 @@ export async function enrichNew(limit = 40): Promise<number> {
       )?.[1];
       if (raw) {
         const text = decode(raw.replace(/<br[^>]*>|<\/li>|<\/p>/g, "\n").replace(/<[^>]+>/g, " "))
-          .slice(0, 8000);
+          .slice(0, DESCRIPTION_CHARS);
         update.run(text, row.id);
         enriched++;
       }
     } catch (e) {
-      console.warn(`  enrich #${row.id} failed: ${(e as Error).message}`);
+      log.warn(`#${row.id} failed: ${(e as Error).message}`);
     }
-    await new Promise((r) => setTimeout(r, 3000 + Math.random() * 2500));
+
+    await new Promise((r) => setTimeout(r, THROTTLE_MIN_MS + Math.random() * THROTTLE_JITTER_MS));
   }
-  console.log(`enrich: ${enriched}/${rows.length} descriptions fetched`);
+
+  log.info(`${enriched}/${rows.length} descriptions fetched`);
   return enriched;
 }
 

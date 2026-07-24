@@ -5,6 +5,14 @@ import { db } from "../../shared/db.ts";
 import { config } from "../../shared/config.ts";
 import { rootDir } from "../../shared/env.ts";
 import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
+import { createLogger } from "../../shared/logger.ts";
+
+
+const log = createLogger("score");
+
+// How much of each description to send to the scorer — enough to judge the
+// role without paying for the whole posting on every job.
+const SCORING_DESC_CHARS = 2500;
 
 interface ScoreResult {
   id: number;
@@ -64,6 +72,7 @@ export async function scoreNew(): Promise<{ scored: number; archived: number }> 
       "SELECT id, title, company, location, salary, tags, description FROM jobs WHERE status = 'new'"
     )
     .all() as Array<Record<string, unknown>>;
+
   return scoreJobs(rows);
 }
 
@@ -73,8 +82,12 @@ export async function scoreOne(jobId: number): Promise<ScoreResult | null> {
       "SELECT id, title, company, location, salary, tags, description FROM jobs WHERE id = ?"
     )
     .get(jobId) as Record<string, unknown> | undefined;
-  if (!row) return null;
+  if (!row) {
+    return null;
+  }
+
   await scoreJobs([row]);
+
   const scored = db.prepare("SELECT score_json FROM jobs WHERE id = ?").get(jobId) as
     | { score_json: string }
     | undefined;
@@ -98,24 +111,33 @@ async function scoreJobs(
       location: r.location,
       salary: r.salary,
       tags: r.tags,
-      description: String(r.description ?? "").slice(0, 2500),
+      description: String(r.description ?? "").slice(0, SCORING_DESC_CHARS),
     }));
+
     try {
       const reply = askClaude(buildPrompt(batch));
       const results = parseJsonReply(reply) as ScoreResult[];
       for (const res of results) {
-        if (typeof res.id !== "number" || typeof res.score !== "number") continue;
+        if (typeof res.id !== "number" || typeof res.score !== "number") {
+          continue;
+        }
+
         const status = res.score >= config.thresholds.review ? "scored" : "archived";
         update.run(res.score, JSON.stringify(res), status, res.id);
-        if (status === "scored") scored++;
-        else archived++;
+        if (status === "scored") {
+          scored++;
+        } else {
+          archived++;
+        }
       }
-      console.log(`score: batch ${i / config.llm.scoreBatchSize + 1} done (${results.length} jobs)`);
+
+      log.info(`batch ${i / config.llm.scoreBatchSize + 1} done (${results.length} jobs)`);
     } catch (e) {
-      console.error(`score: batch at offset ${i} failed — ${(e as Error).message}`);
+      log.error(`batch at offset ${i} failed — ${(e as Error).message}`);
     }
   }
-  console.log(`score: ${scored} interesting (>=${config.thresholds.review}), ${archived} archived`);
+
+  log.info(`${scored} interesting (>=${config.thresholds.review}), ${archived} archived`);
   return { scored, archived };
 }
 

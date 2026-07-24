@@ -6,13 +6,36 @@ import { rootDir } from "../../shared/env.ts";
 import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
 import { trello } from "../../integrations/trello.ts";
 
+
+// How many fields / select options to keep, and the longest label we accept.
+const MAX_FIELDS = 40;
+const MAX_OPTIONS = 25;
+const MAX_LABEL_LEN = 200;
+
+// Navigation timeout and settle time for the dynamic ATS form to render.
+const NAV_TIMEOUT_MS = 45000;
+const SETTLE_MS = 3500;
+
+// Trello comment cap and error-message truncation.
+const COMMENT_CHARS = 15000;
+const ERROR_TRUNC = 120;
+
 const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
 
 // Job URLs whose apply form is a plain, no-login ATS page we can scrape.
 function scannableFormUrl(url: string): string | null {
-  if (/greenhouse\.io\//.test(url)) return url;
-  if (/jobs(\.eu)?\.lever\.co\//.test(url)) return url.replace(/\/apply\/?$/, "") + "/apply";
-  if (/ashbyhq\.com\//.test(url)) return url.endsWith("/application") ? url : url + "/application";
+  if (/greenhouse\.io\//.test(url)) {
+    return url;
+  }
+
+  if (/jobs(\.eu)?\.lever\.co\//.test(url)) {
+    return url.replace(/\/apply\/?$/, "") + "/apply";
+  }
+
+  if (/ashbyhq\.com\//.test(url)) {
+    return url.endsWith("/application") ? url : url + "/application";
+  }
+
   return null;
 }
 
@@ -27,44 +50,64 @@ async function extractFields(formUrl: string): Promise<FormField[]> {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 1600 } });
-    await page.goto(formUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.waitForTimeout(3500);
-    return (await page.evaluate(() => {
-      const labelFor = (el: Element): string => {
-        const id = el.getAttribute("id");
-        if (id) {
-          const lab = document.querySelector(`label[for="${id}"]`);
-          if (lab?.textContent) return lab.textContent.trim();
+    await page.goto(formUrl, { waitUntil: "domcontentloaded", timeout: NAV_TIMEOUT_MS });
+    await page.waitForTimeout(SETTLE_MS);
+
+    return (await page.evaluate(
+      ({ maxFields, maxOptions, maxLabelLen }) => {
+        const labelFor = (el: Element): string => {
+          const id = el.getAttribute("id");
+          if (id) {
+            const lab = document.querySelector(`label[for="${id}"]`);
+            if (lab?.textContent) {
+              return lab.textContent.trim();
+            }
+          }
+
+          const wrap = el.closest("label");
+          if (wrap?.textContent) {
+            return wrap.textContent.trim();
+          }
+
+          return (
+            el.getAttribute("aria-label") ||
+            el.getAttribute("placeholder") ||
+            el.getAttribute("name") ||
+            ""
+          ).trim();
+        };
+
+        const out: Array<{ label: string; type: string; required: boolean; options?: string[] }> = [];
+        const seen = new Set<string>();
+        const controls = document.querySelectorAll<HTMLElement>("input, textarea, select");
+        for (const el of controls) {
+          const tag = el.tagName.toLowerCase();
+          const type = tag === "input" ? (el as HTMLInputElement).type : tag;
+          if (["hidden", "file", "submit", "button", "search"].includes(type)) {
+            continue;
+          }
+
+          const label = labelFor(el);
+          if (!label || label.length > maxLabelLen || seen.has(label)) {
+            continue;
+          }
+
+          seen.add(label);
+          const required =
+            el.hasAttribute("required") || el.getAttribute("aria-required") === "true" || /\*/.test(label);
+
+          let options: string[] | undefined;
+          if (tag === "select") {
+            options = [...(el as HTMLSelectElement).options].map((o) => o.text.trim()).filter(Boolean).slice(0, maxOptions);
+          }
+
+          out.push({ label: label.replace(/\s+/g, " ").replace(/\*/g, "").trim(), type, required, options });
         }
-        const wrap = el.closest("label");
-        if (wrap?.textContent) return wrap.textContent.trim();
-        return (
-          el.getAttribute("aria-label") ||
-          el.getAttribute("placeholder") ||
-          el.getAttribute("name") ||
-          ""
-        ).trim();
-      };
-      const out: Array<{ label: string; type: string; required: boolean; options?: string[] }> = [];
-      const seen = new Set<string>();
-      const controls = document.querySelectorAll<HTMLElement>("input, textarea, select");
-      for (const el of controls) {
-        const tag = el.tagName.toLowerCase();
-        const type = tag === "input" ? (el as HTMLInputElement).type : tag;
-        if (["hidden", "file", "submit", "button", "search"].includes(type)) continue;
-        const label = labelFor(el);
-        if (!label || label.length > 200 || seen.has(label)) continue;
-        seen.add(label);
-        const required =
-          el.hasAttribute("required") || el.getAttribute("aria-required") === "true" || /\*/.test(label);
-        let options: string[] | undefined;
-        if (tag === "select") {
-          options = [...(el as HTMLSelectElement).options].map((o) => o.text.trim()).filter(Boolean).slice(0, 25);
-        }
-        out.push({ label: label.replace(/\s+/g, " ").replace(/\*/g, "").trim(), type, required, options });
-      }
-      return out.slice(0, 40);
-    })) as FormField[];
+
+        return out.slice(0, maxFields);
+      },
+      { maxFields: MAX_FIELDS, maxOptions: MAX_OPTIONS, maxLabelLen: MAX_LABEL_LEN }
+    )) as FormField[];
   } finally {
     await browser.close();
   }
@@ -95,7 +138,10 @@ Return one object per field: [{"label":"...","answer":"...","note":""}]`;
 // For non-scrapeable forms (LinkedIn/Workday/other) it notes to fill manually.
 export async function scanAndCommentForm(job: Record<string, unknown>): Promise<void> {
   const cardId = String(job.trello_card_id ?? "");
-  if (!cardId) return;
+  if (!cardId) {
+    return;
+  }
+
   const url = String(job.url);
   const formUrl = scannableFormUrl(url);
 
@@ -120,8 +166,9 @@ export async function scanAndCommentForm(job: Record<string, unknown>): Promise<
         );
       }
     } catch (e) {
-      comment = `**Form answers**\nForm scan failed (${(e as Error).message.slice(0, 120)}) — fill manually:\n${formUrl}`;
+      comment = `**Form answers**\nForm scan failed (${(e as Error).message.slice(0, ERROR_TRUNC)}) — fill manually:\n${formUrl}`;
     }
   }
-  await trello(`/cards/${cardId}/actions/comments`, "POST", { text: comment.slice(0, 15000) });
+
+  await trello(`/cards/${cardId}/actions/comments`, "POST", { text: comment.slice(0, COMMENT_CHARS) });
 }

@@ -7,6 +7,28 @@ import { trello, listIdByName } from "./integrations/trello.ts";
 import { COLUMNS } from "./shared/columns.ts";
 import { makePackage, presentForApproval } from "./features/application/package.ts";
 import { checkMail } from "./features/mail/mailmon.ts";
+import { createLogger } from "./shared/logger.ts";
+
+
+const log = createLogger("listener");
+
+// Telegram caps a message at 4096 chars; stay safely under it.
+const TG_TEXT_LIMIT = 4000;
+
+// Long-poll and HTTP timings for the Telegram API.
+const TG_TIMEOUT_MS = 65000;
+const POLL_TIMEOUT_S = 50;
+const POLL_RETRY_MS = 10000;
+
+// How much of an error message to surface back to the chat.
+const ERROR_TRUNC = 300;
+
+// Pause between the per-card messages in a /review batch.
+const REVIEW_THROTTLE_MS = 200;
+
+// How often the background checks run inside the poll loop.
+const BOARD_INTERVAL_MS = 60 * 1000;
+const MAIL_INTERVAL_MS = 20 * 60 * 1000;
 
 const env = loadEnv();
 const TG = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;
@@ -16,20 +38,20 @@ async function tg(method: string, payload: Record<string, unknown>): Promise<any
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(65000),
+    signal: AbortSignal.timeout(TG_TIMEOUT_MS),
   });
   return res.json();
 }
 
 const reply = (text: string) =>
-  tg("sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, text: text.slice(0, 4000), disable_web_page_preview: true });
+  tg("sendMessage", { chat_id: env.TELEGRAM_CHAT_ID, text: text.slice(0, TG_TEXT_LIMIT), disable_web_page_preview: true });
 
 // Replace a message's text and drop its inline buttons (so they can't be re-clicked).
 async function finalizeMessage(chatId: number, messageId: number, text: string): Promise<void> {
   await tg("editMessageText", {
     chat_id: chatId,
     message_id: messageId,
-    text: text.slice(0, 4000),
+    text: text.slice(0, TG_TEXT_LIMIT),
     disable_web_page_preview: true,
   });
 }
@@ -58,32 +80,43 @@ async function handleCallback(cb: Callback): Promise<void> {
     await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Job not found" });
     return;
   }
+
   const label = `${job.title} — ${job.company}`;
 
   try {
     if (action === "approve") {
       await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Approving…" });
-      if (msg) await finalizeMessage(msg.chat.id, msg.message_id, `✅ Approved: ${label}\nPreparing the package…`);
+      if (msg) {
+        await finalizeMessage(msg.chat.id, msg.message_id, `✅ Approved: ${label}\nPreparing the package…`);
+      }
+
       await moveCard(job, COLUMNS.readyToApprove);
       await presentForApproval(job); // builds package (if needed), scans form, sends the approval card
     } else if (action === "decline") {
       await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Declined" });
       await moveCard(job, COLUMNS.rejected);
       db.prepare("UPDATE jobs SET status = 'skipped' WHERE id = ?").run(jobId);
-      if (msg) await finalizeMessage(msg.chat.id, msg.message_id, `🚫 Declined: ${label}`);
+      if (msg) {
+        await finalizeMessage(msg.chat.id, msg.message_id, `🚫 Declined: ${label}`);
+      }
     } else if (action === "done") {
       await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Marked as applied" });
       await moveCard(job, COLUMNS.applied);
       db.prepare("UPDATE jobs SET status = 'applied', applied_at = datetime('now') WHERE id = ?").run(jobId);
-      if (msg) await finalizeMessage(msg.chat.id, msg.message_id, `✅ Applied: ${label}`);
+      if (msg) {
+        await finalizeMessage(msg.chat.id, msg.message_id, `✅ Applied: ${label}`);
+      }
     } else if (action === "cancel") {
       pendingCancel = jobId;
       await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Send the reason" });
-      if (msg) await finalizeMessage(msg.chat.id, msg.message_id, `🚫 Cancelling: ${label}`);
+      if (msg) {
+        await finalizeMessage(msg.chat.id, msg.message_id, `🚫 Cancelling: ${label}`);
+      }
+
       await reply(`Why are you cancelling "${label}"? Send the reason in one message.`);
     }
   } catch (e) {
-    await reply(`Error: ${(e as Error).message.slice(0, 300)}`);
+    await reply(`Error: ${(e as Error).message.slice(0, ERROR_TRUNC)}`);
   }
 }
 
@@ -104,6 +137,7 @@ async function addByUrl(url: string): Promise<void> {
     await reply("Couldn't parse the page — send a direct link to the job posting.");
     return;
   }
+
   if (!insertJob(job)) {
     await reply(`Looks like this job is already tracked: ${job.title} — ${job.company}`);
     return;
@@ -126,6 +160,7 @@ async function addByUrl(url: string): Promise<void> {
 
   db.prepare("UPDATE jobs SET status = 'scored' WHERE id = ?").run(row.id);
   await syncBoard();
+
   const jobRow = db.prepare("SELECT * FROM jobs WHERE id = ?").get(row.id) as Record<string, unknown>;
   await presentForApproval(jobRow);
 }
@@ -138,6 +173,7 @@ async function sendReview(): Promise<void> {
     await reply(`"${COLUMNS.review}" is empty.`);
     return;
   }
+
   const cardIds = new Set(cards.map((c) => c.id));
   const jobs = (
     db
@@ -163,7 +199,7 @@ async function sendReview(): Promise<void> {
         ],
       },
     });
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, REVIEW_THROTTLE_MS));
   }
 }
 
@@ -179,6 +215,7 @@ async function handleText(text: string): Promise<void> {
       await reply(`Job #${jobId} not found.`);
       return;
     }
+
     if (job.trello_card_id) {
       await trello(`/cards/${job.trello_card_id}/actions/comments`, "POST", { text: `**Cancelled** — ${t}` });
       await moveCard(job, COLUMNS.rejected);
@@ -193,13 +230,13 @@ async function handleText(text: string): Promise<void> {
     try {
       await addByUrl(url);
     } catch (e) {
-      await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
+      await reply(`Failed: ${(e as Error).message.slice(0, ERROR_TRUNC)}`);
     }
   } else if (t === "/review" || t === "review") {
     try {
       await sendReview();
     } catch (e) {
-      await reply(`Failed: ${(e as Error).message.slice(0, 300)}`);
+      await reply(`Failed: ${(e as Error).message.slice(0, ERROR_TRUNC)}`);
     }
   } else if (t === "/help" || t === "help" || t === "/start") {
     await reply(
@@ -227,12 +264,15 @@ async function checkApprovalColumn(): Promise<void> {
     const job = db
       .prepare("SELECT * FROM jobs WHERE trello_card_id = ? AND approval_notified_at IS NULL")
       .get(card.id) as Record<string, unknown> | undefined;
-    if (!job) continue;
+    if (!job) {
+      continue;
+    }
+
     try {
       await reply(`Dragged into "${COLUMNS.readyToApprove}": ${job.title} — ${job.company}. Preparing…`);
       await presentForApproval(job);
     } catch (e) {
-      await reply(`Couldn't prepare #${job.id}: ${(e as Error).message.slice(0, 300)}`);
+      await reply(`Couldn't prepare #${job.id}: ${(e as Error).message.slice(0, ERROR_TRUNC)}`);
     }
   }
 
@@ -259,44 +299,43 @@ async function registerCommands(): Promise<void> {
   });
 }
 
-let lastBoardCheck = 0;
-const BOARD_INTERVAL = 60 * 1000;
-let lastMailCheck = 0;
-const MAIL_INTERVAL = 20 * 60 * 1000;
-
-console.log("telegram-listener: started");
+log.info("started");
 await registerCommands();
+
+let lastBoardCheck = 0;
+let lastMailCheck = 0;
 let offset = 0;
 while (true) {
   try {
-    const data = await tg("getUpdates", { timeout: 50, offset, allowed_updates: ["message", "callback_query"] });
+    const data = await tg("getUpdates", { timeout: POLL_TIMEOUT_S, offset, allowed_updates: ["message", "callback_query"] });
     for (const upd of data.result ?? []) {
       offset = upd.update_id + 1;
-      if (upd.callback_query) await handleCallback(upd.callback_query);
-      else if (upd.message?.text && String(upd.message.chat?.id) === env.TELEGRAM_CHAT_ID) {
+      if (upd.callback_query) {
+        await handleCallback(upd.callback_query);
+      } else if (upd.message?.text && String(upd.message.chat?.id) === env.TELEGRAM_CHAT_ID) {
         await handleText(upd.message.text);
       }
     }
   } catch (e) {
-    console.error(`listener: poll error — ${(e as Error).message}`);
-    await new Promise((r) => setTimeout(r, 10000));
+    log.error(`poll error — ${(e as Error).message}`);
+    await new Promise((r) => setTimeout(r, POLL_RETRY_MS));
   }
 
-  if (Date.now() - lastBoardCheck > BOARD_INTERVAL) {
+  if (Date.now() - lastBoardCheck > BOARD_INTERVAL_MS) {
     lastBoardCheck = Date.now();
     try {
       await checkApprovalColumn();
     } catch (e) {
-      console.error(`listener: board check failed — ${(e as Error).message}`);
+      log.error(`board check failed — ${(e as Error).message}`);
     }
   }
 
-  if (Date.now() - lastMailCheck > MAIL_INTERVAL) {
+  if (Date.now() - lastMailCheck > MAIL_INTERVAL_MS) {
     lastMailCheck = Date.now();
     try {
       await checkMail();
     } catch (e) {
-      console.error(`listener: mail check failed — ${(e as Error).message}`);
+      log.error(`mail check failed — ${(e as Error).message}`);
     }
   }
 }

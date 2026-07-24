@@ -1,0 +1,49 @@
+# job-finder — project rules
+
+Automated job-search pipeline (collect → score → package → approve, plus a
+Telegram bot and a Gmail monitor). Personal data lives in gitignored files
+(`profile/profile.yaml`, `config.yaml`, `data/`, `out/`, `.env`); the code
+itself stays generic so the repo can be shared.
+
+## Code style
+
+- **Two blank lines** after the last import, before the first statement.
+- **Never write an `if` without braces** — always `if (cond) { ... }`, even
+  for a one-line body.
+- **Separate semantically distinct blocks** with a single blank line so they
+  don't visually merge (e.g. a `.map(...)` that builds one value, then the
+  `const` that starts the next step).
+- **No magic numbers** — name them with a `const` and a short comment on intent.
+- **No `console.*` for app logging** — use the scoped logger from
+  `src/shared/logger.ts`:
+
+  ```ts
+  import { createLogger } from "../../shared/logger.ts";
+
+  const log = createLogger("scope");
+  log.info("...");   // debug | info | warn | error
+  ```
+
+  `LOG_LEVEL` (debug|info|warn|error, default `info`) sets the threshold.
+  Raw `console.*` is fine only in `scripts/` dev utilities.
+
+## Architecture
+
+Imports point only **downward** — never sideways or up:
+
+```
+entry (src/run.ts, src/telegram-listener.ts)
+  → features/*  →  integrations/* + shared/*  →  (nothing)
+```
+
+- `shared/`       — infra used everywhere: env, config, db, types, columns, http, logger
+- `integrations/` — thin clients for external services: trello, telegram, claude, chrome-pdf
+- `features/`     — one folder per capability: sources, ingest, scoring, board, application, mail
+
+Keep cross-feature imports rare and one-directional (currently only
+`mail` → `ingest` for the shared LinkedIn parser).
+
+## Data integrity
+
+CV / cover-letter / form answers use **only** facts from `profile.yaml` —
+never invent technologies, numbers, or responsibilities.

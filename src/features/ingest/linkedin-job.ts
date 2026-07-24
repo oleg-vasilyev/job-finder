@@ -1,6 +1,10 @@
 import { fetchText } from "../../shared/http.ts";
 import type { RawJob } from "../../shared/types.ts";
 
+
+// Cap a stored description so a single posting can't bloat the DB.
+const DESCRIPTION_CHARS = 8000;
+
 const decode = (s: string) =>
   s
     .replace(/&amp;/g, "&")
@@ -20,7 +24,10 @@ export async function fetchLinkedInJob(jobId: string): Promise<RawJob | null> {
   const title =
     html.match(/class="top-card-layout__title[^"]*"[^>]*>\s*([\s\S]*?)\s*</)?.[1] ??
     html.match(/<h1[^>]*>\s*([\s\S]*?)\s*<\/h1>/)?.[1];
-  if (!title) return null;
+  if (!title) {
+    return null;
+  }
+
   const company = html.match(/class="topcard__org-name-link[^"]*"[^>]*>\s*([\s\S]*?)\s*</)?.[1] ?? "";
   const location =
     html.match(/class="topcard__flavor topcard__flavor--bullet[^"]*"[^>]*>\s*([\s\S]*?)\s*</)?.[1] ?? "";
@@ -32,6 +39,6 @@ export async function fetchLinkedInJob(jobId: string): Promise<RawJob | null> {
     company: decode(company),
     location: decode(location),
     url,
-    description: description ? strip(description).slice(0, 8000) : "",
+    description: description ? strip(description).slice(0, DESCRIPTION_CHARS) : "",
   };
 }

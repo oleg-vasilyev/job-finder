@@ -11,6 +11,19 @@ import { trello, trelloAttachFile, listIdByName } from "../../integrations/trell
 import { COLUMNS } from "../../shared/columns.ts";
 import { scanAndCommentForm } from "./formscan.ts";
 import { sendTelegram } from "../../integrations/telegram.ts";
+import { createLogger } from "../../shared/logger.ts";
+
+
+const log = createLogger("package");
+
+// How much of the job description to hand to the tailoring prompt.
+const PACKAGE_DESC_CHARS = 6000;
+
+// Max length of a slug derived from a company / candidate name.
+const SLUG_MAX = 40;
+
+// Trello caps a comment at ~16k chars; stay safely under it.
+const COMMENT_CHARS = 15000;
 
 const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
 
@@ -29,7 +42,7 @@ ${JSON.stringify(
       title: job.title,
       company: job.company,
       location: job.location,
-      description: String(job.description ?? "").slice(0, 6000),
+      description: String(job.description ?? "").slice(0, PACKAGE_DESC_CHARS),
       score_analysis: job.score_json,
     },
     null,
@@ -51,13 +64,13 @@ Format:
 }
 
 const slug = (s: string) =>
-  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "company";
+  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, SLUG_MAX) || "company";
 
 // Builds the tailored CV + cover letter + form answers, writes them to disk,
 // and attaches them to the Trello card (moving it to "Ready to approve").
 // Does NOT notify — presentForApproval owns the Telegram side.
 export async function makePackage(job: Record<string, unknown>): Promise<string> {
-  console.log(`package: generating for #${job.id} ${job.title} — ${job.company}`);
+  log.info(`generating for #${job.id} ${job.title} — ${job.company}`);
   const profile = loadProfile();
   const reply = askClaude(buildPrompt(job), config.llm.packageModel);
   const t = parseJsonReply(reply) as Tailoring;
@@ -83,7 +96,8 @@ export async function makePackage(job: Record<string, unknown>): Promise<string>
 
   db.prepare("UPDATE jobs SET package_dir = ? WHERE id = ?").run(dir, job.id);
   await attachPackageToCard({ ...job, package_dir: dir });
-  console.log(`package: done → ${dir}`);
+
+  log.info(`done → ${dir}`);
   return dir;
 }
 
@@ -95,6 +109,7 @@ export async function presentForApproval(job: Record<string, unknown>): Promise<
     await makePackage(job);
     job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(job.id) as Record<string, unknown>;
   }
+
   await scanAndCommentForm(job);
   await sendApprovalCard(job);
   db.prepare("UPDATE jobs SET approval_notified_at = datetime('now') WHERE id = ?").run(job.id);
@@ -108,18 +123,25 @@ export const PACKAGE_COMMENT_PREFIX = "**Application package ready**";
 // letter and form answers, and a move into "Ready to approve".
 export async function attachPackageToCard(job: Record<string, unknown>): Promise<void> {
   const cardId = String(job.trello_card_id ?? "");
-  if (!cardId || !job.package_dir) return;
+  if (!cardId || !job.package_dir) {
+    return;
+  }
+
   const dir = String(job.package_dir);
   const t = JSON.parse(readFileSync(resolve(dir, "tailoring.json"), "utf8")) as Tailoring;
   const pdfName = readdirSync(dir).find((f) => f.endsWith(".pdf"));
-  if (!pdfName) throw new Error(`no PDF in ${dir}`);
+  if (!pdfName) {
+    throw new Error(`no PDF in ${dir}`);
+  }
 
   const attachments = (await trello(`/cards/${cardId}/attachments`)) as Array<{
     id: string;
     name: string;
   }>;
   for (const a of attachments) {
-    if (a.name.endsWith(".pdf")) await trello(`/cards/${cardId}/attachments/${a.id}`, "DELETE");
+    if (a.name.endsWith(".pdf")) {
+      await trello(`/cards/${cardId}/attachments/${a.id}`, "DELETE");
+    }
   }
   await trelloAttachFile(cardId, resolve(dir, pdfName), "application/pdf");
 
@@ -132,6 +154,7 @@ export async function attachPackageToCard(job: Record<string, unknown>): Promise
     "**Form answers:**",
     ...Object.entries(t.form_answers).map(([k, v]) => `- **${k}**: ${v}`),
   ].join("\n");
+
   const actions = (await trello(`/cards/${cardId}/actions`)) as Array<{
     id: string;
     type: string;
@@ -142,13 +165,17 @@ export async function attachPackageToCard(job: Record<string, unknown>): Promise
       await trello(`/actions/${a.id}`, "DELETE");
     }
   }
-  await trello(`/cards/${cardId}/actions/comments`, "POST", { text: comment.slice(0, 15000) });
+
+  await trello(`/cards/${cardId}/actions/comments`, "POST", { text: comment.slice(0, COMMENT_CHARS) });
   await trello(`/cards/${cardId}`, "PUT", { idList: await listIdByName(COLUMNS.readyToApprove) });
 }
 
 // Sends the Telegram approval card for a job that's ready to approve.
 async function sendApprovalCard(job: Record<string, unknown>): Promise<void> {
-  if (!job.trello_card_id) return;
+  if (!job.trello_card_id) {
+    return;
+  }
+
   const card = (await trello(`/cards/${job.trello_card_id}`, "GET")) as { shortUrl: string };
   await sendTelegram(
     `Ready to approve: [${job.score}] ${job.title} — ${job.company}\nCV, cover letter and form answers are on the card. Apply, then mark it here.`,
@@ -182,9 +209,10 @@ export async function makePackages(): Promise<number> {
       await presentForApproval(job);
       made++;
     } catch (e) {
-      console.error(`package: #${job.id} failed — ${(e as Error).message}`);
+      log.error(`#${job.id} failed — ${(e as Error).message}`);
     }
   }
+
   return made;
 }
 
@@ -194,7 +222,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(Number(arg)) as
       | Record<string, unknown>
       | undefined;
-    if (!job) throw new Error(`job #${arg} not found`);
+    if (!job) {
+      throw new Error(`job #${arg} not found`);
+    }
+
     await makePackage(job);
   } else {
     await makePackages();

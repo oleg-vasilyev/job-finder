@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+
 export const rootDir = resolve(import.meta.dirname, "..", "..");
 
 export function loadEnv(): Record<string, string> {

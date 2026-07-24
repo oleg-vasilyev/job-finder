@@ -1,6 +1,19 @@
 import { fetchJson } from "../../shared/http.ts";
 import { config } from "../../shared/config.ts";
+import { createLogger } from "../../shared/logger.ts";
 import type { RawJob } from "../../shared/types.ts";
+
+
+const log = createLogger("ats");
+
+// Cap a stored description so a single posting can't bloat the DB.
+const DESCRIPTION_CHARS = 8000;
+
+// Pause between board fetches to stay polite to each ATS API.
+const BOARD_THROTTLE_MS = 500;
+
+// How much of an error message to keep in the log line.
+const ERROR_TRUNC = 120;
 
 const strip = (html: string) =>
   html
@@ -24,7 +37,7 @@ async function greenhouse(slug: string): Promise<RawJob[]> {
     company: slug,
     location: String(j.location?.name ?? ""),
     url: String(j.absolute_url ?? ""),
-    description: strip(String(j.content ?? "")).slice(0, 8000),
+    description: strip(String(j.content ?? "")).slice(0, DESCRIPTION_CHARS),
     postedAt: j.updated_at,
   }));
 }
@@ -40,7 +53,7 @@ async function lever(slug: string): Promise<RawJob[]> {
     company: slug,
     location: [j.categories?.location, j.workplaceType].filter(Boolean).join(", "),
     url: String(j.hostedUrl ?? ""),
-    description: String(j.descriptionPlain ?? "").slice(0, 8000),
+    description: String(j.descriptionPlain ?? "").slice(0, DESCRIPTION_CHARS),
     postedAt: j.createdAt ? new Date(j.createdAt).toISOString() : undefined,
   }));
 }
@@ -56,7 +69,7 @@ async function ashby(slug: string): Promise<RawJob[]> {
     company: slug,
     location: [j.location, j.isRemote ? "Remote" : ""].filter(Boolean).join(", "),
     url: String(j.jobUrl ?? j.applyUrl ?? ""),
-    description: String(j.descriptionPlain ?? "").slice(0, 8000),
+    description: String(j.descriptionPlain ?? "").slice(0, DESCRIPTION_CHARS),
     postedAt: j.publishedAt,
   }));
 }
@@ -68,16 +81,19 @@ export async function collectAts(): Promise<RawJob[]> {
     ["lever", lever, config.atsWatchlist.lever],
     ["ashby", ashby, config.atsWatchlist.ashby],
   ];
+
   for (const [kind, fetcher, slugs] of boards) {
     for (const slug of slugs) {
       try {
         const found = await fetcher(slug);
         jobs.push(...found);
       } catch (e) {
-        console.warn(`  ats:${kind}:${slug} failed: ${(e as Error).message.slice(0, 120)}`);
+        log.warn(`${kind}:${slug} failed: ${(e as Error).message.slice(0, ERROR_TRUNC)}`);
       }
-      await new Promise((r) => setTimeout(r, 500));
+
+      await new Promise((r) => setTimeout(r, BOARD_THROTTLE_MS));
     }
   }
+
   return jobs;
 }

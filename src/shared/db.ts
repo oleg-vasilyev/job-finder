@@ -5,6 +5,10 @@ import { rootDir } from "./env.ts";
 import { config } from "./config.ts";
 import type { RawJob } from "./types.ts";
 
+
+// Cap a stored description so a single posting can't bloat the DB.
+const DESCRIPTION_CHARS = 8000;
+
 const dbFile = resolve(rootDir, config.dbPath);
 mkdirSync(dirname(dbFile), { recursive: true });
 
@@ -73,7 +77,7 @@ export function insertJob(job: RawJob): boolean {
     job.company.trim(),
     job.location?.trim() ?? "",
     job.url,
-    (job.description ?? "").slice(0, 8000),
+    (job.description ?? "").slice(0, DESCRIPTION_CHARS),
     job.salary ?? "",
     (job.tags ?? []).join(","),
     job.postedAt ?? null

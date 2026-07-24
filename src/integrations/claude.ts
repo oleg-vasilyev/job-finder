@@ -1,6 +1,17 @@
 import { spawnSync } from "node:child_process";
 import { config } from "../shared/config.ts";
 
+
+// The claude CLI can take a while on big prompts; cap it at 5 minutes.
+const CLAUDE_TIMEOUT_MS = 5 * 60 * 1000;
+
+// Allow a large JSON reply (scoring batches / full CVs) without truncation.
+const MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
+
+// How much of an error / malformed reply to include in a thrown message.
+const ERROR_TRUNC = 500;
+const JSON_ERROR_TRUNC = 200;
+
 export function askClaude(prompt: string, model = config.llm.scoringModel): string {
   const result = spawnSync(
     "claude",
@@ -9,16 +20,23 @@ export function askClaude(prompt: string, model = config.llm.scoringModel): stri
       input: prompt,
       encoding: "utf8",
       shell: true,
-      timeout: 300000,
-      maxBuffer: 32 * 1024 * 1024,
+      timeout: CLAUDE_TIMEOUT_MS,
+      maxBuffer: MAX_OUTPUT_BYTES,
     }
   );
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`claude -p exited with ${result.status}: ${result.stderr?.slice(0, 500)}`);
+  if (result.error) {
+    throw result.error;
   }
+
+  if (result.status !== 0) {
+    throw new Error(`claude -p exited with ${result.status}: ${result.stderr?.slice(0, ERROR_TRUNC)}`);
+  }
+
   const envelope = JSON.parse(result.stdout);
-  if (envelope.is_error) throw new Error(`claude -p error: ${envelope.result?.slice(0, 500)}`);
+  if (envelope.is_error) {
+    throw new Error(`claude -p error: ${envelope.result?.slice(0, ERROR_TRUNC)}`);
+  }
+
   return envelope.result as string;
 }
 
@@ -28,6 +46,9 @@ export function parseJsonReply(reply: string): unknown {
     .replace(/```[\s\S]*$/, "")
     .trim();
   const start = cleaned.search(/[[{]/);
-  if (start === -1) throw new Error(`no JSON found in reply: ${reply.slice(0, 200)}`);
+  if (start === -1) {
+    throw new Error(`no JSON found in reply: ${reply.slice(0, JSON_ERROR_TRUNC)}`);
+  }
+
   return JSON.parse(cleaned.slice(start));
 }

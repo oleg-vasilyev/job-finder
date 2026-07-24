@@ -2,6 +2,7 @@ import { fetchJson } from "../../shared/http.ts";
 import { config } from "../../shared/config.ts";
 import type { RawJob } from "../../shared/types.ts";
 
+
 interface RemotiveJob {
   id: number;
   url: string;
