@@ -1,55 +1,129 @@
-# Автопоиск работы — план проекта
+# Job Finder — project plan
 
-Согласовано 2026-07-22.
+Agreed 2026-07-22. Translated and extended with Phase 5 on 2026-07-24.
 
-## Цель
+## Goal
 
-Система раз в ~2 часа собирает свежие вакансии, оценивает матч против профиля, готовит заявки (tailored CV + письмо + форма), отправляет после апрува в Telegram, ведёт статусы на Trello и отслеживает ответы в Gmail.
+Every ~2 hours the system collects fresh job postings, scores them against the
+profile, prepares applications (tailored CV + cover letter + form answers),
+sends them after approval in Telegram, tracks status on Trello and watches for
+replies in Gmail.
 
-## Зафиксированные решения
+## Settled decisions
 
-| Вопрос | Решение |
+| Question | Decision |
 |---|---|
-| Рынок | 1) зарубежные компании с офисом в Грузии; 2) глобальный remote (EN) |
-| LinkedIn | Ассистируемый режим: действия под логином — только в live-сессиях в присутствии Олега, через его Chrome, штучно и с апрувом каждого действия. Фоновые сборщики используют только безлогинные источники |
-| Автономия отправки | Апрув на каждую заявку (кнопки в Telegram) |
-| Борда | Trello |
+| Market | 1) foreign companies with an office in Georgia; 2) global remote (EN) |
+| LinkedIn | Assisted mode: logged-in actions happen only in live sessions with Oleg present, through his Chrome, one at a time, each action approved. Background collectors use login-free sources only |
+| Send autonomy | Approval for every application (Telegram buttons) |
+| Board | Trello |
 
-## Конвейер
+## Pipeline
 
-1. **Источники** (каждые ~2 ч, без логина):
-   - LinkedIn-алерты по сохранённым поискам → приходят в Gmail, парсим
-   - Публичный guest-поиск вакансий LinkedIn (гео Грузия + remote-фильтры)
-   - ATS-API вотчлиста компаний (Greenhouse / Lever / Ashby и др.) — составим список международных компаний с офисами в Тбилиси/Батуми + интересных remote-first
-   - Remote-борды: Remotive, RemoteOK, WeWorkRemotely, HN Who is Hiring
-   - jobs.ge и другие локальные борды Грузии (добавим по мере находок)
-   - Telegram-каналы: вакансии Грузия / релокация / remote (список соберём)
-2. **Дедуп и база**: SQLite, отпечаток вакансии (компания + тайтл + локация / канонический URL), полная история.
-3. **Скоринг (Claude)**: балл 0–100, совпавшие навыки, пробелы, ред-флаги (гео, виза, уровень, часовой пояс). Маршрутизация: ≥80 → готовим заявку; 60–79 → колонка «Посмотреть»; <60 → архив. Пороги калибруем после первой недели.
-4. **Пакет заявки**: CV под вакансию (шаблон DOCX → PDF; только факты из profile.yaml), cover letter, ответы на вопросы формы, черновик DM для постов HR.
-5. **Апрув**: Telegram-бот, кнопки «отправить / поправить / скип».
-6. **Отправка**:
-   - Простые ATS-формы (Greenhouse/Lever/Ashby, без аккаунтов) — автозаполнение Playwright после апрува
-   - Workday и всё с личными кабинетами/капчами — пакет + ссылка, финал вручную
-   - LinkedIn Easy Apply, DM HR, посты — только в ассистируемой live-сессии
-7. **Мониторинг**: Gmail API каждые ~20 мин — классификация ответов (отказ / интервью / вопрос) → апдейт карточки + пинг в Telegram. Trello: карточка на вакансию, колонки Inbox → Посмотреть → Готово к апруву → Отправлено → Интервью → Оффер / Отказ / Архив.
-8. **Расписание**: Windows Task Scheduler на этой машине (комп должен быть включён); при желании позже переезд на VPS.
+1. **Sources** (every ~2h, no login):
+   - LinkedIn alerts for saved searches → arrive in Gmail, parsed there
+   - LinkedIn public guest search (Georgia geo + remote filters)
+   - ATS APIs for a company watchlist (Greenhouse / Lever / Ashby and others) —
+     international companies with offices in Tbilisi/Batumi plus interesting
+     remote-first ones
+   - Remote boards: Remotive, RemoteOK, WeWorkRemotely, HN Who is Hiring
+   - jobs.ge and other local Georgian boards (added as we find them)
+   - Telegram channels: Georgia / relocation / remote job feeds (list TBD)
+2. **Dedup and storage**: SQLite, job fingerprint (company + title + location /
+   canonical URL), full history.
+3. **Scoring (Claude)**: score 0–100, matched skills, gaps, red flags (geo,
+   visa, seniority, timezone). Routing: ≥80 → prepare an application; 60–79 →
+   "Review" column; <60 → archive. Thresholds calibrated after the first week.
+4. **Application package**: CV tailored to the posting (DOCX template → PDF;
+   facts from `profile.yaml` only), cover letter, form answers, a draft DM for
+   HR posts.
+5. **Approval**: Telegram bot with "send / fix / skip" buttons.
+6. **Sending**:
+   - Simple ATS forms (Greenhouse/Lever/Ashby, no accounts) — Playwright
+     autofill after approval
+   - Workday and anything with personal accounts or captchas — package plus a
+     link, final step by hand
+   - LinkedIn Easy Apply, HR DMs, posts — assisted live session only
+7. **Monitoring**: Gmail API every ~20 min — classify replies (rejection /
+   interview / question) → update the card + ping Telegram. Trello: one card per
+   job, columns Inbox → Review → Ready to approve → Sent → Interview → Offer /
+   Rejected / Archive.
+8. **Schedule**: Windows Task Scheduler on this machine (the computer has to be
+   on); possibly a VPS later.
 
-## Фазы
+## Phases
 
-- **Фаза 0 — фундамент**: profile.yaml из CV + интервью; схема SQLite; Trello-доска + API; Telegram-бот.
-- **Фаза 1 — радар**: сборщики источников, скоринг, карточки на борде, утренний дайджест.
-- **Фаза 2 — пакеты**: генерация CV / писем / ответов, приложены к каждой карточке.
-- **Фаза 3 — руки**: Playwright-автозаполнение простых форм + апрув-гейт; Gmail-монитор.
-- **Фаза 4 — тюнинг**: авто-отправка выше порога (если захочется), новые источники, VPS.
+- **Phase 0 — foundation** ✅: `profile.yaml` from the CV + an interview; SQLite
+  schema; Trello board + API; Telegram bot.
+- **Phase 1 — radar** ✅: source collectors, scoring, cards on the board, run
+  digest.
+- **Phase 2 — packages** ✅: CV / cover letter / form-answer generation,
+  attached to every card.
+- **Phase 3 — hands** ◑: form scanning with prepared answers + the approval
+  gate; Gmail monitor. Automatic submission was deliberately dropped — the
+  package is prepared, Oleg presses the final button himself.
+- **Phase 4 — tuning**: auto-send above a threshold (if it ever feels right),
+  new sources, VPS.
+- **Phase 5 — product** (see below): anyone can clone this, plug in their own
+  config and CV, and run it.
 
-## Стек системы
+A technical refactor ran alongside these (feature folders, repository pattern,
+ESLint + typecheck, logger, `profile.yaml` / `settings.yaml` split). It is
+groundwork for Phase 5 rather than a phase of its own.
 
-TypeScript / Node 24 (родной стек Олега — сможет сам поддерживать): node:sqlite, Playwright, Telegram Bot API (fetch), imapflow (Gmail IMAP), Trello REST. LLM-вызовы: headless `claude -p` (haiku/sonnet) под подпиской.
+## Phase 5 — turn it into a product
 
-## Принципы и ограничения
+Goal: an IT friend clones the repo, spends ~15 minutes on setup, and gets their
+own running radar — with their profile, their CV, their sources. Nothing about
+Oleg, his machine or his accounts may be required for it to work.
 
-- В CV только правда: генератор переставляет акценты под вакансию, не выдумывает опыт.
-- Claude не вводит пароли, не создаёт аккаунты, не решает капчи, не жмёт финальную отправку без апрува — такие шаги всегда за Олегом.
-- LinkedIn под логином: только в live-сессиях, малые объёмы, человеческий темп — бережём аккаунт.
-- Секреты (токены Trello / Telegram / Gmail OAuth) — в локальном .env, не в репозитории.
+**5.1 Cross-platform.** Right now the project assumes Windows: Task Scheduler
+scripts (`scripts/register-*.ps1`) and a hardcoded `chromePath`. Needed: Chrome
+auto-detection per OS, and a scheduling path for macOS/Linux (node-cron inside
+the resident process, or launchd/systemd units) so `chromePath` becomes optional.
+
+**5.2 LLM access without a subscription.** LLM calls currently shell out to
+`claude -p`, which requires the Claude Code CLI and a subscription. Add a second
+path through `ANTHROPIC_API_KEY` with auto-detection, so someone with just an
+API key can run it too.
+
+**5.3 Setup wizard.** `npm run setup`: check the Node version, create `.env`,
+`profile/profile.yaml` and `config/settings.yaml` from the templates, ask for
+the Telegram / Trello tokens, create the board with its columns, verify each
+integration answers, initialise the database.
+
+**5.4 Profile from a CV.** The weakest onboarding step is filling in
+`profile.yaml` by hand. Let the user drop in their CV (PDF/DOCX) and have Claude
+draft the profile from it, for the user to review and correct — facts only,
+nothing invented, same rule as the CV generator.
+
+**5.5 Documentation.** README in English: what this is, what it costs to run,
+what you need before starting (Telegram bot, Trello key, Gmail app password),
+setup, daily use, troubleshooting. Plus a LICENSE and a short architecture note
+for anyone who wants to add a source.
+
+**5.6 Someone else's first run.** The real acceptance test: a friend runs it on
+their own machine, from a clean clone, without asking us anything. Everything
+they get stuck on is a bug in Phase 5, not user error.
+
+**Constraint that holds throughout:** personal data (`profile/profile.yaml`,
+`config/settings.yaml`, `data/`, `out/`, `.env`) stays gitignored and out of the
+repository — the code stays generic so it can be shared.
+
+## System stack
+
+TypeScript / Node 24 (Oleg's own stack — he can maintain it himself):
+`node:sqlite`, Playwright, Telegram Bot API (fetch), imapflow (Gmail IMAP),
+Trello REST. LLM calls: headless `claude -p` (haiku/sonnet) under the
+subscription.
+
+## Principles and limits
+
+- The CV tells the truth only: the generator re-emphasises what fits the
+  posting, it never invents experience.
+- Claude does not enter passwords, create accounts, solve captchas, or press
+  the final send button without approval — those steps always stay with Oleg.
+- Logged-in LinkedIn: live sessions only, small volumes, human pace — protect
+  the account.
+- Secrets (Trello / Telegram tokens, Gmail credentials) live in a local `.env`,
+  never in the repository.
