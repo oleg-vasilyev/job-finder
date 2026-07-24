@@ -113,8 +113,16 @@ The first runs the bot in the current window (useful to see what it's doing, or
 if you skipped the autostart step). The second searches for jobs right now
 instead of waiting for the two-hour timer.
 
-On a Mac the bot logs to `data/bot.log` and `data/bot.error.log`; on Windows
-its output goes to the Task Scheduler entry "JobFinder Telegram Listener".
+**The console window.** On Windows the bot runs in a console window showing its
+log. If you'd rather not see it, setup offers to hide it — then it runs in the
+background and writes to `data/bot.log` instead. To change your mind later:
+
+```bash
+npm run tools -- autostart
+```
+
+On a Mac there is never a window; the log is `data/bot.log` and
+`data/bot.error.log`.
 
 ---
 

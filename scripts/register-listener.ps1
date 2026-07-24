@@ -1,14 +1,34 @@
-# Регистрирует резидентный Telegram-листенер (кнопки апрува + Gmail-монитор каждые 20 мин).
-# Запуск: powershell -ExecutionPolicy Bypass -File scripts\register-listener.ps1
+# Registers the resident Telegram bot as a Windows scheduled task, started at
+# logon. Run: powershell -ExecutionPolicy Bypass -File scripts\register-listener.ps1 [-Hidden]
+#
+# -Hidden starts it through start-bot-hidden.ps1, so no console window shows and
+# the output goes to data\bot.log instead. Registering the task itself needs no
+# administrator rights either way.
+param([switch]$Hidden)
 
+$ErrorActionPreference = "Stop"
+
+$taskName = "JobFinder Telegram Listener"
 $projectDir = Split-Path -Parent $PSScriptRoot
 $nodeExe = (Get-Command node).Source
 
-$action = New-ScheduledTaskAction -Execute $nodeExe -Argument "src\telegram-listener.ts" -WorkingDirectory $projectDir
+if ($Hidden) {
+  $launcher = Join-Path $PSScriptRoot "start-bot-hidden.ps1"
+  $arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$launcher`""
+  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arguments -WorkingDirectory $projectDir
+} else {
+  $action = New-ScheduledTaskAction -Execute $nodeExe -Argument "src\telegram-listener.ts" -WorkingDirectory $projectDir
+}
+
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -RestartCount 10 -RestartInterval (New-TimeSpan -Minutes 5)
 
-Register-ScheduledTask -TaskName "JobFinder Telegram Listener" -Action $action -Trigger $trigger -Settings $settings -Description "Автопоиск работы: кнопки апрува в Telegram + мониторинг почты" -Force
+Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Description "Job Finder: approval buttons in Telegram, mail monitoring, job search every 2 hours" -Force | Out-Null
 
-Start-ScheduledTask -TaskName "JobFinder Telegram Listener"
-Write-Host "Листенер зарегистрирован (автозапуск при логоне) и запущен."
+Start-ScheduledTask -TaskName $taskName
+
+if ($Hidden) {
+  Write-Host "Bot registered with no console window; log: $projectDir\data\bot.log"
+} else {
+  Write-Host "Bot registered and started; its console window shows the log."
+}

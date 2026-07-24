@@ -334,7 +334,7 @@ export const setupSteps: SetupStep[] = [
         return { done: true, detail: "skipped — start it by hand with `npm start`" };
       }
 
-      autostart.install();
+      await autostart.install();
 
       return { done: true, detail: `registered with ${autostart.mechanism} and started` };
     },

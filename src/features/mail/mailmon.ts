@@ -21,6 +21,13 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MAIL_LOOKBACK_DAYS = 3;
 const MAX_MAILS_PER_RUN = 25;
 
+// IMAP connection budget: how many tries, how long to wait between them, and
+// how patient to be with a silent socket.
+const IMAP_ATTEMPTS = 2;
+const IMAP_RETRY_DELAY_MS = 5000;
+const IMAP_CONNECT_TIMEOUT_MS = 20000;
+const IMAP_SOCKET_TIMEOUT_MS = 60000;
+
 // Per-message content caps kept from the parsed email.
 const MAIL_TEXT_CHARS = 3000;
 const MAIL_HTML_CHARS = 200000;
@@ -121,24 +128,67 @@ If an email relates to one of the active applications, set matched_job_id from t
 Format: [{"index":0,"category":"...","company":"...","matched_job_id":123|null,"gist":"..."}]`;
 }
 
+// Gmail drops IMAP connections at will and the network is often not up yet when
+// the bot starts at logon, so one retry covers the common case. Timeouts matter
+// more than they look: this runs inside the Telegram poll loop, and a socket
+// that hangs instead of failing would freeze the chat buttons with it.
+async function withInbox<T>(
+  auth: { user: string; pass: string },
+  read: (client: ImapFlow) => Promise<T>
+): Promise<T> {
+  let lastError: Error | undefined;
+
+  for (let attempt = 1; attempt <= IMAP_ATTEMPTS; attempt++) {
+    const client = new ImapFlow({
+      host: "imap.gmail.com",
+      port: 993,
+      secure: true,
+      auth,
+      logger: false,
+      connectionTimeout: IMAP_CONNECT_TIMEOUT_MS,
+      greetingTimeout: IMAP_CONNECT_TIMEOUT_MS,
+      socketTimeout: IMAP_SOCKET_TIMEOUT_MS,
+    });
+
+    // Once the client exists it owns a socket, so it gets closed on every path
+    // out of here — including a failed connect, which used to leak it and
+    // eventually run into Gmail's limit on simultaneous connections.
+    try {
+      await client.connect();
+
+      const lock = await client.getMailboxLock("INBOX");
+      try {
+        return await read(client);
+      } finally {
+        lock.release();
+      }
+    } catch (e) {
+      lastError = e as Error;
+      log.warn(`imap attempt ${attempt}/${IMAP_ATTEMPTS} failed — ${lastError.message}`);
+    } finally {
+      await client.logout().catch(() => {});
+      client.close();
+    }
+
+    if (attempt < IMAP_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, IMAP_RETRY_DELAY_MS));
+    }
+  }
+
+  throw lastError ?? new Error("imap failed");
+}
+
 export async function checkMail(): Promise<void> {
-  if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) {
+  const user = env["GMAIL_USER"];
+  const pass = env["GMAIL_APP_PASSWORD"];
+  if (!user || !pass) {
     log.info("GMAIL_USER/GMAIL_APP_PASSWORD not set — skipping");
     return;
   }
 
-  const client = new ImapFlow({
-    host: "imap.gmail.com",
-    port: 993,
-    secure: true,
-    auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD },
-    logger: false,
-  });
-  await client.connect();
+  const mails = await withInbox({ user, pass }, async (client) => {
+    const collected: MailItem[] = [];
 
-  const lock = await client.getMailboxLock("INBOX");
-  const mails: MailItem[] = [];
-  try {
     const since = new Date(Date.now() - MAIL_LOOKBACK_DAYS * MS_PER_DAY);
     const uids = await client.search({ seen: false, since });
     const recent = (uids || []).slice(-MAX_MAILS_PER_RUN);
@@ -154,7 +204,7 @@ export async function checkMail(): Promise<void> {
         continue;
       }
 
-      mails.push({
+      collected.push({
         messageId,
         from: parsed.from?.text ?? "",
         subject: parsed.subject ?? "",
@@ -162,10 +212,9 @@ export async function checkMail(): Promise<void> {
         html: typeof parsed.html === "string" ? parsed.html.slice(0, MAIL_HTML_CHARS) : undefined,
       });
     }
-  } finally {
-    lock.release();
-    await client.logout().catch(() => {});
-  }
+
+    return collected;
+  });
 
   if (mails.length === 0) {
     log.info("no new mail");

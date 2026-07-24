@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { rootDir } from "../../../shared/env.ts";
+import { confirm, say } from "../ui.ts";
 import type { Autostart } from "./types.ts";
 
 
@@ -22,10 +23,21 @@ export const windowsAutostart: Autostart = {
     }
   },
 
-  install() {
+  async install() {
+    say();
+    say("  By default the bot runs in a console window that shows what it's doing.");
+    say("  Hidden instead, it runs in the background and writes to data\\bot.log.");
+    const hidden = await confirm("  Hide the console window?");
+
     execFileSync(
       "powershell",
-      ["-ExecutionPolicy", "Bypass", "-File", resolve(rootDir, "scripts", "register-listener.ps1")],
+      [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        resolve(rootDir, "scripts", "register-listener.ps1"),
+        ...(hidden ? ["-Hidden"] : []),
+      ],
       { stdio: "inherit" }
     );
   },

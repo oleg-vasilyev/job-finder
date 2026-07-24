@@ -27,6 +27,7 @@ const tools: Tool[] = [
   { name: "rerender", args: "<id>", what: "rebuild the PDF from the saved tailoring", file: "scripts/rerender.ts" },
   { name: "close", args: "<id>", what: "mark a job as closed by the employer", file: "scripts/close-job.ts" },
   { name: "send", args: '"text"', what: "send yourself a Telegram message (connection test)", file: "scripts/ping.ts" },
+  { name: "autostart", args: "", what: "re-register autostart — e.g. to hide or show its console window", file: "scripts/reinstall-autostart.ts" },
 ];
 
 const [wanted, ...rest] = process.argv.slice(2);

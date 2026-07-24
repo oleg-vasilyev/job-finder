@@ -79,7 +79,9 @@ export const macosAutostart: Autostart = {
   // Every command is printed before it runs: this path cannot be tested on the
   // machine the project is developed on, so the user has to be able to see what
   // happened and finish by hand if launchctl refuses.
-  install() {
+  // launchd agents have no window to hide: the bot always runs in the
+  // background, with its output in data/bot.log.
+  async install() {
     mkdirSync(AGENTS_DIR, { recursive: true });
     mkdirSync(resolve(rootDir, "data"), { recursive: true });
     writeFileSync(PLIST_PATH, buildPlist(), "utf8");

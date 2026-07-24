@@ -12,7 +12,7 @@ const unsupportedAutostart: Autostart = {
     return false;
   },
 
-  install() {
+  async install() {
     throw new Error(`autostart is not implemented for ${process.platform}`);
   },
 
