@@ -8,7 +8,18 @@ import type { JobSource } from "./registry.ts";
 
 const log = createLogger("collect");
 
-export async function collectAll(sources: JobSource[], titleFilter: TitleFilter): Promise<number> {
+// The funnel one pass went through: everything the sources returned, what the
+// title filter kept, and what was not already in the database.
+export interface CollectSummary {
+  fetched: number;
+  relevant: number;
+  added: number;
+}
+
+export async function collectAll(
+  sources: JobSource[],
+  titleFilter: TitleFilter
+): Promise<CollectSummary> {
   // The sources are independent and hit different hosts, so fetch them
   // concurrently. A failing source yields no jobs instead of sinking the rest.
   const fetched = await Promise.all(
@@ -24,7 +35,7 @@ export async function collectAll(sources: JobSource[], titleFilter: TitleFilter)
 
   // Inserts stay sequential and in a fixed order: SQLite writes are synchronous
   // and this keeps the per-source log deterministic.
-  let totalNew = 0;
+  const summary: CollectSummary = { fetched: 0, relevant: 0, added: 0 };
   for (const { name, raw } of fetched) {
     const relevant = raw.filter((job) => passesTitleFilter(searchableText(job), titleFilter));
 
@@ -34,13 +45,16 @@ export async function collectAll(sources: JobSource[], titleFilter: TitleFilter)
         added++;
       }
     }
-    totalNew += added;
+
+    summary.fetched += raw.length;
+    summary.relevant += relevant.length;
+    summary.added += added;
 
     log.info(`${name}: fetched ${raw.length}, relevant ${relevant.length}, new ${added}`);
   }
 
-  log.info(`total new jobs: ${totalNew}`);
-  return totalNew;
+  log.info(`total new jobs: ${summary.added}`);
+  return summary;
 }
 
 // Standalone run (`npm run tools -- collect`). This block is the composition root, so it

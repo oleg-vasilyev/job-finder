@@ -14,6 +14,8 @@ import { HELP_TEXT } from "./commands.ts";
 import { jobs } from "../../shared/repository/index.ts";
 import { pendingCancel } from "./pending-cancel.ts";
 import { startPipelineRun } from "./pipeline-run.ts";
+import { noteFailure, noteSuccess } from "./alerts.ts";
+import { sendDailyReportIfDue } from "../digest/daily.ts";
 
 
 const log = createLogger("listener");
@@ -106,8 +108,13 @@ export async function pollAndDispatch(): Promise<void> {
       offset = update.update_id + 1;
       await handleUpdate(update);
     }
+    noteSuccess("telegram");
   } catch (e) {
     log.error(`poll error — ${(e as Error).message}`);
+
+    // A failing poll means the chat is unreachable, so an alert about it can't
+    // arrive either. Still recorded, so the message goes out once we're back.
+    await noteFailure("telegram", e as Error);
     await new Promise((resolve) => setTimeout(resolve, POLL_RETRY_MS));
   }
 }
@@ -119,8 +126,10 @@ let lastPipelineRun = Date.now() - PIPELINE_INTERVAL_MS + PIPELINE_FIRST_RUN_DEL
 async function runCheck(name: string, check: () => Promise<void>): Promise<void> {
   try {
     await check();
+    noteSuccess(name);
   } catch (e) {
     log.error(`${name} failed — ${(e as Error).message}`);
+    await noteFailure(name, e as Error);
   }
 }
 
@@ -141,4 +150,6 @@ export async function runDueChecks(): Promise<void> {
     lastPipelineRun = now;
     startPipelineRun();
   }
+
+  await runCheck("daily report", sendDailyReportIfDue);
 }

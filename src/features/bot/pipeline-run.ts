@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
 import { rootDir } from "../../shared/env.ts";
 import { createLogger } from "../../shared/logger.ts";
+import { alert } from "./alerts.ts";
 
 
 const log = createLogger("pipeline-run");
@@ -35,9 +36,17 @@ export function startPipelineRun(): void {
     }
 
     log.error(`exited with ${signal ?? code}`);
+
+    // A search that dies takes its own log with it into data/bot.log, where
+    // nobody looks until something is already wrong. Say it out loud instead.
+    void alert(
+      "pipeline-run",
+      `The job search stopped early (${signal ?? `exit code ${code}`}).\n\nIt will try again in two hours. If this keeps happening, data/bot.log has the detail.`
+    );
   });
 
   child.on("error", (e) => {
     log.error(`could not start — ${e.message}`);
+    void alert("pipeline-start", `The job search could not start:\n${e.message}`);
   });
 }

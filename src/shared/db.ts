@@ -56,3 +56,27 @@ CREATE TABLE IF NOT EXISTS mail_processed (
   processed_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `);
+
+// One row per radar pass. The jobs table only knows what was kept, so the
+// funnel — how much was looked at, how much survived the filter — would be lost
+// without this.
+db.exec(`
+CREATE TABLE IF NOT EXISTS runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ran_at TEXT NOT NULL DEFAULT (datetime('now')),
+  fetched INTEGER NOT NULL DEFAULT 0,
+  relevant INTEGER NOT NULL DEFAULT 0,
+  added INTEGER NOT NULL DEFAULT 0,
+  boarded INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_runs_ran_at ON runs(ran_at);
+`);
+
+// Small key/value corner for things the bot has to remember across restarts,
+// like the day it last sent the morning report.
+db.exec(`
+CREATE TABLE IF NOT EXISTS bot_state (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+`);

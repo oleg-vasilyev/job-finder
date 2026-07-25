@@ -3,12 +3,15 @@ import type { RawJob } from "../types.ts";
 import type {
   ActiveApplication,
   BoardCandidate,
+  BotStateRepository,
   EnrichTarget,
   JobRecord,
   JobsRepository,
   JobSummary,
   MailRepository,
   ReviewCard,
+  RunsRepository,
+  RunTotals,
   ScorableJob,
 } from "./types.ts";
 
@@ -119,6 +122,14 @@ export const sqliteJobsRepository: JobsRepository = {
     ).filter((job) => cardIds.has(String(job.trello_card_id)));
   },
 
+  countOnBoard() {
+    const row = db
+      .prepare("SELECT COUNT(*) AS count FROM jobs WHERE status = 'on_board'")
+      .get() as { count: number };
+
+    return row.count;
+  },
+
   awaitingApprovalByCard(cardId) {
     return db
       .prepare("SELECT * FROM jobs WHERE trello_card_id = ? AND approval_notified_at IS NULL")
@@ -189,6 +200,47 @@ export const sqliteJobsRepository: JobsRepository = {
        WHERE approval_notified_at IS NOT NULL AND trello_card_id IS NOT NULL
          AND trello_card_id NOT IN (${placeholders})`
     ).run(...cardIds);
+  },
+};
+
+export const sqliteRunsRepository: RunsRepository = {
+  record(stats) {
+    db.prepare("INSERT INTO runs (fetched, relevant, added, boarded) VALUES (?, ?, ?, ?)").run(
+      stats.fetched,
+      stats.relevant,
+      stats.added,
+      stats.boarded
+    );
+  },
+
+  totalsSince(since) {
+    const row = db
+      .prepare(
+        `SELECT COUNT(*) AS passes,
+                COALESCE(SUM(fetched), 0)  AS fetched,
+                COALESCE(SUM(relevant), 0) AS relevant,
+                COALESCE(SUM(added), 0)    AS added,
+                COALESCE(SUM(boarded), 0)  AS boarded
+         FROM runs WHERE ran_at >= ?`
+      )
+      .get(since) as unknown as RunTotals;
+
+    return row;
+  },
+};
+
+export const sqliteBotStateRepository: BotStateRepository = {
+  get(key) {
+    const row = db.prepare("SELECT value FROM bot_state WHERE key = ?").get(key) as
+      | { value: string }
+      | undefined;
+    return row?.value;
+  },
+
+  set(key, value) {
+    db.prepare(
+      "INSERT INTO bot_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+    ).run(key, value);
   },
 };
 

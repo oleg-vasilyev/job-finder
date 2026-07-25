@@ -60,6 +60,7 @@ export interface JobsRepository {
   activeApplications(limit: number): ActiveApplication[];
 
   byCardIds(cardIds: Set<string>): ReviewCard[];
+  countOnBoard(): number;
   awaitingApprovalByCard(cardId: string): JobRecord | undefined;
 
   insert(job: RawJob): boolean;
@@ -77,4 +78,29 @@ export interface JobsRepository {
 export interface MailRepository {
   wasProcessed(messageId: string): boolean;
   markProcessed(messageId: string): void;
+}
+
+// What one radar pass looked at, and what survived each narrowing step.
+export interface RunStats {
+  fetched: number;
+  relevant: number;
+  added: number;
+  boarded: number;
+}
+
+export interface RunTotals extends RunStats {
+  passes: number;
+}
+
+export interface RunsRepository {
+  record(stats: RunStats): void;
+
+  // Everything recorded at or after the given ISO timestamp, summed up.
+  totalsSince(since: string): RunTotals;
+}
+
+// Values that must survive a restart. Kept deliberately tiny.
+export interface BotStateRepository {
+  get(key: string): string | undefined;
+  set(key: string, value: string): void;
 }

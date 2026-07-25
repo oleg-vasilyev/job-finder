@@ -85,7 +85,17 @@ Once setup finishes, there is nothing to run by hand. The bot starts when you
 log in, restarts itself if it ever crashes, and searches for jobs every two
 hours on its own. You live in two places:
 
-**Telegram.** New matches arrive as a digest. When a job is ready for a
+**Telegram.** Every morning at 11:00 a report covers the last 24 hours: how many
+postings were seen, what share passed the keyword filter, how many were new, and
+how many reached the board. A quiet day says so in as many words, so silence
+always means something is wrong rather than "nothing found today".
+
+The bot also messages you when something breaks in a way you have to fix — a
+rejected token, a Claude CLI that isn't logged in, a search that keeps dying. A
+brief network outage is not one of those: it only speaks up if the failure is
+still going after 45 minutes, and never repeats the same alert within 6 hours.
+
+New matches arrive as a digest. When a job is ready for a
 decision you get a card with buttons: approve, decline, mark as applied. You
 can also send the bot a link to any job posting and it will pull it in, score
 it and put it on the board. `/help` lists what it understands.
@@ -131,12 +141,11 @@ On a Mac there is never a window; the log is `data/bot.log` and
 Run `npm run setup` again first — it re-checks every connection and tells you
 which one broke.
 
-**"It ran all day and sent me nothing."** Usually that means it found nothing
-worth showing: a digest goes out only when something new reaches the board, and
-a quiet day is a normal result. Check `data/bot.log` — if the last lines are
-recent, it is alive and simply had nothing to say. If the log stops in the
-middle of the day, the bot was killed; run `npm run tools -- autostart` to
-re-register it.
+**"It sent me nothing at all today."** The 11:00 report goes out even on an
+empty day, so no report means the bot itself was down. Check `data/bot.log`: if
+it stops mid-day, the bot was killed — `npm run tools -- autostart` re-registers
+it. Laptops are the usual culprit, which is why autostart is set to keep running
+on battery.
 
 Anything else lives behind one command:
 
