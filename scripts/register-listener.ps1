@@ -21,7 +21,19 @@ if ($Hidden) {
 }
 
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -RestartCount 10 -RestartInterval (New-TimeSpan -Minutes 5)
+
+# -AllowStartIfOnBatteries and -DontStopIfGoingOnBatteries are not optional on a
+# laptop: Windows otherwise kills the task the moment the charger comes out and
+# refuses to start it again until it goes back in. The bot then looks like it is
+# running while doing nothing, with no error anywhere.
+$settings = New-ScheduledTaskSettingsSet `
+  -StartWhenAvailable `
+  -AllowStartIfOnBatteries `
+  -DontStopIfGoingOnBatteries `
+  -ExecutionTimeLimit ([TimeSpan]::Zero) `
+  -MultipleInstances IgnoreNew `
+  -RestartCount 10 `
+  -RestartInterval (New-TimeSpan -Minutes 5)
 
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Description "Job Finder: approval buttons in Telegram, mail monitoring, job search every 2 hours" -Force | Out-Null
 

@@ -131,6 +131,13 @@ On a Mac there is never a window; the log is `data/bot.log` and
 Run `npm run setup` again first — it re-checks every connection and tells you
 which one broke.
 
+**"It ran all day and sent me nothing."** Usually that means it found nothing
+worth showing: a digest goes out only when something new reaches the board, and
+a quiet day is a normal result. Check `data/bot.log` — if the last lines are
+recent, it is alive and simply had nothing to say. If the log stops in the
+middle of the day, the bot was killed; run `npm run tools -- autostart` to
+re-register it.
+
 Anything else lives behind one command:
 
 ```bash
