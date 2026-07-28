@@ -150,6 +150,14 @@ async function withInbox<T>(
       socketTimeout: IMAP_SOCKET_TIMEOUT_MS,
     });
 
+    // ImapFlow is an EventEmitter, and an 'error' event with no listener is a
+    // hard crash in Node — not a rejected promise a try/catch could see. A
+    // dropped socket emits exactly that, so the listener has to exist before
+    // any call is made on the client.
+    client.on("error", (e: Error) => {
+      log.warn(`imap connection error — ${e.message}`);
+    });
+
     // Once the client exists it owns a socket, so it gets closed on every path
     // out of here — including a failed connect, which used to leak it and
     // eventually run into Gmail's limit on simultaneous connections.
@@ -166,7 +174,12 @@ async function withInbox<T>(
       lastError = e as Error;
       log.warn(`imap attempt ${attempt}/${IMAP_ATTEMPTS} failed — ${lastError.message}`);
     } finally {
-      await client.logout().catch(() => {});
+      // logout() speaks IMAP, so it only makes sense on a live connection;
+      // calling it on a dead one is what raised the unhandled 'error' event.
+      if (client.usable) {
+        await client.logout().catch(() => {});
+      }
+
       client.close();
     }
 
