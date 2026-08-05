@@ -1,4 +1,5 @@
 import { fetchText } from "#shared/http/fetch-retry.ts";
+import { sleep } from "#shared/timing/sleep.ts";
 import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { extractCards } from "#sources/domain/linkedin-cards.ts";
@@ -48,9 +49,7 @@ export async function collectLinkedInGuest(): Promise<RawJob[]> {
         break;
       }
 
-      await new Promise((resolve) =>
-        setTimeout(resolve, THROTTLE_MIN_MS + Math.random() * THROTTLE_JITTER_MS)
-      );
+      await sleep(THROTTLE_MIN_MS + Math.random() * THROTTLE_JITTER_MS);
     }
   }
 

@@ -1,4 +1,5 @@
 import { fetchJson } from "#shared/http/fetch-retry.ts";
+import { sleep } from "#shared/timing/sleep.ts";
 import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { toAshbyJobs, toGreenhouseJobs, toLeverJobs } from "#sources/domain/ats-jobs.ts";
@@ -56,7 +57,7 @@ export async function collectAts(): Promise<RawJob[]> {
         log.warn(`${board.kind}:${slug} failed: ${(e as Error).message.slice(0, ERROR_TRUNC)}`);
       }
 
-      await new Promise((resolve) => setTimeout(resolve, BOARD_THROTTLE_MS));
+      await sleep(BOARD_THROTTLE_MS);
     }
   }
 

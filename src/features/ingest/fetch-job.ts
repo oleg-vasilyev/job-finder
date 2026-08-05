@@ -4,13 +4,11 @@ import { fetchLinkedInJob } from "#shared/linkedin/linkedin-job-fetch.ts";
 import { askClaude } from "#shared/claude-cli/claude-cli.ts";
 import { parseJsonReply } from "#shared/claude-cli/json-reply.ts";
 import { createLogger } from "#shared/logging/logger.ts";
+import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
 const log = createLogger("fetch-job");
-
-// Cap a stored description so a single posting can't bloat the DB.
-const DESCRIPTION_CHARS = 8000;
 
 // How much of an unknown page's text to hand to Claude for extraction.
 const PAGE_CHARS = 12000;
