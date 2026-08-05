@@ -22,7 +22,7 @@ vi.mock("#bot/domain/alert-policy.ts", () => ({
   outageMinutes: (since: number, now: number) => outageMinutesSpy(since, now),
 }));
 
-const { createAlerts } = await import("#bot/io/alerts.ts");
+const { createAlerts } = await import("#bot/io/warnings/alerts.ts");
 
 const NOW = 1_000_000;
 
@@ -39,7 +39,7 @@ describe("createAlerts()", () => {
 
   it("should log under its own scope", async () => {
     vi.resetModules();
-    await import("#bot/io/alerts.ts");
+    await import("#bot/io/warnings/alerts.ts");
 
     expect(logger.createLoggerSpy).toHaveBeenCalledWith("alert");
   });

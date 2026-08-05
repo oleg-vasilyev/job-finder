@@ -3,8 +3,8 @@ import { COLUMNS } from "#shared/trello/board-columns.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { presentForApproval } from "#application/package.ts";
 import { copy } from "#bot/copy.en.ts";
-import { moveCard } from "#bot/io/card-moves.ts";
-import type { PendingCancel } from "#bot/io/pending-cancel.ts";
+import { moveCard } from "#bot/io/chat/card-moves.ts";
+import type { PendingCancel } from "#bot/io/chat/pending-cancel.ts";
 import type { TelegramMessage } from "#shared/telegram/telegram-client.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 

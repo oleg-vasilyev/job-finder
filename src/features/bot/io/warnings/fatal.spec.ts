@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LoggerStub } from "#shared/logging/logger.stub.ts";
-import type { Alerts } from "#bot/io/alerts.ts";
+import type { Alerts } from "#bot/io/warnings/alerts.ts";
 
 
 const CRASH_EXIT_CODE = 1;
@@ -10,7 +10,7 @@ const logger = new LoggerStub();
 
 vi.mock("#shared/logging/logger.ts", () => logger.module);
 
-const { reportFatalErrors } = await import("#bot/io/fatal.ts");
+const { reportFatalErrors } = await import("#bot/io/warnings/fatal.ts");
 
 const alerts = {
   alert: vi.fn(),
@@ -47,7 +47,7 @@ describe("reportFatalErrors()", () => {
 
   it("should log under its own scope", async () => {
     vi.resetModules();
-    await import("#bot/io/fatal.ts");
+    await import("#bot/io/warnings/fatal.ts");
 
     expect(logger.createLoggerSpy).toHaveBeenCalledWith("fatal");
   });

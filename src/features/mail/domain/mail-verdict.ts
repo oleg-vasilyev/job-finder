@@ -1,9 +1,5 @@
-export type MailCategory =
-  | "rejection"
-  | "interview"
-  | "recruiter_outreach"
-  | "job_alert"
-  | "other";
+import type { MailCategory } from "#mail/domain/mail-states.ts";
+
 
 export interface MailVerdict {
   index: number;

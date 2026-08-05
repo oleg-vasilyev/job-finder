@@ -1,4 +1,5 @@
 import { chromium } from "playwright-core";
+import { Control, NOT_A_QUESTION, REQUIRED_ATTRIBUTE } from "#application/domain/application-states.ts";
 import type { FormField } from "#application/domain/form-fields.ts";
 
 
@@ -17,7 +18,7 @@ export async function extractFormFields(formUrl: string): Promise<FormField[]> {
     await page.waitForTimeout(SETTLE_MS);
 
     return (await page.evaluate(
-      ({ maxFields, maxOptions, maxLabelLen }) => {
+      ({ maxFields, maxOptions, maxLabelLen, control, notAQuestion, requiredAttribute }) => {
         const labelFor = (el: Element): string => {
           const id = el.getAttribute("id");
           if (id) {
@@ -42,11 +43,11 @@ export async function extractFormFields(formUrl: string): Promise<FormField[]> {
 
         const out: Array<{ label: string; type: string; required: boolean; options?: string[] }> = [];
         const seen = new Set<string>();
-        const controls = document.querySelectorAll<HTMLElement>("input, textarea, select");
+        const controls = document.querySelectorAll<HTMLElement>(Object.values(control).join(", "));
         for (const el of controls) {
           const tag = el.tagName.toLowerCase();
-          const type = tag === "input" ? (el as HTMLInputElement).type : tag;
-          if (["hidden", "file", "submit", "button", "search"].includes(type)) {
+          const type = tag === control.Input ? (el as HTMLInputElement).type : tag;
+          if (notAQuestion.includes(type)) {
             continue;
           }
 
@@ -57,10 +58,10 @@ export async function extractFormFields(formUrl: string): Promise<FormField[]> {
 
           seen.add(label);
           const required =
-            el.hasAttribute("required") || el.getAttribute("aria-required") === "true" || /\*/.test(label);
+            el.hasAttribute("required") || el.getAttribute("aria-required") === requiredAttribute || /\*/.test(label);
 
           let options: string[] | undefined;
-          if (tag === "select") {
+          if (tag === control.Select) {
             options = [...(el as HTMLSelectElement).options].map((o) => o.text.trim()).filter(Boolean).slice(0, maxOptions);
           }
 
@@ -69,7 +70,14 @@ export async function extractFormFields(formUrl: string): Promise<FormField[]> {
 
         return out.slice(0, maxFields);
       },
-      { maxFields: MAX_FIELDS, maxOptions: MAX_OPTIONS, maxLabelLen: MAX_LABEL_LEN }
+      {
+        maxFields: MAX_FIELDS,
+        maxOptions: MAX_OPTIONS,
+        maxLabelLen: MAX_LABEL_LEN,
+        control: Control,
+        notAQuestion: NOT_A_QUESTION,
+        requiredAttribute: REQUIRED_ATTRIBUTE,
+      }
     )) as FormField[];
   } finally {
     await browser.close();

@@ -2,10 +2,11 @@ import { answerCallback, CHAT_ID, sendTelegram } from "#shared/telegram/telegram
 import { decodeCallbackData } from "#shared/telegram/callback-data.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { copy } from "#bot/copy.en.ts";
+import { TextRoute } from "#bot/domain/bot-states.ts";
 import { isCancelReason, routeFor, urlIn } from "#bot/domain/text-route.ts";
-import { addJobByUrl, cancelWithReason, sendReviewCards } from "#bot/io/flows.ts";
-import type { CallbackAction } from "#bot/io/callbacks.ts";
-import type { PendingCancel } from "#bot/io/pending-cancel.ts";
+import { addJobByUrl, cancelWithReason, sendReviewCards } from "#bot/io/chat/flows.ts";
+import type { CallbackAction } from "#bot/io/chat/callbacks.ts";
+import type { PendingCancel } from "#bot/io/chat/pending-cancel.ts";
 import type { CallbackQuery, Update } from "#shared/telegram/telegram-client.ts";
 
 
@@ -76,22 +77,22 @@ export function createDispatcher(
 
 async function runRoute(text: string): Promise<void> {
   switch (routeFor(text)) {
-    case "add-url":
+    case TextRoute.AddUrl:
       await addJobByUrl(urlIn(text)!);
 
       return;
 
-    case "review":
+    case TextRoute.Review:
       await sendReviewCards();
 
       return;
 
-    case "help":
+    case TextRoute.Help:
       await sendTelegram(copy.help);
 
       return;
 
-    case "none":
+    case TextRoute.None:
       return;
   }
 }

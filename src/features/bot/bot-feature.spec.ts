@@ -10,24 +10,24 @@ const createPendingCancelSpy = vi.fn();
 const createPipelineRunnerSpy = vi.fn();
 const createSchedulerSpy = vi.fn();
 
-vi.mock("#bot/io/alerts.ts", () => ({ createAlerts: () => createAlertsSpy() }));
+vi.mock("#bot/io/warnings/alerts.ts", () => ({ createAlerts: () => createAlertsSpy() }));
 
-vi.mock("#bot/io/callbacks.ts", () => ({
+vi.mock("#bot/io/chat/callbacks.ts", () => ({
   createCallbackActions: (pendingCancel: unknown) => createCallbackActionsSpy(pendingCancel),
 }));
 
-vi.mock("#bot/io/commands.ts", () => ({ registerCommands: () => registerCommandsSpy() }));
+vi.mock("#bot/io/chat/commands.ts", () => ({ registerCommands: () => registerCommandsSpy() }));
 
-vi.mock("#bot/io/dispatch.ts", () => ({
+vi.mock("#bot/io/chat/dispatch.ts", () => ({
   createDispatcher: (pendingCancel: unknown, actions: unknown) =>
     createDispatcherSpy(pendingCancel, actions),
 }));
 
-vi.mock("#bot/io/fatal.ts", () => ({
+vi.mock("#bot/io/warnings/fatal.ts", () => ({
   reportFatalErrors: (alerts: unknown) => reportFatalErrorsSpy(alerts),
 }));
 
-vi.mock("#bot/io/pending-cancel.ts", () => ({
+vi.mock("#bot/io/chat/pending-cancel.ts", () => ({
   createPendingCancel: () => createPendingCancelSpy(),
 }));
 

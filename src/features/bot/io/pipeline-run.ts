@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { rootDir } from "#shared/config/env.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { copy } from "#bot/copy.en.ts";
-import type { Alerts } from "#bot/io/alerts.ts";
+import type { Alerts } from "#bot/io/warnings/alerts.ts";
 
 
 const log = createLogger("pipeline-run");

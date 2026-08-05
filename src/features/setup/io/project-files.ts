@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
 import { rootDir } from "#shared/config/env.ts";
+import { Platform } from "#setup/domain/setup-states.ts";
 
 
 const TEMPLATES: Array<{ from: string; to: string }> = [
@@ -46,7 +47,7 @@ export function readChromePath(): string {
 }
 
 export function isClaudeInstalled(): boolean {
-  const locate = process.platform === "win32" ? "where" : "which";
+  const locate = process.platform === Platform.Windows ? "where" : "which";
   try {
     execFileSync(locate, ["claude"], { stdio: "ignore" });
 

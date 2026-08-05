@@ -1,22 +1,26 @@
+import { COMMAND_PREFIX, Command, TextRoute, slash } from "#bot/domain/bot-states.ts";
+
+
 const URL_IN_TEXT = /https?:\/\/\S+/;
 
+const asksFor = (text: string, command: Command): boolean =>
+  text === slash(command) || text === command;
 
-export type TextRoute = "add-url" | "review" | "help" | "none";
 
 export function routeFor(text: string): TextRoute {
   if (/^\/?add\s+https?:\/\/\S+/i.test(text) || /^https?:\/\/\S+$/i.test(text)) {
-    return "add-url";
+    return TextRoute.AddUrl;
   }
 
-  if (text === "/review" || text === "review") {
-    return "review";
+  if (asksFor(text, Command.Review)) {
+    return TextRoute.Review;
   }
 
-  if (text === "/help" || text === "help" || text === "/start") {
-    return "help";
+  if (asksFor(text, Command.Help) || text === slash(Command.Start)) {
+    return TextRoute.Help;
   }
 
-  return "none";
+  return TextRoute.None;
 }
 
 export function urlIn(text: string): string | null {
@@ -24,5 +28,5 @@ export function urlIn(text: string): string | null {
 }
 
 export function isCancelReason(text: string): boolean {
-  return !text.startsWith("/");
+  return !text.startsWith(COMMAND_PREFIX);
 }

@@ -1,9 +1,9 @@
-import { createAlerts } from "#bot/io/alerts.ts";
-import { createCallbackActions } from "#bot/io/callbacks.ts";
-import { registerCommands } from "#bot/io/commands.ts";
-import { createDispatcher } from "#bot/io/dispatch.ts";
-import { reportFatalErrors } from "#bot/io/fatal.ts";
-import { createPendingCancel } from "#bot/io/pending-cancel.ts";
+import { createAlerts } from "#bot/io/warnings/alerts.ts";
+import { createCallbackActions } from "#bot/io/chat/callbacks.ts";
+import { registerCommands } from "#bot/io/chat/commands.ts";
+import { createDispatcher } from "#bot/io/chat/dispatch.ts";
+import { reportFatalErrors } from "#bot/io/warnings/fatal.ts";
+import { createPendingCancel } from "#bot/io/chat/pending-cancel.ts";
 import { createPipelineRunner } from "#bot/io/pipeline-run.ts";
 import { createScheduler, type Scheduler } from "#bot/io/scheduler.ts";
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EnvStub } from "#shared/config/env.stub.ts";
 import { LoggerStub } from "#shared/logging/logger.stub.ts";
-import type { Alerts } from "#bot/io/alerts.ts";
+import type { Alerts } from "#bot/io/warnings/alerts.ts";
 
 
 const env = new EnvStub();

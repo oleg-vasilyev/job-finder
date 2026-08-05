@@ -45,26 +45,33 @@ Anything a machine can check is a lint rule, not a paragraph — see
 
 - **A file must read as a skeleton, not an implementation.** Opening it shows
   the idea before any detail: the exported function is a table of contents that
-  names the steps and delegates. `src/features/mail/mailmon.ts`,
-  `src/features/board/board.ts` and `src/features/setup/steps.ts` are the
-  reference shape. A function that needs a comment to explain its sections is
-  asking to be split.
+  names the steps and delegates — `mail/mailmon.ts`, `board/board.ts` and
+  `setup/steps.ts` are the shape. A function needing a comment to explain its
+  sections is asking to be split.
 - **A file name has to survive being read on its own.** An editor tab shows the
   basename without its folder, so `score-analysis.ts`, not `analysis.ts`;
   `callback-data.ts`, not `callback.ts`. Repeating the folder is the cheap price
   of that. `index.ts` promises a re-export, so logic never goes in one.
+- **A name says what is inside, not what the file is about.** The test is cold:
+  shown only the basename, guess the exports. A topic name passes the rule above
+  and fails this one — `mail-states.ts` predicts the tables in it, where
+  `mail.ts` would predict nothing.
 - **The same thing is called the same thing in every feature.** User copy is
   `copy.en.ts`, a stub for third-party code is named after that code
-  (`imapflow.stub.ts`). Two files named `steps.ts` in two folders are two tabs a
-  reader cannot tell apart.
+  (`imapflow.stub.ts`); two files named `steps.ts` are two tabs alike.
+- **A closed set of states is declared once, in a `*-states.ts` table**, and
+  read from it everywhere — `MailCategory.Interview`, never `"interview"`. A
+  literal spelled a second time is a rename the compiler cannot follow.
+  `project/named-states` enforces it; a table lives in `domain/`, or in
+  `shared/` when two features speak it. Keep it out of a module specs mock: the
+  stub would import the very module the mock replaces.
 - **Dispatch on a union with `switch`, never a chain of `if`.** Routes,
   categories and outcomes are closed unions: a `switch` makes the compiler check
   exhaustiveness, so adding a case becomes a compile error everywhere obliged to
   handle it. Keep `if` for guards and priority chains.
 - **Prefer a discriminated union over a nullable plus a separate reason.** A
-  form scan that can end four ways returns
-  `{ kind: "failed"; reason } | { kind: "answered"; … }`, so the narrowing
-  survives the call and the caller reads as one `switch`.
+  form scan that can end four ways returns `{ kind: FormScan.Failed; reason }`
+  and friends, so the narrowing survives the call and the caller is one `switch`.
 - **Keep functions pure where you can** — a function works off its arguments,
   not module-level state, and never mutates them; return a new value. Wiring
   belongs in a composition root, not inside the logic.
@@ -79,9 +86,8 @@ Anything a machine can check is a lint rule, not a paragraph — see
   `TECH-DEBT.md`, a convention here. A test case's rationale belongs in its
   `it()` name, the line read when it fails. Config files are exempt: a
   non-obvious compiler or lint flag has nowhere else to live. Scoping the ban to
-  the pure layers was tried first, excused by platform notes having no home;
-  the excuse covered a fifth of what it exempted, and the rest was a weak name
-  or a retelling of a document.
+  the pure layers was tried first and the excuse covered a fifth of what it
+  exempted; the rest was a weak name or a retelling of a document.
 - **No `console.*` for app logging** — take a scoped logger instead, with
   `const log = createLogger("scope")` from `#shared/logging/logger.ts`.
   `LOG_LEVEL` (debug|info|warn|error, default `info`) sets the threshold; raw
@@ -101,16 +107,8 @@ handler, not in a Trello comment, and not as the separator a `render/` file
 joins two of them with. That seam is what makes a second locale a small change,
 and the `.en` in the filename names it.
 
-**A copy function interpolates; it never decides.** Choosing between `1 search`
-and `2 searches` is a `render/` job (`digest/render/search-tally.ts`) and the
-copy function takes the finished fragment. The reason is mechanical: a decision
-made inside the copy table is compared against itself, and no spec can catch it
-breaking.
-
-The one deliberate exception is the CV's own section headings
-(`application/render/cv-html.ts`): they follow the *job's* language, chosen per
-job by the tailoring, which is a different axis from the bot's interface
-language.
+**A copy function interpolates; it never decides** — the `add-a-feature` skill
+says why, and names the one deliberate exception.
 
 ## Architecture
 
@@ -139,6 +137,16 @@ src/
     config/ logging/ http/ parsing/ repository/ telegram/ trello/
     claude-cli/ chrome-pdf/ linkedin/ text/ timing/ jobs/ title-filter/
 ```
+
+**When a layer holds files serving more than one thing, each gets a subfolder
+named after that thing** — `bot/io/chat/` is what the player types and taps at,
+`bot/io/warnings/` is being told something broke; the scheduler stays at the
+root because it uses both. `docs:check` fails a layer above nine files, which is
+crowding rather than a real limit: the fix is always a named subfolder, never a
+bigger number. Two ways to get the name wrong, both cheap to make — a bucket
+(`helpers/`, `common/`) is the vagueness the file names were cured of, and a
+**process** name is worse than it looks, because `dispatching/` reads fine to
+whoever just split the folder and tells everybody else nothing.
 
 **Everything in `shared/` lives in a folder named after its subject**, including
 the ones holding a single module plus its spec. A `platform/` or `infra/` bucket
@@ -179,15 +187,11 @@ it.
   which callers stay outside it and why. Note the two shapes are not
   interchangeable: a network error **throws**, a refusal from Telegram
   **resolves** as `{ ok: false }`.
-- **Data access.** Features never touch the database; they depend on
-  `shared/repository/repository-contract.ts` and call named domain methods.
-  `sqlite-repository.ts` is the only file allowed to contain SQL or import the
-  connection; the coercions (`column-values.ts`) and the row mappers
-  (`row-records.ts`) stay out of it, because a file that imports the connection
-  can only be tested against a real SQLite.
-
-A feature reads through the instance — `jobs.byId(id)`, from
-`#shared/repository/repository-instance.ts` — and never opens the database.
+- **Data access.** Features never touch the database; they read through
+  `jobs.byId(id)` on `#shared/repository/repository-instance.ts` and call named
+  domain methods. `sqlite-repository.ts` is the only file allowed to contain SQL
+  or import the connection — the `add-repository-method` skill says what else
+  changes with it, and why.
 
 Reading a field off a document nobody typed — YAML a person wrote, JSON a model
 returned — goes through `shared/parsing/parsed-values.ts`. Coerce, never assert.
@@ -225,6 +229,8 @@ next to the source.
 | No comments in `src/` and `scripts/` | `project/no-comments` |
 | Two blank lines after the last import | `project/blank-lines-after-imports` (autofixed) |
 | A number must be named by a `const` | `project/named-numbers` |
+| A state is read from its table, never spelled again | `project/named-states` |
+| A layer folder stays under ten files | `docs:check` |
 | Braces on every `if`, `const` over `let` | `curly`, `prefer-const`, `no-var` |
 | No `console.*` outside the logger (and `scripts/`) | `no-console` |
 | No relative imports | `no-restricted-imports` |

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LoggerStub } from "#shared/logging/logger.stub.ts";
 import { SleepStub } from "#shared/timing/sleep.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
-import type { Alerts } from "#bot/io/alerts.ts";
-import type { Dispatcher } from "#bot/io/dispatch.ts";
+import type { Alerts } from "#bot/io/warnings/alerts.ts";
+import type { Dispatcher } from "#bot/io/chat/dispatch.ts";
 import type { PipelineRunner } from "#bot/io/pipeline-run.ts";
 import type { Update } from "#shared/telegram/telegram-client.ts";
 
@@ -31,7 +31,7 @@ vi.mock("#digest/daily.ts", () => ({ sendDailyReportIfDue: () => sendDailyReport
 
 vi.mock("#mail/mailmon.ts", () => ({ checkMail: () => checkMailSpy() }));
 
-vi.mock("#bot/io/flows.ts", () => ({ watchReadyToApprove: () => watchReadyToApproveSpy() }));
+vi.mock("#bot/io/chat/flows.ts", () => ({ watchReadyToApprove: () => watchReadyToApproveSpy() }));
 
 vi.mock("#bot/domain/check-schedule.ts", () => ({
   dueChecks: (schedule: unknown, now: number) => dueChecksSpy(schedule, now),

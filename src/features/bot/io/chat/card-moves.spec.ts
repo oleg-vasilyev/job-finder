@@ -7,7 +7,7 @@ const trello = new TrelloClientStub();
 
 vi.mock("#shared/trello/trello-client.ts", () => trello.module);
 
-const { moveCard } = await import("#bot/io/card-moves.ts");
+const { moveCard } = await import("#bot/io/chat/card-moves.ts");
 
 const job = (fields: Partial<JobRecord> = {}): JobRecord =>
   ({ id: 7, title: "Senior Frontend Engineer", company: "Acme", trello_card_id: "card-1", ...fields }) as JobRecord;

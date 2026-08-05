@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { COLUMNS } from "#shared/trello/board-columns.ts";
+import { COLUMNS, TrelloAction } from "#shared/trello/board-columns.ts";
 import { listIdByName, trello, trelloAttachFile } from "#shared/trello/trello-client.ts";
 import { copy } from "#application/copy.en.ts";
 import { packageComment } from "#application/render/package-comment.ts";
@@ -49,7 +49,7 @@ async function replaceComment(cardId: string, comment: string): Promise<void> {
     data: { text?: string };
   }>;
   for (const action of actions) {
-    if (action.type === "commentCard" && action.data.text?.startsWith(copy.packageCommentPrefix)) {
+    if (action.type === TrelloAction.CommentCard && action.data.text?.startsWith(copy.packageCommentPrefix)) {
       await trello(`/actions/${action.id}`, "DELETE");
     }
   }

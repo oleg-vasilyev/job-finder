@@ -1,3 +1,4 @@
+import { RoleType } from "#shared/jobs/job-states.ts";
 import { copy } from "#board/copy.en.ts";
 import type { ScoreAnalysis } from "#board/domain/score-analysis.ts";
 import type { BoardCandidate } from "#shared/repository/repository-contract.ts";
@@ -21,7 +22,7 @@ export function boardCard(job: BoardCandidate, score: number, analysis: ScoreAna
       matched: list(analysis.matched),
       gaps: list(analysis.gaps),
       redFlags: analysis.redFlags.join(copy.listSeparator) || copy.noRedFlags,
-      roleType: analysis.roleType === "em" ? copy.roleManager : copy.roleContributor,
+      roleType: analysis.roleType === RoleType.Manager ? copy.roleManager : copy.roleContributor,
     }),
   };
 }

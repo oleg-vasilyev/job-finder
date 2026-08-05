@@ -1,23 +1,24 @@
 import { COLUMNS } from "#shared/trello/board-columns.ts";
-import type { MailCategory } from "#mail/domain/mail-verdict.ts";
+import { JobStatus } from "#shared/jobs/job-states.ts";
+import { MailCategory } from "#mail/domain/mail-states.ts";
 
 
 export interface CardMove {
   column: string;
-  status: string;
+  status: JobStatus;
 }
 
 export function cardMoveFor(category: MailCategory): CardMove | null {
   switch (category) {
-    case "interview":
-      return { column: COLUMNS.interview, status: "interview" };
+    case MailCategory.Interview:
+      return { column: COLUMNS.interview, status: JobStatus.Interview };
 
-    case "rejection":
-      return { column: COLUMNS.rejected, status: "rejected" };
+    case MailCategory.Rejection:
+      return { column: COLUMNS.rejected, status: JobStatus.Rejected };
 
-    case "recruiter_outreach":
-    case "job_alert":
-    case "other":
+    case MailCategory.RecruiterOutreach:
+    case MailCategory.JobAlert:
+    case MailCategory.Other:
       return null;
   }
 }

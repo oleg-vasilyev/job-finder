@@ -1,12 +1,19 @@
+import { Level } from "#shared/logging/log-states.ts";
 
-const LEVELS = { debug: 10, info: 20, warn: 30, error: 40 } as const;
 
-type Level = keyof typeof LEVELS;
+const RANK: Record<Level, number> = { debug: 10, info: 20, warn: 30, error: 40 };
+
+const SINKS: Record<Level, (line: string) => void> = {
+  debug: console.log,
+  info: console.log,
+  warn: console.warn,
+  error: console.error,
+};
 
 const LEVEL_WIDTH = 5;
 
-const configured = (process.env.LOG_LEVEL ?? "info").toLowerCase() as Level;
-const threshold = LEVELS[configured] ?? LEVELS.info;
+const configured = (process.env.LOG_LEVEL ?? Level.Info).toLowerCase() as Level;
+const threshold = RANK[configured] ?? RANK[Level.Info];
 
 export interface Logger {
   debug(message: string): void;
@@ -17,19 +24,19 @@ export interface Logger {
 
 export function createLogger(scope: string): Logger {
   const emit = (level: Level, message: string): void => {
-    if (LEVELS[level] < threshold) {
+    if (RANK[level] < threshold) {
       return;
     }
 
-    const line = `${new Date().toISOString()} ${level.toUpperCase().padEnd(LEVEL_WIDTH)} ${scope}: ${message}`;
-    const sink = level === "error" ? console.error : level === "warn" ? console.warn : console.log;
-    sink(line);
+    SINKS[level](
+      `${new Date().toISOString()} ${level.toUpperCase().padEnd(LEVEL_WIDTH)} ${scope}: ${message}`
+    );
   };
 
   return {
-    debug: (message) => emit("debug", message),
-    info: (message) => emit("info", message),
-    warn: (message) => emit("warn", message),
-    error: (message) => emit("error", message),
+    debug: (message) => emit(Level.Debug, message),
+    info: (message) => emit(Level.Info, message),
+    warn: (message) => emit(Level.Warn, message),
+    error: (message) => emit(Level.Error, message),
   };
 }

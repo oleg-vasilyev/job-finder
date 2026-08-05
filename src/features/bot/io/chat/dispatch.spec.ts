@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
-import type { CallbackAction } from "#bot/io/callbacks.ts";
-import type { PendingCancel } from "#bot/io/pending-cancel.ts";
+import type { CallbackAction } from "#bot/io/chat/callbacks.ts";
+import type { PendingCancel } from "#bot/io/chat/pending-cancel.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 import type { Update } from "#shared/telegram/telegram-client.ts";
 
@@ -35,13 +35,13 @@ vi.mock("#bot/domain/text-route.ts", () => ({
   isCancelReason: (text: string) => isCancelReasonSpy(text),
 }));
 
-vi.mock("#bot/io/flows.ts", () => ({
+vi.mock("#bot/io/chat/flows.ts", () => ({
   addJobByUrl: (url: string) => addJobByUrlSpy(url),
   cancelWithReason: (jobId: number, reason: string) => cancelWithReasonSpy(jobId, reason),
   sendReviewCards: () => sendReviewCardsSpy(),
 }));
 
-const { createDispatcher } = await import("#bot/io/dispatch.ts");
+const { createDispatcher } = await import("#bot/io/chat/dispatch.ts");
 
 const job = { id: 7, title: "Senior Frontend Engineer", company: "Acme" } as JobRecord;
 

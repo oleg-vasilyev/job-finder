@@ -93,10 +93,18 @@ Nothing else may import it. If a third file needs to, what it needs belongs in
 ## 5. Copy, from the first line
 
 Every string a user can read goes in `copy.en.ts` — including the separator a
-`render/` file joins two of them with. A copy function interpolates; it never
-decides. Choosing between `1 search` and `2 searches` is a `render/` job
-(`digest/render/search-tally.ts` is the pattern) and the copy function takes the
-finished fragment.
+`render/` file joins two of them with.
+
+**A copy function interpolates; it never decides.** Choosing between `1 search`
+and `2 searches` is a `render/` job (`digest/render/search-tally.ts` is the
+pattern) and the copy function takes the finished fragment. The reason is
+mechanical rather than tidy: a decision made inside the copy table is compared
+against itself, so no spec can catch it choosing wrongly.
+
+The one deliberate exception is the CV's own section headings
+(`application/render/cv-html.ts`). They follow the *job's* language, chosen per
+job by the tailoring, which is a different axis from the bot's interface
+language — so they are not interface copy at all.
 
 ## When behaviour differs per OS
 

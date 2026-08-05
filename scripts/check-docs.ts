@@ -14,6 +14,8 @@ const SCRIPTS_DOCUMENT = "README.md";
 
 const FEATURE_FOLDERS = "src/features";
 
+const ROOMY_ENOUGH = 9;
+
 const NOTHING = 0;
 
 const FIRST_GROUP = 1;
@@ -93,6 +95,31 @@ const scriptsOutOfStep = (): readonly string[] => {
     .map((name) => `${SCRIPTS_DOCUMENT}: does not list the "${name}" script`);
 };
 
+const sourceFilesIn = (folder: string): readonly string[] =>
+  readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name)
+    .filter((name) => name.endsWith(".ts"))
+    .filter((name) => !name.endsWith(".spec.ts") && !name.endsWith(".stub.ts"));
+
+const crowdedLayers = (): readonly string[] =>
+  readdirSync(FEATURE_FOLDERS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((feature) =>
+      readdirSync(join(FEATURE_FOLDERS, feature.name), { withFileTypes: true })
+        .filter((layer) => layer.isDirectory())
+        .flatMap((layer) => {
+          const folder = join(FEATURE_FOLDERS, feature.name, layer.name);
+          const files = sourceFilesIn(folder).length;
+
+          return files <= ROOMY_ENOUGH
+            ? []
+            : [
+                `${folder}: ${String(files)} files at one level — name the things they serve as folders rather than raising the number`,
+              ];
+        })
+    );
+
 const overBudget = (): readonly string[] => {
   const lines = read(SESSION_DOCUMENT).split("\n").length;
 
@@ -109,6 +136,7 @@ const complaints = [
   ...brokenLinks(),
   ...featuresMissingFromTheTree(),
   ...scriptsOutOfStep(),
+  ...crowdedLayers(),
   ...overBudget(),
 ];
 

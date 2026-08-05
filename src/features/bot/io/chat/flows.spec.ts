@@ -46,7 +46,7 @@ vi.mock("#ingest/fetch-job.ts", () => ({ fetchJobByUrl: (url: string) => fetchJo
 
 vi.mock("#scoring/score.ts", () => ({ scoreOne: (jobId: number) => scoreOneSpy(jobId) }));
 
-vi.mock("#bot/io/card-moves.ts", () => ({
+vi.mock("#bot/io/chat/card-moves.ts", () => ({
   moveCard: (job: unknown, column: string) => moveCardSpy(job, column),
 }));
 
@@ -55,7 +55,7 @@ vi.mock("#bot/render/review-card.ts", () => ({
 }));
 
 const { addJobByUrl, cancelWithReason, sendReviewCards, watchReadyToApprove } = await import(
-  "#bot/io/flows.ts"
+  "#bot/io/chat/flows.ts"
 );
 
 const URL = "https://boards.greenhouse.io/acme/jobs/4055";

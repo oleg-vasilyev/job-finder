@@ -6,7 +6,7 @@ const telegram = new TelegramClientStub();
 
 vi.mock("#shared/telegram/telegram-client.ts", () => telegram.module);
 
-const { registerCommands } = await import("#bot/io/commands.ts");
+const { registerCommands } = await import("#bot/io/chat/commands.ts");
 
 const registered = (): Array<{ command: string; description: string }> =>
   telegram.setBotCommandsSpy.mock.calls[0]?.[0] ?? [];

@@ -4,9 +4,9 @@ import { sleep } from "#shared/timing/sleep.ts";
 import { sendDailyReportIfDue } from "#digest/daily.ts";
 import { checkMail } from "#mail/mailmon.ts";
 import { dueChecks, startingSchedule, type CheckSchedule } from "#bot/domain/check-schedule.ts";
-import { watchReadyToApprove } from "#bot/io/flows.ts";
-import type { Alerts } from "#bot/io/alerts.ts";
-import type { Dispatcher } from "#bot/io/dispatch.ts";
+import { watchReadyToApprove } from "#bot/io/chat/flows.ts";
+import type { Alerts } from "#bot/io/warnings/alerts.ts";
+import type { Dispatcher } from "#bot/io/chat/dispatch.ts";
 import type { PipelineRunner } from "#bot/io/pipeline-run.ts";
 
 

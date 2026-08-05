@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
-import type { PendingCancel } from "#bot/io/pending-cancel.ts";
+import type { PendingCancel } from "#bot/io/chat/pending-cancel.ts";
 import type { TelegramMessage } from "#shared/telegram/telegram-client.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
@@ -17,7 +17,7 @@ vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
 
 vi.mock("#shared/telegram/telegram-client.ts", () => telegram.module);
 
-vi.mock("#bot/io/card-moves.ts", () => ({
+vi.mock("#bot/io/chat/card-moves.ts", () => ({
   moveCard: (job: unknown, column: string) => moveCardSpy(job, column),
 }));
 
@@ -25,7 +25,7 @@ vi.mock("#application/package.ts", () => ({
   presentForApproval: (job: unknown) => presentForApprovalSpy(job),
 }));
 
-const { createCallbackActions } = await import("#bot/io/callbacks.ts");
+const { createCallbackActions } = await import("#bot/io/chat/callbacks.ts");
 
 const job = { id: 7, title: "Senior Frontend Engineer", company: "Acme" } as JobRecord;
 

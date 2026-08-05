@@ -1,25 +1,26 @@
 import { copy } from "#application/copy.en.ts";
+import { FormScan } from "#application/domain/application-states.ts";
 import type { FormAnswer } from "#application/domain/form-fields.ts";
 
 
 export type FormScanOutcome =
-  | { kind: "not-scannable"; url: string }
-  | { kind: "no-fields"; formUrl: string }
-  | { kind: "failed"; formUrl: string; reason: string }
-  | { kind: "answered"; fieldCount: number; answers: FormAnswer[] };
+  | { kind: typeof FormScan.NotScannable; url: string }
+  | { kind: typeof FormScan.NoFields; formUrl: string }
+  | { kind: typeof FormScan.Failed; formUrl: string; reason: string }
+  | { kind: typeof FormScan.Answered; fieldCount: number; answers: FormAnswer[] };
 
 export function formScanComment(outcome: FormScanOutcome): string {
   switch (outcome.kind) {
-    case "not-scannable":
+    case FormScan.NotScannable:
       return copy.formNotScannable(outcome.url);
 
-    case "no-fields":
+    case FormScan.NoFields:
       return copy.formNoFields(outcome.formUrl);
 
-    case "failed":
+    case FormScan.Failed:
       return copy.formScanFailed(outcome.reason, outcome.formUrl);
 
-    case "answered":
+    case FormScan.Answered:
       return copy.formAnswersDrafted(outcome.fieldCount, outcome.answers.map(answerLine));
   }
 }

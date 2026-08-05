@@ -1,4 +1,5 @@
 import { escapeHtml } from "#shared/text/html-escape.ts";
+import { CvLanguage } from "#application/domain/application-states.ts";
 import type { CvProfile } from "#application/domain/cv-profile.ts";
 import type { Tailoring } from "#application/domain/tailoring.ts";
 
@@ -22,7 +23,7 @@ const HEADINGS = {
 
 export function renderCvHtml(profile: CvProfile, tailoring: Tailoring): string {
   const identity = profile.identity;
-  const lang = tailoring.language === "ru" ? "ru" : "en";
+  const lang = tailoring.language === CvLanguage.Russian ? CvLanguage.Russian : CvLanguage.English;
   const headings = HEADINGS[lang];
 
   const skillsRows = Object.entries(tailoring.skills)

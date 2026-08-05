@@ -17,3 +17,9 @@ export const COLUMN_ORDER: string[] = [
   COLUMNS.offer,
   COLUMNS.rejected,
 ];
+
+export const TrelloAction = {
+  CommentCard: "commentCard",
+} as const;
+
+export type TrelloAction = (typeof TrelloAction)[keyof typeof TrelloAction];

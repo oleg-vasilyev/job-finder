@@ -9,7 +9,7 @@ import { toScoreAnalysis } from "#board/domain/score-analysis.ts";
 import { fetchJobByUrl } from "#ingest/fetch-job.ts";
 import { scoreOne } from "#scoring/score.ts";
 import { copy } from "#bot/copy.en.ts";
-import { moveCard } from "#bot/io/card-moves.ts";
+import { moveCard } from "#bot/io/chat/card-moves.ts";
 import { reviewMessage } from "#bot/render/review-card.ts";
 import type { ScoreResult } from "#scoring/domain/score-result.ts";
 

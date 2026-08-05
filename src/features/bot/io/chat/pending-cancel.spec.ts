@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPendingCancel } from "#bot/io/pending-cancel.ts";
+import { createPendingCancel } from "#bot/io/chat/pending-cancel.ts";
 
 
 describe("createPendingCancel()", () => {

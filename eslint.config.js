@@ -85,6 +85,50 @@ const project = {
         };
       },
     },
+    // A closed set of states is declared once, in a table, and read from it
+    // everywhere else. A `case "scored":` spells the state a second time, so
+    // the compiler cannot tell a renamed member from a typo, and a `switch`
+    // stops being exhaustive in any way it can check. typeof comparisons and
+    // the empty string are exempt — neither names a state.
+    "named-states": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          spelled:
+            "Read this state from the table that declares it, rather than spelling it again here.",
+        },
+      },
+      create(context) {
+        const isText = (node) => node.type === "Literal" && typeof node.value === "string";
+
+        const asksTheType = (node) =>
+          node.type === "UnaryExpression" && node.operator === "typeof";
+
+        return {
+          SwitchCase(node) {
+            if (node.test && isText(node.test)) {
+              context.report({ node: node.test, messageId: "spelled" });
+            }
+          },
+          BinaryExpression(node) {
+            if (node.operator !== "===" && node.operator !== "!==") {
+              return;
+            }
+
+            if (asksTheType(node.left) || asksTheType(node.right)) {
+              return;
+            }
+
+            for (const side of [node.left, node.right]) {
+              if (isText(side) && side.value !== "") {
+                context.report({ node: side, messageId: "spelled" });
+              }
+            }
+          },
+        };
+      },
+    },
     // A file has to read as the idea, not as prose around the idea. Naming
     // carries the intent; a product fact goes to PLAN.md, a deliberate cost to
     // TECH-DEBT.md, a convention to CLAUDE.md. Config files are exempt because
@@ -297,6 +341,7 @@ export default [
       // scripts/ dev utilities, which this block does not cover.
       "no-console": "error",
       "project/named-numbers": "error",
+      "project/named-states": "error",
     },
   },
   {
