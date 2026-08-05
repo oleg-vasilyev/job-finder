@@ -201,6 +201,15 @@ Three callers stay outside it on purpose.
 - **The Claude CLI** is a subprocess with a five-minute cap, not an HTTP call.
   A failed run costs subscription quota, so it is surfaced rather than repeated.
 
+The Gmail monitor is the one place that retries on its own, and it is not HTTP:
+IMAP is a stateful connection, so a second attempt means a second *client*, five
+seconds later. Gmail drops connections at will and the network is often not up
+yet when the bot starts at logon, which is the case the one retry buys. Every
+client is closed on every path out — including a failed connect, which used to
+leak the socket into Gmail's limit on simultaneous connections — and every
+timeout is set, because this runs inside the Telegram poll loop and a socket
+that hangs rather than fails would freeze the chat buttons with it.
+
 The two shapes are not interchangeable, and it is easy to get backwards: a
 network error **throws**, while a refusal from Telegram **resolves** with
 `ok: false`. A caller that only catches will not notice the second one.

@@ -141,27 +141,6 @@ a layer folder exists only when the feature has something of that kind.
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
 
-### U7 — Board, digest, mail (~450 lines)
-
-- `collect.ts` is still the sources feature's orchestrator and has no spec: U5
-  left it alone because the parsers were where the value was. Its decisions —
-  apply the title filter, insert, tally the funnel — get one here against the
-  repository stub, since it is the same shape as the three orchestrators below.
-- `board/`: card description building → `render/`, Trello calls → `io/`,
-  column-routing decisions → `domain/`.
-- `digest/`: message texts → `render/` + `copy.en.ts`; "is the daily report
-  due" becomes a pure function of (now, lastSent) in `domain/` with the clock
-  passed in.
-- `mail/`: reply classification (rejection / interview / question) and the
-  message-to-job matching → `domain/`; IMAP connection handling → `io/`.
-  `mailmon.ts` at 294 lines is the file the skeleton rule was written for —
-  the exported entry becomes a table of contents.
-- Copy rule lands for these features: every user-visible string into the
-  owning `copy.en.ts`, referenced by key; counts behind functions.
-- Specs: classification against fixture emails, digest rendering, due-time
-  edges.
-- Gate: check green, mutation on diff ≥85%.
-
 ### U8 — The bot feature, then setup (~600 lines; the riskiest phase)
 
 This is the live surface — it goes last among features, when every dependency
@@ -209,6 +188,10 @@ already has a stub.
   `config.ts` derivation story, the dispatch first-run-delay rationale are
   `PLAN.md` material). Then switch on `project/no-comments`. Config files stay
   exempt.
+- Three copies now of the same YAML/JSON coercions (`asRecord`, `asStrings`),
+  in `shared/config/derive-config.ts`, `application/domain/cv-profile.ts` and
+  `board/domain/score-analysis.ts`. Extract one shared module, named after its
+  subject rather than `values/` — deciding that name is the work.
 - Two duplications U6 left rather than widen its blast radius: the YAML
   coercions (`asRecord`, `asStrings`) exist privately in both
   `shared/config/derive-config.ts` and `application/domain/cv-profile.ts`, and
