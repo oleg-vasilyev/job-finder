@@ -4,10 +4,12 @@ import { defineConfig } from "vitest/config";
 // Everything a check writes goes under reports/, which is gitignored whole, so
 // nothing about testing appears next to the source.
 //
-// Coverage carries no threshold yet: the upgrade specs the tree feature by
-// feature, and a floor set before that finishes would fail every run for
-// reasons the phase in progress cannot fix. The 70% floor lands in U10, once
-// there is a number worth defending. Until then coverage is a report you read.
+// The floor is 70% against an actual 83% statements and 85% branches, measured
+// when the upgrade closed. The gap is deliberate: this catches a feature
+// landing with no specs at all, and a floor pinned to today's figure would fail
+// the build for a file that legitimately cannot be covered. Mutation is the
+// gate that judges whether a spec asserts anything — it breaks below 85%, and
+// it is the number to argue with.
 //
 // Excluded from the report: repository-instance.ts binds the contract to its
 // implementation and has no behaviour to assert, and job-types.ts holds nothing
@@ -30,6 +32,12 @@ export default defineConfig({
         "src/**/repository-instance.ts",
         "src/**/job-types.ts",
       ],
+      thresholds: {
+        statements: 70,
+        branches: 70,
+        functions: 70,
+        lines: 70,
+      },
     },
   },
 });
