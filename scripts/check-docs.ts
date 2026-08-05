@@ -6,7 +6,7 @@ const DOCUMENTS = ["README.md", "PLAN.md", "CLAUDE.md", "TECH-DEBT.md"];
 
 const SESSION_DOCUMENT = "CLAUDE.md";
 
-const SESSION_LINE_BUDGET = 290;
+const SESSION_LINE_BUDGET = 285;
 
 // The folder tree lives beside the layering rules it illustrates; the script
 // table lives where a new reader arrives.

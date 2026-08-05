@@ -1,0 +1,99 @@
+---
+name: write-a-spec
+description: Write or rewrite a test in job-finder — what to mock, how to shape a stub, how to name a case, and how to read a surviving mutant. Use whenever adding a *.spec.ts, changing an existing one, or judging whether a spec is testing the file it names.
+---
+
+# Writing a spec
+
+A spec tests **one file**, and everything that file imports is mocked. Third
+party code is never exercised in a unit — the one rule with no exceptions.
+
+## The shape
+
+```ts
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
+
+const repository = new RepositoryStub();
+
+vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
+
+const { theSubject } = await import("#feature/io/the-subject.ts");
+```
+
+Two things about that last line, and both cost a debugging session to learn:
+
+- **The subject is imported with a top-level `await import(...)`.** `vi.mock`
+  factories are hoisted above the `const`s that build the stubs, so a normal
+  import gives "Cannot access 'x' before initialization".
+- **`vi.mock` factories are untyped.** That is why a stub exists at all: it
+  exposes a `module` field typed `typeof import("…")`, so the mock cannot drift
+  from the real module in silence. An inline `() => ({ foo: vi.fn() })` compiles
+  forever after the real module has changed shape.
+
+## Stubs
+
+Everything mockable has one, and specs use it instead of a hand-written fake —
+everything in `shared/`, and every feature entry point. A stub sits next to its
+subject as `*.stub.ts`, not in a test folder.
+
+**A fake never contains logic.** If it needs an `if`, a lookup or a loop to
+satisfy its caller, it has become a second implementation, and the test then
+passes because the fake works. Give it a fixed return and assert on the call.
+
+Where a stub's return value has to be recognisable, make it *say so* rather than
+look plausible: `html-escape.stub.ts` wraps its input in `«…»`, so a spec can
+prove a value went through escaping rather than merely came out looking similar.
+
+## Naming a case
+
+`it("should …")`, describing behaviour in the language of the feature, not of
+the code:
+
+- good: `should drop the legal notice the feed opens with`
+- bad: `should return [] when payload[0].position is undefined`
+
+The name is the failure message. When it breaks at 2am, it has to say what the
+bot got wrong, not which line threw.
+
+## Assertions that defeat themselves
+
+Caught repeatedly in this repository, each one a test that passed while proving
+nothing:
+
+- `expect(() => f()).toThrow(/e{500}/)` passes on two thousand characters.
+  Assert the bound, not a pattern that a larger value also satisfies.
+- A test that computes its expectation from `process.platform` passes on both
+  platforms and checks neither. Stub the platform and assert the constant.
+- `vi.stubEnv(name, "")` does **not** trigger a `??` fallback — an empty string
+  is not nullish. Pass `undefined` to delete the variable.
+- `vi.clearAllMocks()` clears calls but **not** implementations. A
+  `mockRejectedValue` set in one test leaks into the next; re-set the resolved
+  value in `beforeEach`.
+- `resolve()` uses the *host* separator, so a simulated macOS path comes out
+  `D:\Users\…` on Windows. Assert with a separator-agnostic `[\\/]`.
+
+## Reading a surviving mutant
+
+**A surviving mutant is not automatically a missing test.** Check three things
+before writing one:
+
+1. **A module-scope statement is a static mutant.** A spec that imports its
+   subject once never re-evaluates those lines, so they survive whatever they
+   are changed to. Rebuild the module per test with `vi.resetModules()` and a
+   dynamic `import()`.
+2. **The mutant may be equivalent.** A guard the type system needs and the
+   runtime cannot reach; arithmetic on `undefined`, where `NaN` compares false
+   either way; a change a later step absorbs, such as a looser regex whose
+   result `collapseWhitespace` normalises back. `TECH-DEBT.md` lists the classes
+   already diagnosed — read it before spending a run re-deriving one.
+3. **The code may be dead.** The honest fix is deleting it.
+
+Only if none of those apply is it a missing test.
+
+## Integration specs
+
+Written only when the seam between systems is itself under test, named
+`*.integration.spec.ts`. There is one — `sqlite-repository.integration.spec.ts`,
+which runs against a real temporary SQLite because its whole job is the SQL. The
+bar for a second is a bug that got through the units.

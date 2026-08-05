@@ -6,7 +6,17 @@ in front and a Gmail monitor behind. Personal data lives in gitignored files
 code stays generic so the repository can be shared.
 
 This file is loaded before every session, so it holds only what has to be known
-*before* the first edit. Four documents, one job each:
+*before* the first edit. Anything needed for one specific job lives in a skill:
+
+| Doing this | Read |
+|---|---|
+| Adding a feature folder | `add-a-feature` skill |
+| Adding a query | `add-repository-method` skill |
+| Writing or changing a spec | `write-a-spec` skill |
+| Closing a phase, running the gates | `finish-phase` skill |
+| Writing or changing any document | `write-a-doc` skill |
+
+Four documents, one job each:
 
 - **`README.md`** — what the bot is and how to run it. For someone arriving at
   the repository.
@@ -23,10 +33,10 @@ the schema. If no, it belongs here. **A fact lives where its reason lives; the
 other file gets a pointer, never a retelling.** When the two disagree, `PLAN.md`
 wins on behaviour and this file wins on style.
 
-**This file has a line budget: 290.** That is what makes appending cost
+**This file has a line budget: 285.** That is what makes appending cost
 something — when a new rule pushes it over, move an old paragraph into the file
-it belongs to instead of raising the number. The number is high because there is
-nowhere else to put a procedure yet; `.claude/skills/` is what brings it down.
+it belongs to instead of raising the number — a procedure goes to a skill, a
+behaviour to `PLAN.md`, a deliberate gap to `TECH-DEBT.md`.
 
 ## Code style
 
@@ -62,7 +72,7 @@ Anything a machine can check is a lint rule, not a paragraph — see
   not visually merge.
 - **A magic number gets a named `const`**, and the intent has to fit in the name
   (`POLL_RETRY_MS`, `SLUG_MAX_CHARS`); if it genuinely cannot, the explanation
-  belongs in `PLAN.md`. Where the literal explains itself, write it — 
+  belongs in `PLAN.md`. Where the literal explains itself, write it:
   `"YYYY-MM-DD HH:MM:SS".length` beats `19` and a comment.
 - **No comments in `domain/` and `render/`** — a pure layer has to read as the
   idea, not as prose around it. Rename until the code says it, send a product
@@ -190,26 +200,17 @@ paths print the commands they run.
 
 ## Tests
 
+Three facts shape the source tree; the rest is the `write-a-spec` skill.
+
 - Specs sit next to the code as `*.spec.ts`, and **so do the stubs**.
 - **Everything mockable has a stub, and specs use it instead of a hand-written
-  fake** — everything in `shared/`. A stub exposes a `module` field typed
-  `typeof import("…")`, so `vi.mock("#…", () => stub.module)` is the whole call
-  site. This is not tidiness: a `vi.mock` factory is **untyped**, so an inline
-  fake drifts from the real module in silence.
-- **A fake never contains logic.** If it needs an `if`, a lookup or a loop to
-  satisfy its caller, it has become a second implementation and the test passes
-  because the fake works.
+  fake** — everything in `shared/`, and every feature entry point. This is not
+  tidiness: a `vi.mock` factory is **untyped**, so an inline fake drifts from
+  the real module in silence.
 - **A spec tests one file, and everything that file imports is mocked.**
   Third-party code is never exercised in a unit — the one rule with no
   exceptions. An integration spec is written only when the seam between systems
   is itself under test, and is named `*.integration.spec.ts`. There is one.
-- A spec that mocks anything must import its subject with a top-level
-  `await import(...)`: `vi.mock` factories are hoisted above the `const`s that
-  build the stubs.
-- **A module-scope statement is a *static* mutant.** A spec that imports its
-  subject once never re-evaluates those lines, so they survive whatever they are
-  changed to. Rebuild the module per test with `vi.resetModules()` and a dynamic
-  import.
 
 ## Checks
 
@@ -250,21 +251,11 @@ the edit instead of at the end of the turn.
 
 ### Finishing a phase
 
-A phase is done when the code is *releasable*, not when it works. Four gates run
+A phase is done when the code is *releasable*, not when it works. Five gates run
 before the final commit — `npm run check`, coverage, mutation on the phase's
-diff (`npm run test:mutation:changed`, breaks below 85%), and a smoke of
-whatever entry point changed — and the numbers go in the commit message.
-
-Three habits, each of which cost a phase to learn:
-
-- **Settle every signature that crosses a layer before the first `Write`.**
-  Re-deciding one afterwards costs every file that already spoke it.
-- **A new path that bypasses an old one inherits its obligations.** Before
-  replacing a call, list what the old path did *besides* the obvious thing — a
-  cleanup, a sweep, a refusal — and say for each whether the new one still does
-  it.
-- **Read a gate's report; never re-run a gate to see its output again.**
-  Everything lands under `reports/`.
+diff (breaks below 85%), a smoke of whatever entry point changed, and a review
+pass over the diff — and the numbers go in the commit message. The procedure is
+the **`finish-phase` skill**; the review pass has a `phase-reviewer` subagent.
 
 **A surviving mutant is not automatically a missing test.** Check three things
 first: a module-scope line that no test re-evaluates, an assertion looser than
