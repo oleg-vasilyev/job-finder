@@ -1,9 +1,7 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { jobs } from "#shared/repository/index.ts";
-import { config } from "#shared/config.ts";
-import { rootDir } from "#shared/env.ts";
+import { config } from "#shared/config/config-instance.ts";
+import { requireProfileText } from "#shared/config/profile-file.ts";
 import { askClaude, parseJsonReply } from "#integrations/claude.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import type { ScorableJob } from "#shared/repository/index.ts";
@@ -25,13 +23,11 @@ interface ScoreResult {
   summary: string;
 }
 
-const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
-
 export function buildPrompt(jobs: Array<Record<string, unknown>>): string {
   return `You are the scoring engine of an automated job-search assistant. Score each job against the candidate profile and return ONLY a JSON array — no markdown, no prose.
 
 <candidate_profile>
-${profileYaml}
+${requireProfileText()}
 </candidate_profile>
 
 <jobs>

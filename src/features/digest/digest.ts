@@ -1,4 +1,4 @@
-import { config } from "#shared/config.ts";
+import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { boardUrl } from "#integrations/trello.ts";
 import { sendTelegram } from "#integrations/telegram.ts";

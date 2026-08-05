@@ -61,7 +61,7 @@ export async function collectAll(
 // is the only part of the file that decides where sources and filter come from.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { jobSources } = await import("#sources/registry.ts");
-  const { config } = await import("#shared/config.ts");
+  const { config } = await import("#shared/config/config-instance.ts");
 
   await collectAll(jobSources, config.titleFilter);
 }

@@ -17,7 +17,10 @@ if ($Hidden) {
   $arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$launcher`""
   $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arguments -WorkingDirectory $projectDir
 } else {
-  $action = New-ScheduledTaskAction -Execute $nodeExe -Argument "src\telegram-listener.ts" -WorkingDirectory $projectDir
+  # --env-file is not optional: the app reads its secrets from process.env and
+  # no longer parses .env itself, so a bare `node src\telegram-listener.ts`
+  # starts a bot with no token.
+  $action = New-ScheduledTaskAction -Execute $nodeExe -Argument "--env-file=.env src\telegram-listener.ts" -WorkingDirectory $projectDir
 }
 
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME

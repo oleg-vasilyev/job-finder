@@ -20,10 +20,10 @@
     "#setup/*": "./src/features/setup/*"
   },
   "scripts": {
-    "setup": "node src/setup.ts",
-    "start": "node src/telegram-listener.ts",
-    "search": "node src/run.ts",
-    "tools": "node scripts/tools.ts",
+    "setup": "node --env-file-if-exists=.env src/setup.ts",
+    "start": "node --env-file=.env src/telegram-listener.ts",
+    "search": "node --env-file=.env src/run.ts",
+    "tools": "node --env-file-if-exists=.env scripts/tools.ts",
     "test": "vitest run",
     "test:unit": "vitest run --exclude \"**/*.integration.spec.ts\"",
     "test:watch": "vitest",

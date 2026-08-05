@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { parse } from "yaml";
-import { rootDir } from "#shared/env.ts";
+import { requireProfileText } from "#shared/config/profile-file.ts";
 
 
 export interface Tailoring {
@@ -41,7 +39,7 @@ const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function loadProfile(): Record<string, any> {
-  return parse(readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8"));
+  return parse(requireProfileText());
 }
 
 export function renderCvHtml(profile: Record<string, any>, t: Tailoring): string {

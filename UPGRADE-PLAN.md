@@ -141,32 +141,6 @@ a layer folder exists only when the feature has something of that kind.
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
 
-### U2 — Env and config become pure (~300 lines)
-
-Signatures to settle first: `loadEnv(source?: Record<string, string |
-undefined>): Env`, `deriveConfig(settings: unknown, profile: unknown): Config`.
-
-- Kill the hand-rolled `.env` reader — the exact mechanism FoolProof documented
-  as a production hazard (a key missing from the file gets inherited instead of
-  missing). `--env-file=.env` goes on `start`/`search`/`setup` scripts;
-  `loadEnv` becomes a typed copy of its `source` argument. The setup wizard
-  still *writes* `.env` (`features/setup/env-file.ts`) — writing is fine,
-  parsing is not. Check whether setup re-reads keys it just wrote within the
-  same process; if it does, it re-reads the file explicitly there, as the one
-  documented exception, since `--env-file` is snapshot-at-start.
-- Split `shared/config.ts` (137 lines of module-scope derivation, all
-  untestable today): `derive-config.ts` — pure, takes parsed YAML values,
-  returns the config object; `config-instance.ts` — reads the two YAML files
-  once and calls it. Features keep importing the instance; the logic becomes
-  spec-able.
-- Remove the remaining import-time reads: `score.ts` reads `profile.yaml` at
-  module scope — the profile text becomes an argument to the prompt builder
-  (full fix lands in U6; here it moves to a lazy read so the module is
-  importable in a spec).
-- Specs: `derive-config` (the derivation rules: include/exclude vs extra*,
-  management detection, defaults), `loadEnv`/`requireEnv`.
-- Gate: check green, coverage of `shared/config/` ≥90%.
-
 ### U3 — Repository layer to the reference shape (~400 lines)
 
 Signatures to settle first: none change — the contract in

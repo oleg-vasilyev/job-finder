@@ -2,13 +2,13 @@ import { pathToFileURL } from "node:url";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import { jobs, mail } from "#shared/repository/index.ts";
-import { loadEnv } from "#shared/env.ts";
+import { loadEnv } from "#shared/config/env.ts";
 import { askClaude, parseJsonReply } from "#integrations/claude.ts";
 import { trello, listIdByName } from "#integrations/trello.ts";
 import { COLUMNS } from "#shared/columns.ts";
 import { fetchLinkedInJob } from "#ingest/linkedin-job.ts";
 import { passesTitleFilter } from "#shared/title-filter/title-filter.ts";
-import { config } from "#shared/config.ts";
+import { config } from "#shared/config/config-instance.ts";
 import { sendTelegram } from "#integrations/telegram.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { rootDir } from "#shared/env.ts";
+import { rootDir } from "#shared/config/env.ts";
 
 
 const ENV_PATH = resolve(rootDir, ".env");

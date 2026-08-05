@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { chromium } from "playwright-core";
-import { config } from "#shared/config.ts";
-import { rootDir } from "#shared/env.ts";
+import { config } from "#shared/config/config-instance.ts";
+import { requireProfileText } from "#shared/config/profile-file.ts";
 import { askClaude, parseJsonReply } from "#integrations/claude.ts";
 import { trello } from "#integrations/trello.ts";
 import type { JobRecord } from "#shared/repository/index.ts";
@@ -20,8 +18,6 @@ const SETTLE_MS = 3500;
 // Trello comment cap and error-message truncation.
 const COMMENT_CHARS = 15000;
 const ERROR_TRUNC = 120;
-
-const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
 
 // Job URLs whose apply form is a plain, no-login ATS page we can scrape.
 function scannableFormUrl(url: string): string | null {
@@ -120,7 +116,7 @@ function buildPrompt(job: JobRecord, fields: FormField[]): string {
 IRON RULE: never invent facts. If a field cannot be answered from the profile, set "answer" to "" and explain in "note" (e.g. "candidate must decide"). For select fields, the answer MUST be one of the given options (or "" if none fit).
 
 <candidate_profile>
-${profileYaml}
+${requireProfileText()}
 </candidate_profile>
 
 <job>

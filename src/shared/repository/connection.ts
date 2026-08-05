@@ -1,8 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { rootDir } from "#shared/env.ts";
-import { config } from "#shared/config.ts";
+import { rootDir } from "#shared/config/env.ts";
+import { config } from "#shared/config/config-instance.ts";
 
 
 // Connection and schema only. Queries live in shared/repository/sqlite.ts —

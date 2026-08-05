@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { config } from "#shared/config.ts";
+import { config } from "#shared/config/config-instance.ts";
 
 
 // The claude CLI can take a while on big prompts; cap it at 5 minutes.

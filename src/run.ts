@@ -5,7 +5,7 @@ import { scoreNew } from "#scoring/score.ts";
 import { syncBoard } from "#board/board.ts";
 import { makePackages } from "#application/package.ts";
 import { sendRunDigest } from "#digest/digest.ts";
-import { config } from "#shared/config.ts";
+import { config } from "#shared/config/config-instance.ts";
 import { runs } from "#shared/repository/index.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 

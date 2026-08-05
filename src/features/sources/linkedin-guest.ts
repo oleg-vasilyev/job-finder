@@ -1,5 +1,5 @@
 import { fetchText } from "#shared/http/fetch-retry.ts";
-import { config } from "#shared/config.ts";
+import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 

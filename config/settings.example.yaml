@@ -7,7 +7,8 @@
 #
 # This file is only for operational knobs and deliberate overrides. Everything
 # is optional — anything you omit falls back to the derived value or a built-in
-# default (see src/shared/config.ts). settings.yaml is gitignored; this is not.
+# default (see src/shared/config/derive-config.ts). settings.yaml is gitignored;
+# this file is not.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Which Claude model to use. "sonnet" is a good default; "haiku" is cheaper for

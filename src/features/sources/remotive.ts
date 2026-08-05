@@ -1,5 +1,5 @@
 import { fetchJson } from "#shared/http/fetch-retry.ts";
-import { config } from "#shared/config.ts";
+import { config } from "#shared/config/config-instance.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 

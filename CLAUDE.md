@@ -27,10 +27,10 @@ itself stays generic so the repo can be shared.
   `if (import.meta.url === ...)` dev block), not inside the logic.
 - **No magic numbers** — name them with a `const` and a short comment on intent.
 - **No `console.*` for app logging** — use the scoped logger from
-  `src/shared/logger.ts`:
+  `src/shared/logging/logger.ts`:
 
   ```ts
-  import { createLogger } from "../../shared/logger.ts";
+  import { createLogger } from "#shared/logging/logger.ts";
 
   const log = createLogger("scope");
   log.info("...");   // debug | info | warn | error
@@ -124,7 +124,7 @@ const job = jobs.byId(id);
 jobs.setStatus(id, "applied");
 ```
 
-- `shared/db.ts` — connection + schema only.
+- `shared/repository/connection.ts` — connection + schema only.
 - `shared/repository/sqlite.ts` — the **only** file allowed to contain SQL or
   import `db`. Adding a query means adding a method here and to the interface.
 - `shared/repository/index.ts` — the composition point that binds the interface

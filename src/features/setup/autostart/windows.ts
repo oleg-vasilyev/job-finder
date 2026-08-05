@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
-import { rootDir } from "#shared/env.ts";
+import { rootDir } from "#shared/config/env.ts";
 import { confirm, say } from "#setup/ui.ts";
 import type { Autostart } from "#setup/autostart/types.ts";
 

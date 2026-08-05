@@ -2,8 +2,9 @@ import { mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { jobs, type JobRecord } from "#shared/repository/index.ts";
-import { config } from "#shared/config.ts";
-import { rootDir } from "#shared/env.ts";
+import { config } from "#shared/config/config-instance.ts";
+import { rootDir } from "#shared/config/env.ts";
+import { requireProfileText } from "#shared/config/profile-file.ts";
 import { askClaude, parseJsonReply } from "#integrations/claude.ts";
 import { renderCvHtml, loadProfile, type Tailoring } from "#application/cv-html.ts";
 import { htmlToPdf } from "#integrations/chrome-pdf.ts";
@@ -28,15 +29,13 @@ const COMMENT_CHARS = 15000;
 // Indent the saved tailoring so a human can read it in the package folder.
 const JSON_INDENT = 2;
 
-const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
-
 function buildPrompt(job: JobRecord): string {
   return `You prepare a job-application package for a candidate. Return ONLY a JSON object, no markdown.
 
 IRON RULE: use only facts from the profile. Never invent anything — not technologies, not numbers, not responsibilities. You may rephrase, re-emphasise, reorder, and omit what is irrelevant.
 
 <candidate_profile>
-${profileYaml}
+${requireProfileText()}
 </candidate_profile>
 
 <job>

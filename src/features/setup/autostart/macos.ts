@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { rootDir } from "#shared/env.ts";
+import { rootDir } from "#shared/config/env.ts";
 import { say } from "#setup/ui.ts";
 import type { Autostart } from "#setup/autostart/types.ts";
 
@@ -19,8 +19,13 @@ function escapeXml(value: string): string {
 // would not find the `claude` CLI installed by npm or Homebrew. Freeze the PATH
 // of the terminal running setup into the agent so the bot sees the same tools.
 function buildPlist(): string {
+  // --env-file is not optional: the app reads its secrets from process.env and
+  // no longer parses .env itself, so a bare `node telegram-listener.ts` would
+  // start a bot with no token. launchd runs from WorkingDirectory, so the
+  // relative path resolves.
   const entries: Array<[string, string]> = [
     ["node", process.execPath],
+    ["envFile", "--env-file=.env"],
     ["script", resolve(rootDir, "src", "telegram-listener.ts")],
     ["cwd", rootDir],
     ["log", resolve(rootDir, "data", "bot.log")],
@@ -38,6 +43,7 @@ function buildPlist(): string {
   <key>ProgramArguments</key>
   <array>
     <string>${value["node"]}</string>
+    <string>${value["envFile"]}</string>
     <string>${value["script"]}</string>
   </array>
   <key>WorkingDirectory</key>
