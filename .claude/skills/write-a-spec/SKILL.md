@@ -63,6 +63,11 @@ nothing:
 
 - `expect(() => f()).toThrow(/e{500}/)` passes on two thousand characters.
   Assert the bound, not a pattern that a larger value also satisfies.
+- **A range wide enough to hold the bug.** Asserting that a jittered throttle
+  waits between 3000 and 5500 passes for `3000 + random()/2500` exactly as
+  happily as for `3000 + random()*2500` — the mutation gate says so and the
+  test does not. Pin the randomness (`vi.spyOn(Math, "random")`) and assert
+  each end exactly.
 - A test that computes its expectation from `process.platform` passes on both
   platforms and checks neither. Stub the platform and assert the constant.
 - `vi.stubEnv(name, "")` does **not** trigger a `??` fallback — an empty string

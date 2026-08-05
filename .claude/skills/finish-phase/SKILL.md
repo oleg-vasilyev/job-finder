@@ -42,6 +42,45 @@ the three usual causes, and `TECH-DEBT.md` lists the equivalent mutants already
 diagnosed. Chasing one of those costs a full run and produces a test that
 asserts nothing.
 
+Two things about running it by hand:
+
+- **`--mutate` on the command line replaces the whole `mutate` array in
+  `stryker.config.json`, negations included.** `--mutate "src/features/x/**/*.ts"`
+  therefore mutates the specs and stubs as well, and reports a score tens of
+  points below the truth. Always append the excludes:
+  `--mutate "<pattern>,!src/**/*.spec.ts,!src/**/*.stub.ts"`.
+- **The full run does not complete in one go.** With `coverageAnalysis: "perTest"`
+  and every file in scope, Stryker's initial run instruments every mutant
+  against all 1800 tests and times out after twenty-odd minutes, having produced
+  nothing. Run it a slice at a time — one feature folder, then `shared/`, then
+  the entry files — and sum the results. `TECH-DEBT.md` has the entry.
+
+### The blind spot between coverage and mutation
+
+The two gates do not overlap the way they look like they do, and five files sat
+at 0% for eight phases in the gap. **Mutation on the diff skips files with no
+spec beside them** — deliberately, so a phase that only touches import lines is
+not scored against tests nobody wrote. **Coverage is a whole-tree number**, and
+83% overall comfortably hides five collectors at zero.
+
+So neither gate ever says "this file has no spec". `npm run test:mutation:all`
+now does, for the whole tree — it names what it could not measure and refuses
+to report a total that quietly leaves something out. Between full runs, the
+list is one line:
+
+```bash
+for f in $(find src -name "*.ts" ! -name "*.spec.ts" ! -name "*.stub.ts"); do [ -f "${f%.ts}.spec.ts" ] || echo "$f"; done
+```
+
+Most of what comes back is fine — type-only modules, `copy.en.ts` tables, a
+`while (true)` around two calls. What is not fine is a file with branching
+behaviour, and that is the list worth reading.
+
+**An aggregate that skips a slice is worse than a missing number.** The script
+deletes the report before each slice and fails if none appears, because the
+version that did not do this scored `shared/` four times and turned a 90% tree
+into a reported 93%. Any script that sums per-run reports needs the same guard.
+
 ### 4. A smoke of whatever entry point changed
 
 Not the tests again — the real thing, at the smallest safe scale. What is safe:
@@ -60,6 +99,17 @@ or running the wizard for real (it writes `.env` and creates Trello boards).
 Read the phase's diff against this project's own rules, not against general
 taste. The `phase-reviewer` subagent does this; give it the diff range and the
 rules it should hold the code to.
+
+## A new gate is not finished until it has been shown to fail
+
+Whatever the gate is — a lint zone, a docs check, a coverage floor — break
+something on purpose, watch it complain, put it back. A gate that has never
+fired is indistinguishable from a gate with nothing to report, and this
+repository shipped seven lint zones that could not fire at all, plus a
+`docs:check` whose first real run caught a document lying about itself.
+
+The proof is cheap: append an illegal import, add a link to a heading that does
+not exist, raise the floor to 95%. Each is one command and one revert.
 
 ## The commit message
 

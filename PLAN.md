@@ -162,6 +162,9 @@ make it worth doing.
 - **macOS on a real Mac.** The launchd agent, Chrome detection and the whole
   setup path are written but have never executed on macOS. Every `launchctl`
   command is printed so the first person to try can see and finish it by hand.
+  A spec now pins what the agent *says* — the `--env-file`, the frozen `PATH`,
+  `RunAtLoad`, the bootout before the bootstrap — so a wrong flag fails the
+  build. Whether launchd accepts it is still the open question.
 - **The Telegram approval cards** were the one flow the Windows pass did not
   exercise, because verifying it means sending real messages.
 - **Claude by API key.** Everything goes through the CLI today. `askClaude` is

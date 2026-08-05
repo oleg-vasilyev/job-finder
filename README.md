@@ -248,7 +248,8 @@ conventions, [PLAN.md](PLAN.md) has what the bot does and why, and
 | `npm run test:unit` | the same, without the one integration spec |
 | `npm run test:watch` | re-runs as you edit |
 | `npm run test:coverage` | coverage, written to `reports/` |
-| `npm run test:mutation` | the full mutation run — slow, once before a tag |
+| `npm run test:mutation` | raw Stryker; give it a `-- --mutate <slice>` or it times out |
+| `npm run test:mutation:all` | the whole tree, a feature at a time; slow, once before a tag |
 | `npm run test:mutation:changed` | mutation over the current diff only |
 
 There is no build step: Node runs the TypeScript directly, which is why every

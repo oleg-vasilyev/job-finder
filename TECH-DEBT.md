@@ -63,16 +63,36 @@ any other reason to re-store descriptions. Switching the order changes what
 gets written to the database, so it wants a reason and a re-scrape, not a
 drive-by edit.
 
-## Autostart has no specs on either platform
+## Stryker cannot mutate the whole tree in one run
 
-`setup/autostart/windows.ts` and `setup/autostart/macos.ts` shell out to
-`schtasks` and `launchctl`. Both are covered by the step that uses them
-(`setup/steps.spec.ts` drives a stubbed `autostart`), but neither implementation
-is exercised.
+A bare `stryker run` does not finish. With `coverageAnalysis: "perTest"` and
+every file in scope, its initial run instruments some five thousand mutants
+against all 1800 tests and times out after twenty-odd minutes having produced
+nothing. `npm run test:mutation:all` works around it by walking one feature
+folder at a time — about a minute each — and summing the results, which is what
+the single run would have reported.
 
-**Trigger:** a bug in either, or the third implementation. Linux has none at
-all today — `npm start` by hand works, and a systemd user unit is the missing
-piece.
+So there are two scripts where there should be one, and the slice list in
+`scripts/mutate-all.ts` is a second place that has to learn about a new feature
+folder.
+
+**Trigger:** a Stryker release, or a `dryRunTimeoutMinutes` and a machine, that
+makes the single run viable. Then `mutate-all.ts` is deleted rather than
+maintained.
+
+## Linux has no autostart
+
+Windows registers a scheduled task and macOS writes a launchd agent; on Linux
+the bot is started by hand with `npm start`. `setup/autostart/index.ts` says so
+rather than pretending, and refuses with the platform named.
+
+**Trigger:** anyone running this on Linux. A systemd user unit is the missing
+third implementation, and `index.ts` already has the slot for it.
+
+Note what the specs can and cannot say about the two that exist: they pin the
+commands and the plist, so a wrong flag or a dropped `--env-file` fails the
+build. They cannot say whether `launchctl` accepts the agent, because that path
+has still never run on a Mac — see PLAN.md's "Open".
 
 ## `data/bot.log` never rotates
 

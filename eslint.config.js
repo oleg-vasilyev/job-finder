@@ -6,9 +6,10 @@ import tsParser from "@typescript-eslint/parser";
 // can be checked mechanically belongs here; CLAUDE.md keeps only the rules that
 // need judgement.
 //
-// One rule is scheduled rather than absent, and UPGRADE-PLAN.md owns it:
-// `project/no-comments` arrives once the comments here have been migrated into
-// names and into PLAN.md.
+// One rule is deliberately narrower than FoolProof's: `project/no-comments`
+// covers `domain/` and `render/` only. CLAUDE.md says why — `io/` and
+// `shared/` are where the platform notes live, and neither PLAN.md nor
+// CLAUDE.md is a home for them.
 
 // Rules with no core equivalent. They are small enough to live inline rather
 // than as a published plugin.

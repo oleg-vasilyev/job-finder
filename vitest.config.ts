@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 // Everything a check writes goes under reports/, which is gitignored whole, so
 // nothing about testing appears next to the source.
 //
-// The floor is 70% against an actual 83% statements and 85% branches, measured
+// The floor is 80% against an actual 92% statements and 88% branches, measured
 // when the upgrade closed. The gap is deliberate: this catches a feature
 // landing with no specs at all, and a floor pinned to today's figure would fail
 // the build for a file that legitimately cannot be covered. Mutation is the
@@ -33,10 +33,10 @@ export default defineConfig({
         "src/**/job-types.ts",
       ],
       thresholds: {
-        statements: 70,
-        branches: 70,
-        functions: 70,
-        lines: 70,
+        statements: 80,
+        branches: 80,
+        functions: 80,
+        lines: 80,
       },
     },
   },
