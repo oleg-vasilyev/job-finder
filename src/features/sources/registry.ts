@@ -1,7 +1,7 @@
-import { collectRemotive } from "#sources/remotive.ts";
-import { collectRemoteOk } from "#sources/remoteok.ts";
-import { collectLinkedInGuest } from "#sources/linkedin-guest.ts";
-import { collectAts } from "#sources/ats.ts";
+import { collectRemotive } from "#sources/io/remotive-source.ts";
+import { collectRemoteOk } from "#sources/io/remoteok-source.ts";
+import { collectLinkedInGuest } from "#sources/io/linkedin-guest-source.ts";
+import { collectAts } from "#sources/io/ats-source.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 

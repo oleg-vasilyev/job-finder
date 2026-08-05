@@ -1,6 +1,6 @@
 import { collectAll } from "#sources/collect.ts";
 import { jobSources } from "#sources/registry.ts";
-import { enrichNew } from "#sources/enrich.ts";
+import { enrichNew } from "#sources/io/enrich.ts";
 import { scoreNew } from "#scoring/score.ts";
 import { syncBoard } from "#board/board.ts";
 import { makePackages } from "#application/package.ts";

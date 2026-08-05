@@ -141,25 +141,6 @@ a layer folder exists only when the feature has something of that kind.
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
 
-### U5 — Sources and ingest (~600 lines)
-
-The parsers are the most valuable test targets in the project: pure
-input→output, fed by hostile external data.
-
-- Per source, split parsing from fetching: `domain/` gets the HTML/JSON → job
-  mappers (`linkedin-guest`, `remotive`, `remoteok`, `ats`), `io/` gets the
-  fetch loops. `collect.ts`'s dedup/fingerprint decisions go to `domain/`;
-  `registry.ts` stays the feature's composition table.
-- The LinkedIn job-page parser (`ingest/linkedin-job.ts`) moves to
-  `shared/linkedin/` — it is the parser both `ingest` and `mail` need, and the
-  `mail → ingest` import dies with the move.
-- Specs from captured fixtures: one real-shaped payload per source checked into
-  the spec folder (sanitised), plus the malformed cases (empty list, missing
-  fields, foreign markup). The title filter's application point gets a spec at
-  the seam.
-- Gate: check green, `features/sources/` + `features/ingest/` `domain/`
-  coverage ≥85%, mutation on diff ≥85%.
-
 ### U6 — Scoring and application (~500 lines)
 
 Signatures to settle first: `buildScoringPrompt(profileText: string, jobs:
@@ -179,6 +160,10 @@ thresholds: Thresholds): "scored" | "archived"`.
 
 ### U7 — Board, digest, mail (~450 lines)
 
+- `collect.ts` is still the sources feature's orchestrator and has no spec: U5
+  left it alone because the parsers were where the value was. Its decisions —
+  apply the title filter, insert, tally the funnel — get one here against the
+  repository stub, since it is the same shape as the three orchestrators below.
 - `board/`: card description building → `render/`, Trello calls → `io/`,
   column-routing decisions → `domain/`.
 - `digest/`: message texts → `render/` + `copy.en.ts`; "is the daily report

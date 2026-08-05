@@ -17,7 +17,7 @@ interface Tool {
 
 const tools: Tool[] = [
   { name: "collect", args: "", what: "fetch jobs from every source into the database", file: "src/features/sources/collect.ts" },
-  { name: "enrich", args: "", what: "fill in missing LinkedIn descriptions", file: "src/features/sources/enrich.ts" },
+  { name: "enrich", args: "", what: "fill in missing LinkedIn descriptions", file: "src/features/sources/io/enrich.ts" },
   { name: "score", args: "", what: "score the jobs that haven't been scored yet", file: "src/features/scoring/score.ts" },
   { name: "publish", args: "", what: "put scored jobs on the Trello board", file: "src/features/board/board.ts" },
   { name: "package", args: "", what: "build CV + cover letter for the top jobs", file: "src/features/application/package.ts" },
