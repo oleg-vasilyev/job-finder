@@ -1,4 +1,4 @@
-import { jobs } from "#shared/repository/index.ts";
+import { jobs } from "#shared/repository/repository-instance.ts";
 
 
 // The scorer's own sentence on why the job was archived, when it stored one.

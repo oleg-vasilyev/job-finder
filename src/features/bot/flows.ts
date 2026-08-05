@@ -5,7 +5,7 @@ import { fetchJobByUrl } from "#ingest/fetch-job.ts";
 import { scoreOne } from "#scoring/score.ts";
 import { syncBoard } from "#board/board.ts";
 import { presentForApproval } from "#application/package.ts";
-import { jobs, type JobRecord } from "#shared/repository/index.ts";
+import { jobs, type JobRecord } from "#shared/repository/repository-instance.ts";
 
 
 // Pause between the per-card messages in a /review batch.

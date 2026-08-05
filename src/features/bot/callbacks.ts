@@ -1,7 +1,7 @@
 import { COLUMNS } from "#shared/columns.ts";
 import { editMessageText, sendTelegram, type TelegramMessage } from "#integrations/telegram.ts";
 import { presentForApproval } from "#application/package.ts";
-import { jobs, type JobRecord } from "#shared/repository/index.ts";
+import { jobs, type JobRecord } from "#shared/repository/repository-instance.ts";
 import { moveCard } from "#bot/flows.ts";
 import { pendingCancel } from "#bot/pending-cancel.ts";
 

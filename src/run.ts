@@ -6,7 +6,7 @@ import { syncBoard } from "#board/board.ts";
 import { makePackages } from "#application/package.ts";
 import { sendRunDigest } from "#digest/digest.ts";
 import { config } from "#shared/config/config-instance.ts";
-import { runs } from "#shared/repository/index.ts";
+import { runs } from "#shared/repository/repository-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 
 

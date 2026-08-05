@@ -1,10 +1,10 @@
 import { pathToFileURL } from "node:url";
-import { jobs } from "#shared/repository/index.ts";
+import { jobs } from "#shared/repository/repository-instance.ts";
 import { config } from "#shared/config/config-instance.ts";
 import { requireProfileText } from "#shared/config/profile-file.ts";
 import { askClaude, parseJsonReply } from "#integrations/claude.ts";
 import { createLogger } from "#shared/logging/logger.ts";
-import type { ScorableJob } from "#shared/repository/index.ts";
+import type { ScorableJob } from "#shared/repository/repository-instance.ts";
 
 
 const log = createLogger("score");

@@ -1,8 +1,8 @@
-import { botState, jobs, runs } from "#shared/repository/index.ts";
+import { botState, jobs, runs } from "#shared/repository/repository-instance.ts";
 import { boardUrl } from "#integrations/trello.ts";
 import { sendTelegram } from "#integrations/telegram.ts";
 import { createLogger } from "#shared/logging/logger.ts";
-import type { RunTotals } from "#shared/repository/types.ts";
+import type { RunTotals } from "#shared/repository/repository-contract.ts";
 
 
 const log = createLogger("daily");

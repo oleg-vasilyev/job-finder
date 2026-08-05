@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { jobs } from "#shared/repository/index.ts";
+import { jobs } from "#shared/repository/repository-instance.ts";
 import { fetchText } from "#shared/http/fetch-retry.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 

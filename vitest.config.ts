@@ -9,8 +9,10 @@ import { defineConfig } from "vitest/config";
 // reasons the phase in progress cannot fix. The 70% floor lands in U10, once
 // there is a number worth defending. Until then coverage is a report you read.
 //
-// Excluded from the report: repository/index.ts binds the contract to its
-// implementation and has no behaviour to assert.
+// Excluded from the report: repository-instance.ts binds the contract to its
+// implementation and has no behaviour to assert. Exclusions name the file, not
+// its folder: a rule tied to a path stops matching the moment the file moves,
+// and says nothing when it does.
 export default defineConfig({
   test: {
     include: ["src/**/*.spec.ts"],
@@ -20,7 +22,7 @@ export default defineConfig({
       reporter: ["text", "html"],
       reportsDirectory: "reports/coverage",
       include: ["src/**/*.ts"],
-      exclude: ["src/**/*.spec.ts", "src/**/*.stub.ts", "src/shared/repository/index.ts"],
+      exclude: ["src/**/*.spec.ts", "src/**/*.stub.ts", "src/**/repository-instance.ts"],
     },
   },
 });

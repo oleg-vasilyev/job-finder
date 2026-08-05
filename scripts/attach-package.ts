@@ -1,6 +1,6 @@
 // Attaches an already-built package to its Trello card (no new LLM call) and
 // runs the approval flow (form scan + Telegram card): node scripts/attach-package.ts <jobId>
-import { jobs } from "#shared/repository/index.ts";
+import { jobs } from "#shared/repository/repository-instance.ts";
 import { attachPackageToCard, presentForApproval } from "#application/package.ts";
 
 

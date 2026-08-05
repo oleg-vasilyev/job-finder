@@ -3,13 +3,13 @@ import {
   sqliteJobsRepository,
   sqliteMailRepository,
   sqliteRunsRepository,
-} from "#shared/repository/sqlite.ts";
+} from "#shared/repository/sqlite-repository.ts";
 import type {
   BotStateRepository,
   JobsRepository,
   MailRepository,
   RunsRepository,
-} from "#shared/repository/types.ts";
+} from "#shared/repository/repository-contract.ts";
 
 
 // Composition point: the only place that picks a concrete implementation.
@@ -37,4 +37,4 @@ export type {
   RunTotals,
   ScorableJob,
   StatusCount,
-} from "#shared/repository/types.ts";
+} from "#shared/repository/repository-contract.ts";

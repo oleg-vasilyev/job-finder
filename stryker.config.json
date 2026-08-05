@@ -22,9 +22,10 @@
     "src/**/*.ts",
     "!src/**/*.spec.ts",
     "!src/**/*.stub.ts",
-    "!src/shared/repository/connection.ts",
-    "!src/shared/repository/index.ts",
-    "!src/shared/repository/types.ts"
+    "!src/**/connection.ts",
+    "!src/**/schema.ts",
+    "!src/**/repository-instance.ts",
+    "!src/**/repository-contract.ts"
   ],
   "thresholds": {
     "high": 90,

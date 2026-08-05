@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { jobs } from "#shared/repository/index.ts";
+import { jobs } from "#shared/repository/repository-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { passesTitleFilter, searchableText, type TitleFilter } from "#shared/title-filter/title-filter.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";

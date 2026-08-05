@@ -8,12 +8,13 @@ const NOTHING = 0;
 
 const MUTABLE = /^src\/.*\.ts$/;
 
-// Paths, not basenames: index.ts and types.ts also name files under
-// features/setup/autostart/, which are mutable. U3 renames the repository pair
-// (repository-instance.ts, repository-contract.ts) and this can become a
-// basename pattern, matching wherever the files move to.
+// Basenames, not paths: a rule tied to a folder stops matching the moment the
+// file moves, and says nothing when it does. Unique basenames are a project
+// rule, so a basename pattern cannot catch a second file by accident.
+// connection.ts and schema.ts are excluded because they can only be exercised
+// against a real SQLite, which is what the integration spec is for.
 const NOT_MUTABLE =
-  /\.(spec|stub)\.ts$|^src\/shared\/repository\/(connection|index|types)\.ts$/;
+  /\.(spec|stub)\.ts$|(connection|schema|repository-instance|repository-contract)\.ts$/;
 
 const gitLines = (...args: readonly string[]): readonly string[] =>
   execFileSync("git", args, { encoding: "utf8" })
@@ -36,7 +37,10 @@ const mutableChanges = (): readonly string[] => [
 // specs in the ones that do not — a phase that only moved a file would fail a
 // gate about code it never touched. Once every file has its spec this filter
 // stops removing anything, and the gate is FoolProof's again.
-const hasSpec = (file: string): boolean => existsSync(file.replace(/\.ts$/, ".spec.ts"));
+const hasSpec = (file: string): boolean =>
+  [".spec.ts", ".integration.spec.ts"].some((suffix) =>
+    existsSync(file.replace(/\.ts$/, suffix))
+  );
 
 const run = (): number => {
   const changed = mutableChanges();

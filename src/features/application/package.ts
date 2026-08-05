@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { jobs, type JobRecord } from "#shared/repository/index.ts";
+import { jobs, type JobRecord } from "#shared/repository/repository-instance.ts";
 import { config } from "#shared/config/config-instance.ts";
 import { rootDir } from "#shared/config/env.ts";
 import { requireProfileText } from "#shared/config/profile-file.ts";

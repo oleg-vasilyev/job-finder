@@ -141,24 +141,6 @@ a layer folder exists only when the feature has something of that kind.
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
 
-### U3 — Repository layer to the reference shape (~400 lines)
-
-Signatures to settle first: none change — the contract in
-`shared/repository/types.ts` is already right; it is renamed, not redesigned.
-
-- Renames: `types.ts` → `repository-contract.ts`, `index.ts` →
-  `repository-instance.ts` (composition only — it already is), `sqlite.ts` →
-  `sqlite-repository.ts`.
-- Extract from `sqlite-repository.ts` what does not need a live connection:
-  column coercions → `column-values.ts`, row mappers → `row-records.ts`. This
-  split is what took FoolProof's layer from 90% to 98% mutation score — the
-  file that imports the connection can only be tested against a real SQLite.
-- Specs: units for `column-values` and `row-records`;
-  `sqlite-repository.integration.spec.ts` against a real temp-file SQLite
-  exercising every contract method (schema comes from `connection.ts`).
-- Adapt FoolProof's `add-repository-method` skill into `.claude/skills/`.
-- Gate: check green, repository layer mutation ≥85%.
-
 ### U4 — External clients into `shared/`, with stubs (~500 lines)
 
 Signatures to settle first: `createTelegramClient({ token, chatId }): TelegramClient`
