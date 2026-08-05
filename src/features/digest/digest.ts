@@ -1,7 +1,7 @@
 import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
-import { boardUrl } from "#integrations/trello.ts";
-import { sendTelegram } from "#integrations/telegram.ts";
+import { boardUrl } from "#shared/trello/trello-client.ts";
+import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import type { BoardedJob } from "#shared/jobs/job-types.ts";
 
 

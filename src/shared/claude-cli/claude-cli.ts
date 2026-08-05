@@ -11,12 +11,15 @@ const MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
 // Everything a model name may contain: "sonnet", "haiku", "claude-opus-4-8".
 const MODEL_NAME = /^[a-z0-9][a-z0-9.-]*$/i;
 
-// How much of an error / malformed reply to include in a thrown message.
+// How much of an error to include in a thrown message.
 const ERROR_TRUNC = 500;
-const JSON_ERROR_TRUNC = 200;
 
-// What String.search() returns when the reply holds no JSON at all.
-const NOT_FOUND = -1;
+const CLEAN_EXIT = 0;
+
+interface ClaudeEnvelope {
+  is_error?: boolean;
+  result?: string;
+}
 
 export function askClaude(prompt: string, model = config.llm.scoringModel): string {
   // The CLI is `claude.cmd` on Windows, which Node refuses to spawn without a
@@ -39,27 +42,16 @@ export function askClaude(prompt: string, model = config.llm.scoringModel): stri
     throw result.error;
   }
 
-  if (result.status !== 0) {
-    throw new Error(`claude -p exited with ${result.status}: ${result.stderr?.slice(0, ERROR_TRUNC)}`);
+  if (result.status !== CLEAN_EXIT) {
+    throw new Error(
+      `claude -p exited with ${String(result.status)}: ${result.stderr?.slice(0, ERROR_TRUNC)}`
+    );
   }
 
-  const envelope = JSON.parse(result.stdout);
+  const envelope = JSON.parse(result.stdout) as ClaudeEnvelope;
   if (envelope.is_error) {
     throw new Error(`claude -p error: ${envelope.result?.slice(0, ERROR_TRUNC)}`);
   }
 
-  return envelope.result as string;
-}
-
-export function parseJsonReply(reply: string): unknown {
-  const cleaned = reply
-    .replace(/^[\s\S]*?```(?:json)?\s*\n?/, (m) => (reply.includes("```") ? "" : m))
-    .replace(/```[\s\S]*$/, "")
-    .trim();
-  const start = cleaned.search(/[[{]/);
-  if (start === NOT_FOUND) {
-    throw new Error(`no JSON found in reply: ${reply.slice(0, JSON_ERROR_TRUNC)}`);
-  }
-
-  return JSON.parse(cleaned.slice(start));
+  return envelope.result ?? "";
 }

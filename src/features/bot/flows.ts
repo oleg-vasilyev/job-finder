@@ -1,6 +1,6 @@
-import { COLUMNS } from "#shared/columns.ts";
-import { trello, listIdByName } from "#integrations/trello.ts";
-import { sendTelegram } from "#integrations/telegram.ts";
+import { COLUMNS } from "#shared/trello/board-columns.ts";
+import { trello, listIdByName } from "#shared/trello/trello-client.ts";
+import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { fetchJobByUrl } from "#ingest/fetch-job.ts";
 import { scoreOne } from "#scoring/score.ts";
 import { syncBoard } from "#board/board.ts";

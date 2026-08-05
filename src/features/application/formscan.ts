@@ -1,8 +1,9 @@
 import { chromium } from "playwright-core";
 import { config } from "#shared/config/config-instance.ts";
 import { requireProfileText } from "#shared/config/profile-file.ts";
-import { askClaude, parseJsonReply } from "#integrations/claude.ts";
-import { trello } from "#integrations/trello.ts";
+import { askClaude } from "#shared/claude-cli/claude-cli.ts";
+import { parseJsonReply } from "#shared/claude-cli/json-reply.ts";
+import { trello } from "#shared/trello/trello-client.ts";
 import type { JobRecord } from "#shared/repository/repository-instance.ts";
 
 

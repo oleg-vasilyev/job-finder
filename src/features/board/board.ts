@@ -1,8 +1,8 @@
 import { pathToFileURL } from "node:url";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { config } from "#shared/config/config-instance.ts";
-import { trello, boardId } from "#integrations/trello.ts";
-import { COLUMNS } from "#shared/columns.ts";
+import { trello, boardId } from "#shared/trello/trello-client.ts";
+import { COLUMNS } from "#shared/trello/board-columns.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import type { BoardedJob } from "#shared/jobs/job-types.ts";
 

@@ -1,4 +1,4 @@
-import { sendTelegram } from "#integrations/telegram.ts";
+import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 
 

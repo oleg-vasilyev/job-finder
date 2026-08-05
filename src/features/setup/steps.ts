@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
 import { rootDir } from "#shared/config/env.ts";
-import { COLUMN_ORDER } from "#shared/columns.ts";
+import { COLUMN_ORDER } from "#shared/trello/board-columns.ts";
 import { readEnvValues, writeEnvValues } from "#setup/env-file.ts";
 import { findChrome, writeChromePath } from "#setup/chrome.ts";
 import { autostart, autostartSupported } from "#setup/autostart/index.ts";

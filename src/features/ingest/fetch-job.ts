@@ -1,6 +1,7 @@
 import { fetchJson, fetchText } from "#shared/http/fetch-retry.ts";
 import { fetchLinkedInJob } from "#ingest/linkedin-job.ts";
-import { askClaude, parseJsonReply } from "#integrations/claude.ts";
+import { askClaude } from "#shared/claude-cli/claude-cli.ts";
+import { parseJsonReply } from "#shared/claude-cli/json-reply.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 

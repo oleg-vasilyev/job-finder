@@ -6,8 +6,8 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { renderCvHtml, loadProfile, type Tailoring } from "#application/cv-html.ts";
-import { htmlToPdf } from "#integrations/chrome-pdf.ts";
-import { trello, trelloAttachFile } from "#integrations/trello.ts";
+import { htmlToPdf } from "#shared/chrome-pdf/chrome-pdf.ts";
+import { trello, trelloAttachFile } from "#shared/trello/trello-client.ts";
 import { PACKAGE_COMMENT_PREFIX } from "#application/package.ts";
 
 

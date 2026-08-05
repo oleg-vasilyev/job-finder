@@ -1,6 +1,6 @@
 import { botState, jobs, runs } from "#shared/repository/repository-instance.ts";
-import { boardUrl } from "#integrations/trello.ts";
-import { sendTelegram } from "#integrations/telegram.ts";
+import { boardUrl } from "#shared/trello/trello-client.ts";
+import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import type { RunTotals } from "#shared/repository/repository-contract.ts";
 

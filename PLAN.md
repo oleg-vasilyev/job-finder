@@ -174,3 +174,29 @@ subscription.
   the account.
 - Secrets (Trello / Telegram tokens, Gmail credentials) live in a local `.env`,
   never in the repository.
+
+## What retries, and what deliberately does not
+
+One helper does all the retrying — `shared/http/fetch-retry.ts`: two attempts,
+three seconds apart, and it gives up immediately on a 4xx that is not a 429,
+because no number of retries turns a 404 into a job posting. Every **source**
+goes through it, which is the traffic that actually fails: public boards rate
+limit, and a scraped page times out.
+
+Three callers stay outside it on purpose.
+
+- **`getUpdates`** is a long poll that already blocks for 50 seconds. Retrying
+  it inside the client would stack polls behind each other and replay updates;
+  the listener backs off for ten seconds instead, and that is the only place
+  that may decide it.
+- **The rest of the Telegram calls and all of Trello** fail loudly instead. A
+  send or a card move that fails is reported to the user and to the log, and the
+  next pass retries the *work*, not the call — the board is read fresh every
+  minute, so a lost move corrects itself. Retrying a POST that may already have
+  been applied would post the same card comment twice.
+- **The Claude CLI** is a subprocess with a five-minute cap, not an HTTP call.
+  A failed run costs subscription quota, so it is surfaced rather than repeated.
+
+The two shapes are not interchangeable, and it is easy to get backwards: a
+network error **throws**, while a refusal from Telegram **resolves** with
+`ok: false`. A caller that only catches will not notice the second one.

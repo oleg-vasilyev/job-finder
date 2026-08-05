@@ -8,7 +8,6 @@
   "imports": {
     "#app/*": "./src/*",
     "#shared/*": "./src/shared/*",
-    "#integrations/*": "./src/integrations/*",
     "#sources/*": "./src/features/sources/*",
     "#ingest/*": "./src/features/ingest/*",
     "#scoring/*": "./src/features/scoring/*",

@@ -6,7 +6,7 @@ import {
   CHAT_ID,
   type Update,
   type CallbackQuery,
-} from "#integrations/telegram.ts";
+} from "#shared/telegram/telegram-client.ts";
 import { checkMail } from "#mail/mailmon.ts";
 import { callbackActions } from "#bot/callbacks.ts";
 import { addJobByUrl, sendReviewCards, cancelWithReason, watchReadyToApprove } from "#bot/flows.ts";

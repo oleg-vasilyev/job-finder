@@ -1,5 +1,5 @@
-import { COLUMNS } from "#shared/columns.ts";
-import { editMessageText, sendTelegram, type TelegramMessage } from "#integrations/telegram.ts";
+import { COLUMNS } from "#shared/trello/board-columns.ts";
+import { editMessageText, sendTelegram, type TelegramMessage } from "#shared/telegram/telegram-client.ts";
 import { presentForApproval } from "#application/package.ts";
 import { jobs, type JobRecord } from "#shared/repository/repository-instance.ts";
 import { moveCard } from "#bot/flows.ts";

@@ -141,35 +141,6 @@ a layer folder exists only when the feature has something of that kind.
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
 
-### U4 — External clients into `shared/`, with stubs (~500 lines)
-
-Signatures to settle first: `createTelegramClient({ token, chatId }): TelegramClient`
-(the module-level `loadEnv()` in `telegram.ts` dies; entries construct the
-client and pass it down), and the equivalent factories for Trello and the
-Claude CLI wrapper.
-
-- Move `integrations/telegram.ts` → `shared/telegram/telegram-client.ts`,
-  `trello.ts` → `shared/trello/trello-client.ts`, `claude.ts` →
-  `shared/claude-cli/claude-cli.ts`, `chrome-pdf.ts` →
-  `shared/chrome-pdf/chrome-pdf.ts`. `shared/columns.ts` goes with them, to
-  `shared/trello/board-columns.ts` — it is the Trello board's column contract
-  and the last loose file in `shared/`. Delete the `#integrations/*` alias.
-- Type the Telegram envelope: `callTelegram` returns `any` today, and every
-  caller reads `.ok` off it unchecked. This is the phase that owes the `any`
-  kill for `shared/`; U2, U5 and U6 owe the same for their own files, and U9
-  turns the rule on once there is nothing left for it to find.
-- One retry policy: `shared/http/fetch-retry.ts` already centralises retries
-  for the sources. Audit every other outgoing call (Telegram, Trello) and
-  either route it through the same helper or record in `PLAN.md` why it does
-  not retry (`getUpdates` long-poll must not, for instance). No call site may
-  hand-roll a retry — FoolProof's rule, enforced by there being one helper.
-- Stubs: `telegram-client.stub.ts`, `trello-client.stub.ts`,
-  `claude-cli.stub.ts`, `chrome-pdf.stub.ts`, `fetch-retry.stub.ts` — each
-  beside its subject, `module` field typed `typeof import("…")`.
-- Specs for each client with `fetch`/`spawnSync` mocked: URL building, payload
-  shape, error envelope handling, the 4000-char truncation.
-- Gate: check green, `shared/` coverage ≥80%, mutation on diff ≥85%.
-
 ### U5 — Sources and ingest (~600 lines)
 
 The parsers are the most valuable test targets in the project: pure
@@ -228,6 +199,12 @@ thresholds: Thresholds): "scored" | "archived"`.
 This is the live surface — it goes last among features, when every dependency
 already has a stub.
 
+- **The client factories land here, not in U4.** `telegram-client.ts` and
+  `trello-client.ts` still read their credentials at module scope. Turning them
+  into `createTelegramClient({ token, chatId })` means threading the client
+  through every caller — and every one of those callers is a file this phase
+  rewrites anyway, so doing it in U4 would have edited them twice. The
+  composition root that constructs them is the scheduler below.
 - `bot/`: callback data (`action:jobId`) gets a codec in `domain/`
   (encode/decode, FoolProof's `callback-data-codec` pattern); the text-route
   table's match rules → `domain/`; message texts and keyboards → `render/` +

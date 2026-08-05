@@ -5,13 +5,14 @@ import { jobs, type JobRecord } from "#shared/repository/repository-instance.ts"
 import { config } from "#shared/config/config-instance.ts";
 import { rootDir } from "#shared/config/env.ts";
 import { requireProfileText } from "#shared/config/profile-file.ts";
-import { askClaude, parseJsonReply } from "#integrations/claude.ts";
+import { askClaude } from "#shared/claude-cli/claude-cli.ts";
+import { parseJsonReply } from "#shared/claude-cli/json-reply.ts";
 import { renderCvHtml, loadProfile, type Tailoring } from "#application/cv-html.ts";
-import { htmlToPdf } from "#integrations/chrome-pdf.ts";
-import { trello, trelloAttachFile, listIdByName } from "#integrations/trello.ts";
-import { COLUMNS } from "#shared/columns.ts";
+import { htmlToPdf } from "#shared/chrome-pdf/chrome-pdf.ts";
+import { trello, trelloAttachFile, listIdByName } from "#shared/trello/trello-client.ts";
+import { COLUMNS } from "#shared/trello/board-columns.ts";
 import { scanAndCommentForm } from "#application/formscan.ts";
-import { sendTelegram } from "#integrations/telegram.ts";
+import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 
 
