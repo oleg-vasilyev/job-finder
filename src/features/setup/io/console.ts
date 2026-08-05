@@ -1,5 +1,6 @@
 import { once } from "node:events";
 import { createInterface } from "node:readline/promises";
+import { copy } from "#setup/copy.en.ts";
 
 
 // This is a CLI wizard: everything here is the user interface, not application
@@ -8,10 +9,10 @@ export function say(line = ""): void {
   process.stdout.write(`${line}\n`);
 }
 
-export function heading(text: string): void {
-  say();
-  say(text);
-  say("─".repeat(text.length));
+export function sayAll(lines: readonly string[]): void {
+  for (const line of lines) {
+    say(line);
+  }
 }
 
 export async function ask(question: string): Promise<string> {
@@ -20,7 +21,11 @@ export async function ask(question: string): Promise<string> {
     // If input is closed (Ctrl+C, or no terminal at all) the question would
     // never settle, so treat "closed" as an empty answer and let the step fail
     // with its own explanation.
-    const answer = await Promise.race([rl.question(`${question} `), once(rl, "close").then(() => "")]);
+    const answer = await Promise.race([
+      rl.question(copy.askSuffix(question)),
+      once(rl, "close").then(() => ""),
+    ]);
+
     return answer.trim();
   } finally {
     rl.close();
@@ -28,6 +33,5 @@ export async function ask(question: string): Promise<string> {
 }
 
 export async function confirm(question: string): Promise<boolean> {
-  const answer = await ask(`${question} [y/n]`);
-  return /^y(es)?$/i.test(answer);
+  return /^y(es)?$/i.test(await ask(copy.confirmSuffix(question)));
 }

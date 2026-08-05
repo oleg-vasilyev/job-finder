@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { rootDir } from "#shared/config/env.ts";
-import { say } from "#setup/ui.ts";
+import { say } from "#setup/io/console.ts";
 import type { Autostart } from "#setup/autostart/types.ts";
 
 

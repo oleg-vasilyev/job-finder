@@ -141,29 +141,6 @@ a layer folder exists only when the feature has something of that kind.
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
 
-### U8b — The setup wizard (~450 lines)
-
-U8 was split: the bot half landed on its own, because 1,350 lines across two
-unrelated surfaces is two phases wearing one number, and each half is
-separately releasable. What is left is the wizard.
-
-- `setup/`: the step engine (ordered steps, stop-at-first-blocker, resume) is
-  pure sequencing over a step contract; the step *actions* (fs, exec, network
-  probes) stay `io/`. The autostart per-platform pattern is already right —
-  keep it. macOS code paths stay blind and keep printing their commands.
-- Specs: step sequencing with stubbed actions, the env-file writer, the Chrome
-  probe.
-- Gate: check green, mutation on diff ≥85%.
-
-**The client factories are dropped, not deferred.** U8 scheduled them on the
-premise that "every one of those callers is a file this phase rewrites anyway"
-— which stopped being true when U6 and U7 rewrote them instead. Threading a
-constructed client through fifteen call sites across five features would now
-re-edit finished work, and the testability it was bought for is already
-delivered: every spec mocks the client module through its stub. What remains is
-that `trello-client.ts` throws at import when its env is unset, which only
-matters to the wizard — record it in `TECH-DEBT.md` with that trigger.
-
 ### U9 — Lint zones proven, comments migrated, docs to shape (~doc-heavy)
 
 - Switch on `project/no-comments` and `@typescript-eslint/no-explicit-any` (the

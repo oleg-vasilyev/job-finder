@@ -2,7 +2,7 @@
 // window on or off later, without going through the whole setup wizard.
 // Run: npm run tools -- autostart
 import { autostart, autostartSupported } from "#setup/autostart/index.ts";
-import { say } from "#setup/ui.ts";
+import { say } from "#setup/io/console.ts";
 
 
 if (!autostartSupported) {
