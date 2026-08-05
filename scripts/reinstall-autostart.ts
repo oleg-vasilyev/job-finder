@@ -1,8 +1,8 @@
 // Re-registers how the bot starts itself — the way to switch its console
 // window on or off later, without going through the whole setup wizard.
 // Run: npm run tools -- autostart
-import { autostart, autostartSupported } from "../src/features/setup/autostart/index.ts";
-import { say } from "../src/features/setup/ui.ts";
+import { autostart, autostartSupported } from "#setup/autostart/index.ts";
+import { say } from "#setup/ui.ts";
 
 
 if (!autostartSupported) {

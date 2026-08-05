@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
-import { rootDir } from "../../../shared/env.ts";
-import { confirm, say } from "../ui.ts";
-import type { Autostart } from "./types.ts";
+import { rootDir } from "#shared/env.ts";
+import { confirm, say } from "#setup/ui.ts";
+import type { Autostart } from "#setup/autostart/types.ts";
 
 
 // The task name the PowerShell script registers; must match it exactly.

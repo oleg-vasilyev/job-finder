@@ -3,13 +3,13 @@ import {
   sqliteJobsRepository,
   sqliteMailRepository,
   sqliteRunsRepository,
-} from "./sqlite.ts";
+} from "#shared/repository/sqlite.ts";
 import type {
   BotStateRepository,
   JobsRepository,
   MailRepository,
   RunsRepository,
-} from "./types.ts";
+} from "#shared/repository/types.ts";
 
 
 // Composition point: the only place that picks a concrete implementation.
@@ -22,7 +22,9 @@ export const botState: BotStateRepository = sqliteBotStateRepository;
 
 export type {
   ActiveApplication,
+  ArchivedListing,
   BoardCandidate,
+  BoardListing,
   BotStateRepository,
   EnrichTarget,
   JobRecord,
@@ -34,4 +36,5 @@ export type {
   RunStats,
   RunTotals,
   ScorableJob,
-} from "./types.ts";
+  StatusCount,
+} from "#shared/repository/types.ts";

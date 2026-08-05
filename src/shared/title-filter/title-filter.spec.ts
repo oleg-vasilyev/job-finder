@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { passesTitleFilter, searchableText } from "./title-filter.ts";
-import type { TitleFilter } from "./title-filter.ts";
-import type { RawJob } from "./types.ts";
+import { passesTitleFilter, searchableText } from "#shared/title-filter/title-filter.ts";
+import type { TitleFilter } from "#shared/title-filter/title-filter.ts";
+import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
 const filterOf = (include: string[], exclude: string[]): TitleFilter => ({

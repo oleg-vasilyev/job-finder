@@ -1,4 +1,4 @@
-import { createLogger } from "../../shared/logger.ts";
+import { createLogger } from "#shared/logging/logger.ts";
 import {
   getUpdates,
   answerCallback,
@@ -6,16 +6,16 @@ import {
   CHAT_ID,
   type Update,
   type CallbackQuery,
-} from "../../integrations/telegram.ts";
-import { checkMail } from "../mail/mailmon.ts";
-import { callbackActions } from "./callbacks.ts";
-import { addJobByUrl, sendReviewCards, cancelWithReason, watchReadyToApprove } from "./flows.ts";
-import { HELP_TEXT } from "./commands.ts";
-import { jobs } from "../../shared/repository/index.ts";
-import { pendingCancel } from "./pending-cancel.ts";
-import { startPipelineRun } from "./pipeline-run.ts";
-import { noteFailure, noteSuccess } from "./alerts.ts";
-import { sendDailyReportIfDue } from "../digest/daily.ts";
+} from "#integrations/telegram.ts";
+import { checkMail } from "#mail/mailmon.ts";
+import { callbackActions } from "#bot/callbacks.ts";
+import { addJobByUrl, sendReviewCards, cancelWithReason, watchReadyToApprove } from "#bot/flows.ts";
+import { HELP_TEXT } from "#bot/commands.ts";
+import { jobs } from "#shared/repository/index.ts";
+import { pendingCancel } from "#bot/pending-cancel.ts";
+import { startPipelineRun } from "#bot/pipeline-run.ts";
+import { noteFailure, noteSuccess } from "#bot/alerts.ts";
+import { sendDailyReportIfDue } from "#digest/daily.ts";
 
 
 const log = createLogger("listener");

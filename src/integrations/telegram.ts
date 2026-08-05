@@ -1,4 +1,4 @@
-import { loadEnv } from "../shared/env.ts";
+import { loadEnv } from "#shared/env.ts";
 
 
 // Telegram caps a message at 4096 chars; stay safely under it.

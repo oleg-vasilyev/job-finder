@@ -1,6 +1,6 @@
-import { fetchJson } from "../../shared/http.ts";
-import { config } from "../../shared/config.ts";
-import type { RawJob } from "../../shared/types.ts";
+import { fetchJson } from "#shared/http/fetch-retry.ts";
+import { config } from "#shared/config.ts";
+import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
 interface RemotiveJob {

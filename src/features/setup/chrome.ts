@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { rootDir } from "../../shared/env.ts";
+import { rootDir } from "#shared/env.ts";
 
 
 const SETTINGS_PATH = resolve(rootDir, "config", "settings.yaml");

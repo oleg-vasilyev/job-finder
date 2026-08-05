@@ -1,8 +1,8 @@
-import { botState, jobs, runs } from "../../shared/repository/index.ts";
-import { boardUrl } from "../../integrations/trello.ts";
-import { sendTelegram } from "../../integrations/telegram.ts";
-import { createLogger } from "../../shared/logger.ts";
-import type { RunTotals } from "../../shared/repository/types.ts";
+import { botState, jobs, runs } from "#shared/repository/index.ts";
+import { boardUrl } from "#integrations/trello.ts";
+import { sendTelegram } from "#integrations/telegram.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import type { RunTotals } from "#shared/repository/types.ts";
 
 
 const log = createLogger("daily");
@@ -16,6 +16,12 @@ const LAST_SENT_KEY = "daily_report_sent_on";
 const HOURS_COVERED = 24;
 const MS_PER_HOUR = 60 * 60 * 1000;
 
+// Below this percentage a rounded number would read as "0%", so keep a decimal.
+const KEEP_DECIMAL_BELOW_PERCENT = 10;
+
+// Where the "quiet day" note is spliced into the report's lines.
+const QUIET_DAY_NOTE_LINE = 6;
+
 function percent(part: number, whole: number): string {
   if (whole === 0) {
     return "—";
@@ -25,7 +31,9 @@ function percent(part: number, whole: number): string {
 
   // Percentages here are routinely below 1, where "0%" would read as nothing
   // found at all; keep a decimal until the number is big enough not to need it.
-  return value >= 10 ? `${Math.round(value)}%` : `${value.toFixed(1)}%`;
+  return value >= KEEP_DECIMAL_BELOW_PERCENT
+    ? `${Math.round(value)}%`
+    : `${value.toFixed(1)}%`;
 }
 
 // Local calendar day, as YYYY-MM-DD. Not toISOString(), which would be UTC and
@@ -60,7 +68,12 @@ export function buildDailyReport(totals: RunTotals, onBoard: number): string {
   ];
 
   if (totals.boarded === 0) {
-    lines.splice(6, 0, "", "Nothing new cleared scoring — a quiet day, not a broken one.");
+    lines.splice(
+      QUIET_DAY_NOTE_LINE,
+      0,
+      "",
+      "Nothing new cleared scoring — a quiet day, not a broken one."
+    );
   }
 
   return lines.join("\n");

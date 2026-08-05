@@ -1,17 +1,17 @@
 import { mkdirSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { jobs, type JobRecord } from "../../shared/repository/index.ts";
-import { config } from "../../shared/config.ts";
-import { rootDir } from "../../shared/env.ts";
-import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
-import { renderCvHtml, loadProfile, type Tailoring } from "./cv-html.ts";
-import { htmlToPdf } from "../../integrations/chrome-pdf.ts";
-import { trello, trelloAttachFile, listIdByName } from "../../integrations/trello.ts";
-import { COLUMNS } from "../../shared/columns.ts";
-import { scanAndCommentForm } from "./formscan.ts";
-import { sendTelegram } from "../../integrations/telegram.ts";
-import { createLogger } from "../../shared/logger.ts";
+import { jobs, type JobRecord } from "#shared/repository/index.ts";
+import { config } from "#shared/config.ts";
+import { rootDir } from "#shared/env.ts";
+import { askClaude, parseJsonReply } from "#integrations/claude.ts";
+import { renderCvHtml, loadProfile, type Tailoring } from "#application/cv-html.ts";
+import { htmlToPdf } from "#integrations/chrome-pdf.ts";
+import { trello, trelloAttachFile, listIdByName } from "#integrations/trello.ts";
+import { COLUMNS } from "#shared/columns.ts";
+import { scanAndCommentForm } from "#application/formscan.ts";
+import { sendTelegram } from "#integrations/telegram.ts";
+import { createLogger } from "#shared/logging/logger.ts";
 
 
 const log = createLogger("package");
@@ -24,6 +24,9 @@ const SLUG_MAX = 40;
 
 // Trello caps a comment at ~16k chars; stay safely under it.
 const COMMENT_CHARS = 15000;
+
+// Indent the saved tailoring so a human can read it in the package folder.
+const JSON_INDENT = 2;
 
 const profileYaml = readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8");
 
@@ -78,7 +81,7 @@ export async function makePackage(job: JobRecord): Promise<string> {
   const dir = resolve(rootDir, config.packages.outDir, `${job.id}-${slug(String(job.company))}`);
   mkdirSync(dir, { recursive: true });
 
-  writeFileSync(resolve(dir, "tailoring.json"), JSON.stringify(t, null, 2), "utf8");
+  writeFileSync(resolve(dir, "tailoring.json"), JSON.stringify(t, null, JSON_INDENT), "utf8");
   writeFileSync(resolve(dir, "cover_letter.md"), t.cover_letter, "utf8");
   writeFileSync(
     resolve(dir, "form_answers.md"),

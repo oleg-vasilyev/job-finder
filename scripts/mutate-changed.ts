@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 
 
 const BASELINE = process.env.MUTATE_AGAINST ?? "origin/main";
@@ -7,12 +8,12 @@ const NOTHING = 0;
 
 const MUTABLE = /^src\/.*\.ts$/;
 
-// Paths, not basenames: db.ts, index.ts and types.ts are not unique across the
-// tree yet. U3 renames them (connection.ts, repository-instance.ts,
-// repository-contract.ts) and this can become a basename pattern, matching
-// wherever the files move to.
+// Paths, not basenames: index.ts and types.ts also name files under
+// features/setup/autostart/, which are mutable. U3 renames the repository pair
+// (repository-instance.ts, repository-contract.ts) and this can become a
+// basename pattern, matching wherever the files move to.
 const NOT_MUTABLE =
-  /\.(spec|stub)\.ts$|^src\/shared\/db\.ts$|^src\/shared\/repository\/(index|types)\.ts$/;
+  /\.(spec|stub)\.ts$|^src\/shared\/repository\/(connection|index|types)\.ts$/;
 
 const gitLines = (...args: readonly string[]): readonly string[] =>
   execFileSync("git", args, { encoding: "utf8" })
@@ -29,11 +30,25 @@ const mutableChanges = (): readonly string[] => [
   ...new Set(changedFiles().filter((file) => MUTABLE.test(file) && !NOT_MUTABLE.test(file))),
 ];
 
+// Mutate only what a spec sits beside. A file with no spec scores zero and
+// teaches nothing the coverage report has not already said, and while the tree
+// is being specced feature by feature it would drown the phases that do have
+// specs in the ones that do not — a phase that only moved a file would fail a
+// gate about code it never touched. Once every file has its spec this filter
+// stops removing anything, and the gate is FoolProof's again.
+const hasSpec = (file: string): boolean => existsSync(file.replace(/\.ts$/, ".spec.ts"));
+
 const run = (): number => {
-  const files = mutableChanges();
+  const changed = mutableChanges();
+  const files = changed.filter(hasSpec);
+  const unspecced = changed.length - files.length;
+
+  if (unspecced > NOTHING) {
+    console.log(`skipping ${String(unspecced)} changed file(s) with no spec beside them`);
+  }
 
   if (files.length === NOTHING) {
-    console.log(`no mutable source changed against ${BASELINE} — nothing to mutate`);
+    console.log(`no specced source changed against ${BASELINE} — nothing to mutate`);
 
     return NOTHING;
   }

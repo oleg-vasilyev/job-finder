@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLUMNS, COLUMN_ORDER } from "./columns.ts";
+import { COLUMNS, COLUMN_ORDER } from "#shared/columns.ts";
 
 
 const names = Object.values(COLUMNS);

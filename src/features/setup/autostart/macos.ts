@@ -2,9 +2,9 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { rootDir } from "../../../shared/env.ts";
-import { say } from "../ui.ts";
-import type { Autostart } from "./types.ts";
+import { rootDir } from "#shared/env.ts";
+import { say } from "#setup/ui.ts";
+import type { Autostart } from "#setup/autostart/types.ts";
 
 
 const LABEL = "com.jobfinder.bot";

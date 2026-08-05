@@ -2,12 +2,12 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
-import { rootDir } from "../../shared/env.ts";
-import { COLUMN_ORDER } from "../../shared/columns.ts";
-import { readEnvValues, writeEnvValues } from "./env-file.ts";
-import { findChrome, writeChromePath } from "./chrome.ts";
-import { autostart, autostartSupported } from "./autostart/index.ts";
-import { ask, confirm, say } from "./ui.ts";
+import { rootDir } from "#shared/env.ts";
+import { COLUMN_ORDER } from "#shared/columns.ts";
+import { readEnvValues, writeEnvValues } from "#setup/env-file.ts";
+import { findChrome, writeChromePath } from "#setup/chrome.ts";
+import { autostart, autostartSupported } from "#setup/autostart/index.ts";
+import { ask, confirm, say } from "#setup/ui.ts";
 
 
 // The project runs TypeScript through Node's own type stripping, which needs 24+.
@@ -310,7 +310,7 @@ export const setupSteps: SetupStep[] = [
     async run() {
       // Imported here, not at the top: creating the connection also creates the
       // schema, and it needs the config files the earlier steps just wrote.
-      const { db } = await import("../../shared/db.ts");
+      const { db } = await import("#shared/repository/connection.ts");
       const row = db.prepare("SELECT COUNT(*) AS count FROM jobs").get() as { count: number };
 
       return { done: true, detail: `data/jobs.db ready, ${row.count} jobs stored` };

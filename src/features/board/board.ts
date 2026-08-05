@@ -1,10 +1,10 @@
 import { pathToFileURL } from "node:url";
-import { jobs } from "../../shared/repository/index.ts";
-import { config } from "../../shared/config.ts";
-import { trello, boardId } from "../../integrations/trello.ts";
-import { COLUMNS } from "../../shared/columns.ts";
-import { createLogger } from "../../shared/logger.ts";
-import type { BoardedJob } from "../../shared/types.ts";
+import { jobs } from "#shared/repository/index.ts";
+import { config } from "#shared/config.ts";
+import { trello, boardId } from "#integrations/trello.ts";
+import { COLUMNS } from "#shared/columns.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import type { BoardedJob } from "#shared/jobs/job-types.ts";
 
 
 const log = createLogger("board");

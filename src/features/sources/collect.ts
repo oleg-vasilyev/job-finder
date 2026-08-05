@@ -1,9 +1,9 @@
 import { pathToFileURL } from "node:url";
-import { jobs } from "../../shared/repository/index.ts";
-import { createLogger } from "../../shared/logger.ts";
-import { passesTitleFilter, searchableText, type TitleFilter } from "../../shared/title-filter.ts";
-import type { RawJob } from "../../shared/types.ts";
-import type { JobSource } from "./registry.ts";
+import { jobs } from "#shared/repository/index.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import { passesTitleFilter, searchableText, type TitleFilter } from "#shared/title-filter/title-filter.ts";
+import type { RawJob } from "#shared/jobs/job-types.ts";
+import type { JobSource } from "#sources/registry.ts";
 
 
 const log = createLogger("collect");
@@ -60,8 +60,8 @@ export async function collectAll(
 // Standalone run (`npm run tools -- collect`). This block is the composition root, so it
 // is the only part of the file that decides where sources and filter come from.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { jobSources } = await import("./registry.ts");
-  const { config } = await import("../../shared/config.ts");
+  const { jobSources } = await import("#sources/registry.ts");
+  const { config } = await import("#shared/config.ts");
 
   await collectAll(jobSources, config.titleFilter);
 }

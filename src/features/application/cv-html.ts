@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
-import { rootDir } from "../../shared/env.ts";
+import { rootDir } from "#shared/env.ts";
 
 
 export interface Tailoring {

@@ -5,6 +5,20 @@
   "engines": {
     "node": ">=24"
   },
+  "imports": {
+    "#app/*": "./src/*",
+    "#shared/*": "./src/shared/*",
+    "#integrations/*": "./src/integrations/*",
+    "#sources/*": "./src/features/sources/*",
+    "#ingest/*": "./src/features/ingest/*",
+    "#scoring/*": "./src/features/scoring/*",
+    "#application/*": "./src/features/application/*",
+    "#board/*": "./src/features/board/*",
+    "#digest/*": "./src/features/digest/*",
+    "#mail/*": "./src/features/mail/*",
+    "#bot/*": "./src/features/bot/*",
+    "#setup/*": "./src/features/setup/*"
+  },
   "scripts": {
     "setup": "node src/setup.ts",
     "start": "node src/telegram-listener.ts",

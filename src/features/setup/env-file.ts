@@ -1,9 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { rootDir } from "../../shared/env.ts";
+import { rootDir } from "#shared/env.ts";
 
 
 const ENV_PATH = resolve(rootDir, ".env");
+
+// What findIndex() returns when the file does not mention the key yet.
+const NOT_FOUND = -1;
 
 export function readEnvValues(): Record<string, string> {
   if (!existsSync(ENV_PATH)) {
@@ -25,7 +28,7 @@ export function writeEnvValues(updates: Record<string, string>): void {
 
   for (const [key, value] of Object.entries(updates)) {
     const index = lines.findIndex((line) => line.trimStart().startsWith(`${key}=`));
-    if (index === -1) {
+    if (index === NOT_FOUND) {
       lines.push(`${key}=${value}`);
       continue;
     }

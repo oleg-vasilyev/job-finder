@@ -1,5 +1,5 @@
-import { setupSteps } from "./features/setup/steps.ts";
-import { heading, say } from "./features/setup/ui.ts";
+import { setupSteps } from "#setup/steps.ts";
+import { heading, say } from "#setup/ui.ts";
 
 
 // Guided install. Every step is idempotent and reports what it found, so the

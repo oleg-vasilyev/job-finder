@@ -1,6 +1,6 @@
-import { macosAutostart } from "./macos.ts";
-import { windowsAutostart } from "./windows.ts";
-import type { Autostart } from "./types.ts";
+import { macosAutostart } from "#setup/autostart/macos.ts";
+import { windowsAutostart } from "#setup/autostart/windows.ts";
+import type { Autostart } from "#setup/autostart/types.ts";
 
 
 // Linux would need a third implementation (a systemd user unit); until someone

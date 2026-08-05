@@ -1,8 +1,8 @@
-import { config } from "../../shared/config.ts";
-import { createLogger } from "../../shared/logger.ts";
-import { boardUrl } from "../../integrations/trello.ts";
-import { sendTelegram } from "../../integrations/telegram.ts";
-import type { BoardedJob } from "../../shared/types.ts";
+import { config } from "#shared/config.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import { boardUrl } from "#integrations/trello.ts";
+import { sendTelegram } from "#integrations/telegram.ts";
+import type { BoardedJob } from "#shared/jobs/job-types.ts";
 
 
 const log = createLogger("digest");

@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
-import { rootDir } from "./env.ts";
+import { rootDir } from "#shared/env.ts";
 
 
 // Operational settings live in config/settings.yaml (gitignored);

@@ -1,13 +1,13 @@
-import { collectAll } from "./features/sources/collect.ts";
-import { jobSources } from "./features/sources/registry.ts";
-import { enrichNew } from "./features/sources/enrich.ts";
-import { scoreNew } from "./features/scoring/score.ts";
-import { syncBoard } from "./features/board/board.ts";
-import { makePackages } from "./features/application/package.ts";
-import { sendRunDigest } from "./features/digest/digest.ts";
-import { config } from "./shared/config.ts";
-import { runs } from "./shared/repository/index.ts";
-import { createLogger } from "./shared/logger.ts";
+import { collectAll } from "#sources/collect.ts";
+import { jobSources } from "#sources/registry.ts";
+import { enrichNew } from "#sources/enrich.ts";
+import { scoreNew } from "#scoring/score.ts";
+import { syncBoard } from "#board/board.ts";
+import { makePackages } from "#application/package.ts";
+import { sendRunDigest } from "#digest/digest.ts";
+import { config } from "#shared/config.ts";
+import { runs } from "#shared/repository/index.ts";
+import { createLogger } from "#shared/logging/logger.ts";
 
 
 const log = createLogger("pipeline");

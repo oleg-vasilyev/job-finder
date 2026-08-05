@@ -1,4 +1,4 @@
-import { setBotCommands } from "../../integrations/telegram.ts";
+import { setBotCommands } from "#integrations/telegram.ts";
 
 
 // The slash-command menu Telegram shows after the user types "/".

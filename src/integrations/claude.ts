@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { config } from "../shared/config.ts";
+import { config } from "#shared/config.ts";
 
 
 // The claude CLI can take a while on big prompts; cap it at 5 minutes.
@@ -14,6 +14,9 @@ const MODEL_NAME = /^[a-z0-9][a-z0-9.-]*$/i;
 // How much of an error / malformed reply to include in a thrown message.
 const ERROR_TRUNC = 500;
 const JSON_ERROR_TRUNC = 200;
+
+// What String.search() returns when the reply holds no JSON at all.
+const NOT_FOUND = -1;
 
 export function askClaude(prompt: string, model = config.llm.scoringModel): string {
   // The CLI is `claude.cmd` on Windows, which Node refuses to spawn without a
@@ -54,7 +57,7 @@ export function parseJsonReply(reply: string): unknown {
     .replace(/```[\s\S]*$/, "")
     .trim();
   const start = cleaned.search(/[[{]/);
-  if (start === -1) {
+  if (start === NOT_FOUND) {
     throw new Error(`no JSON found in reply: ${reply.slice(0, JSON_ERROR_TRUNC)}`);
   }
 

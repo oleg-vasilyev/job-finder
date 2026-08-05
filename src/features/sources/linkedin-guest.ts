@@ -1,7 +1,7 @@
-import { fetchText } from "../../shared/http.ts";
-import { config } from "../../shared/config.ts";
-import { createLogger } from "../../shared/logger.ts";
-import type { RawJob } from "../../shared/types.ts";
+import { fetchText } from "#shared/http/fetch-retry.ts";
+import { config } from "#shared/config.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
 const log = createLogger("linkedin-guest");

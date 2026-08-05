@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright-core";
-import { config } from "../../shared/config.ts";
-import { rootDir } from "../../shared/env.ts";
-import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
-import { trello } from "../../integrations/trello.ts";
-import type { JobRecord } from "../../shared/repository/index.ts";
+import { config } from "#shared/config.ts";
+import { rootDir } from "#shared/env.ts";
+import { askClaude, parseJsonReply } from "#integrations/claude.ts";
+import { trello } from "#integrations/trello.ts";
+import type { JobRecord } from "#shared/repository/index.ts";
 
 
 // How many fields / select options to keep, and the longest label we accept.

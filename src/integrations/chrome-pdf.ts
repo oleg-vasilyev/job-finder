@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
-import { config } from "../shared/config.ts";
+import { config } from "#shared/config.ts";
 
 
 // Give headless Chrome up to a minute to render and write the PDF.

@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
-import { jobs } from "../../shared/repository/index.ts";
-import { fetchText } from "../../shared/http.ts";
-import { createLogger } from "../../shared/logger.ts";
+import { jobs } from "#shared/repository/index.ts";
+import { fetchText } from "#shared/http/fetch-retry.ts";
+import { createLogger } from "#shared/logging/logger.ts";
 
 
 const log = createLogger("enrich");

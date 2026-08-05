@@ -4,11 +4,12 @@
 
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { jobs } from "../src/shared/repository/index.ts";
-import { renderCvHtml, loadProfile, type Tailoring } from "../src/features/application/cv-html.ts";
-import { htmlToPdf } from "../src/integrations/chrome-pdf.ts";
-import { trello, trelloAttachFile } from "../src/integrations/trello.ts";
-import { PACKAGE_COMMENT_PREFIX } from "../src/features/application/package.ts";
+import { jobs } from "#shared/repository/index.ts";
+import { renderCvHtml, loadProfile, type Tailoring } from "#application/cv-html.ts";
+import { htmlToPdf } from "#integrations/chrome-pdf.ts";
+import { trello, trelloAttachFile } from "#integrations/trello.ts";
+import { PACKAGE_COMMENT_PREFIX } from "#application/package.ts";
+
 
 const id = Number(process.argv[2]);
 const job = jobs.byId(id);

@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { jobs } from "../../shared/repository/index.ts";
-import { config } from "../../shared/config.ts";
-import { rootDir } from "../../shared/env.ts";
-import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
-import { createLogger } from "../../shared/logger.ts";
-import type { ScorableJob } from "../../shared/repository/index.ts";
+import { jobs } from "#shared/repository/index.ts";
+import { config } from "#shared/config.ts";
+import { rootDir } from "#shared/env.ts";
+import { askClaude, parseJsonReply } from "#integrations/claude.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import type { ScorableJob } from "#shared/repository/index.ts";
 
 
 const log = createLogger("score");

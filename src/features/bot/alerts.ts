@@ -1,5 +1,5 @@
-import { sendTelegram } from "../../integrations/telegram.ts";
-import { createLogger } from "../../shared/logger.ts";
+import { sendTelegram } from "#integrations/telegram.ts";
+import { createLogger } from "#shared/logging/logger.ts";
 
 
 const log = createLogger("alert");

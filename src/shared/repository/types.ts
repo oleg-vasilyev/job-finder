@@ -1,4 +1,4 @@
-import type { RawJob } from "../types.ts";
+import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
 // One row of the jobs table, as stored (snake_case columns).
@@ -41,6 +41,17 @@ export type ReviewCard = Pick<
 export type JobSummary = Pick<JobRecord, "id" | "title" | "company" | "status">;
 export type EnrichTarget = Pick<JobRecord, "id" | "url">;
 export type ActiveApplication = Pick<JobRecord, "id" | "title" | "company">;
+export type BoardListing = Pick<JobRecord, "id" | "title" | "company" | "location" | "score">;
+export type ArchivedListing = Pick<
+  JobRecord,
+  "title" | "company" | "location" | "score" | "score_json"
+>;
+
+// How many jobs sit in each status — the shape `npm run tools -- list` reports.
+export interface StatusCount {
+  status: string;
+  count: number;
+}
 
 // The contract every feature codes against. Nothing here mentions SQL or
 // SQLite — swapping the storage engine means writing one new implementation.
@@ -62,6 +73,10 @@ export interface JobsRepository {
   byCardIds(cardIds: Set<string>): ReviewCard[];
   countOnBoard(): number;
   awaitingApprovalByCard(cardId: string): JobRecord | undefined;
+
+  onBoard(): BoardListing[];
+  archived(): ArchivedListing[];
+  countsByStatus(): StatusCount[];
 
   insert(job: RawJob): boolean;
   saveScore(id: number, score: number, scoreJson: string, status: string): void;

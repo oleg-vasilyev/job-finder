@@ -1,5 +1,5 @@
-import { createLogger } from "../../shared/logger.ts";
-import { alert } from "./alerts.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import { alert } from "#bot/alerts.ts";
 
 
 const log = createLogger("fatal");

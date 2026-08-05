@@ -119,8 +119,16 @@ a layer folder exists only when the feature has something of that kind.
   gate to see its output again. The upgrade lives on the branch
   `upgrade/foolproof-standard`, so run the gate as
   `MUTATE_AGAINST=HEAD npm run test:mutation:changed` — the script's default
-  baseline (`origin/main`) would re-mutate every phase that came before. A file
-  the phase touched but did not change behaviourally still has to clear 85%.
+  baseline (`origin/main`) would re-mutate every phase that came before.
+- **The gate mutates the changed files that have a spec beside them**, and
+  prints how many it skipped for having none. U1 exposed why: it touched 43
+  files' import lines, 40 of which had no spec, so the gate would have scored a
+  phase that changed no behaviour against tests nobody had written yet. A file
+  with no spec scores zero and says nothing the coverage report has not already
+  said — *whether* a file has a spec is the coverage gate's question, and *how
+  good* that spec is, is mutation's. The filter stops removing anything once
+  every file has its spec, so it converges on FoolProof's gate rather than
+  weakening it permanently.
 - **Spec transcription goes to a subagent on a cheaper model** once the design
   is settled; the brief must be complete because the agent starts cold.
 - Specs follow FoolProof's rules verbatim: a spec tests one file, everything it
@@ -132,29 +140,6 @@ a layer folder exists only when the feature has something of that kind.
 
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
-
-### U1 — Mechanical tree rules (~every import line, no logic changes)
-
-Small diffs later are bought here.
-
-- Declare `#` subpath imports in `package.json` (`#app/*`, `#shared/*`, one
-  per feature) and rewrite every relative import. Lint ban on `./`/`../` in
-  `src/`.
-- Apply the tab-name rule: `shared/types.ts` → a subject folder
-  (`shared/jobs/job-types.ts` or fold into the repository contract — decide by
-  content), `shared/db.ts` → `shared/repository/connection.ts`,
-  `shared/logger.ts` → `shared/logging/logger.ts`, `shared/http.ts` →
-  `shared/http/fetch-retry.ts`, `shared/title-filter.ts` →
-  `shared/title-filter/title-filter.ts`.
-- Fold `scripts/archived.mjs` and `scripts/stats.mjs` into `scripts/tools.ts`
-  as TypeScript; delete the `.mjs` files.
-- Port FoolProof's `eslint.config.js` shape: the inline `project/*` rules
-  (`blank-lines-after-imports`, `named-numbers` — **not yet** `no-comments`),
-  `curly`, `prefer-const`, `no-var`, `no-console` outside the logger and
-  `scripts/`, `@typescript-eslint/no-explicit-any`. Fix what fires (the `any`
-  in `telegram.ts` waits for U4 — exempt that one file with a TODO tied to U4
-  rather than weakening the rule).
-- Gate: check green; behaviour identical (smoke the listener).
 
 ### U2 — Env and config become pure (~300 lines)
 
@@ -210,8 +195,13 @@ Claude CLI wrapper.
 - Move `integrations/telegram.ts` → `shared/telegram/telegram-client.ts`,
   `trello.ts` → `shared/trello/trello-client.ts`, `claude.ts` →
   `shared/claude-cli/claude-cli.ts`, `chrome-pdf.ts` →
-  `shared/chrome-pdf/chrome-pdf.ts`. Type the Telegram envelope — the `any`
-  exemption from U1 is deleted here.
+  `shared/chrome-pdf/chrome-pdf.ts`. `shared/columns.ts` goes with them, to
+  `shared/trello/board-columns.ts` — it is the Trello board's column contract
+  and the last loose file in `shared/`. Delete the `#integrations/*` alias.
+- Type the Telegram envelope: `callTelegram` returns `any` today, and every
+  caller reads `.ok` off it unchecked. This is the phase that owes the `any`
+  kill for `shared/`; U2, U5 and U6 owe the same for their own files, and U9
+  turns the rule on once there is nothing left for it to find.
 - One retry policy: `shared/http/fetch-retry.ts` already centralises retries
   for the sources. Audit every other outgoing call (Telegram, Trello) and
   either route it through the same helper or record in `PLAN.md` why it does
@@ -299,6 +289,12 @@ already has a stub.
 
 ### U9 — Lint zones proven, comments migrated, docs to shape (~doc-heavy)
 
+- Switch on `project/no-comments` and `@typescript-eslint/no-explicit-any` (the
+  latter needs `@typescript-eslint/eslint-plugin`, which the project does not
+  have yet). Both are deliberately last: every `any` is a parsed-JSON or
+  parsed-YAML shape whose narrowing belongs to the phase that rewrites its
+  file, and turning the rule on before those phases would have made U1 pay for
+  U2, U4, U5 and U6.
 - Encode the layer rules as `no-restricted-imports` zones: per-feature
   `domain` reaches nothing, `render` only `domain`, `io` downward only;
   features may not import each other — with the single exemption zone for

@@ -1,8 +1,8 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
-import { rootDir } from "../../shared/env.ts";
-import { createLogger } from "../../shared/logger.ts";
-import { alert } from "./alerts.ts";
+import { rootDir } from "#shared/env.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import { alert } from "#bot/alerts.ts";
 
 
 const log = createLogger("pipeline-run");

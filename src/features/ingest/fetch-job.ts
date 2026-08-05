@@ -1,8 +1,8 @@
-import { fetchJson, fetchText } from "../../shared/http.ts";
-import { fetchLinkedInJob } from "./linkedin-job.ts";
-import { askClaude, parseJsonReply } from "../../integrations/claude.ts";
-import { createLogger } from "../../shared/logger.ts";
-import type { RawJob } from "../../shared/types.ts";
+import { fetchJson, fetchText } from "#shared/http/fetch-retry.ts";
+import { fetchLinkedInJob } from "#ingest/linkedin-job.ts";
+import { askClaude, parseJsonReply } from "#integrations/claude.ts";
+import { createLogger } from "#shared/logging/logger.ts";
+import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
 const log = createLogger("fetch-job");

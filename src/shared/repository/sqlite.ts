@@ -1,8 +1,10 @@
-import { db } from "../db.ts";
-import type { RawJob } from "../types.ts";
+import { db } from "#shared/repository/connection.ts";
+import type { RawJob } from "#shared/jobs/job-types.ts";
 import type {
   ActiveApplication,
+  ArchivedListing,
   BoardCandidate,
+  BoardListing,
   BotStateRepository,
   EnrichTarget,
   JobRecord,
@@ -13,7 +15,8 @@ import type {
   RunsRepository,
   RunTotals,
   ScorableJob,
-} from "./types.ts";
+  StatusCount,
+} from "#shared/repository/types.ts";
 
 
 // Cap a stored description so a single posting can't bloat the DB.
@@ -134,6 +137,28 @@ export const sqliteJobsRepository: JobsRepository = {
     return db
       .prepare("SELECT * FROM jobs WHERE trello_card_id = ? AND approval_notified_at IS NULL")
       .get(cardId) as JobRecord | undefined;
+  },
+
+  onBoard() {
+    return db
+      .prepare(
+        "SELECT id, title, company, location, score FROM jobs WHERE status = 'on_board' ORDER BY score DESC"
+      )
+      .all() as BoardListing[];
+  },
+
+  archived() {
+    return db
+      .prepare(
+        "SELECT title, company, location, score, score_json FROM jobs WHERE status = 'archived' ORDER BY score DESC"
+      )
+      .all() as ArchivedListing[];
+  },
+
+  countsByStatus() {
+    return db
+      .prepare("SELECT status, COUNT(*) AS count FROM jobs GROUP BY status")
+      .all() as unknown as StatusCount[];
   },
 
   insert(job) {

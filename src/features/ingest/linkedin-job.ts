@@ -1,5 +1,5 @@
-import { fetchText } from "../../shared/http.ts";
-import type { RawJob } from "../../shared/types.ts";
+import { fetchText } from "#shared/http/fetch-retry.ts";
+import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
 // Cap a stored description so a single posting can't bloat the DB.

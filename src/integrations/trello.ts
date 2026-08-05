@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { loadEnv, requireEnv } from "../shared/env.ts";
+import { loadEnv, requireEnv } from "#shared/env.ts";
 
 
 const env = loadEnv();

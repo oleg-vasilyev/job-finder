@@ -1,7 +1,8 @@
 // Marks a job as closed (pulled by the employer): node scripts/close-job.ts <id>
-import { jobs } from "../src/shared/repository/index.ts";
-import { trello, listIdByName } from "../src/integrations/trello.ts";
-import { COLUMNS } from "../src/shared/columns.ts";
+import { jobs } from "#shared/repository/index.ts";
+import { trello, listIdByName } from "#integrations/trello.ts";
+import { COLUMNS } from "#shared/columns.ts";
+
 
 const id = Number(process.argv[2]);
 const job = jobs.byId(id);

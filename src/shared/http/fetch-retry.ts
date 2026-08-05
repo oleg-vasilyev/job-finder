@@ -6,6 +6,11 @@ const REQUEST_TIMEOUT_MS = 25000;
 const MAX_ATTEMPTS = 2;
 const RETRY_DELAY_MS = 3000;
 
+// The 4xx band, and the one status inside it that is worth another attempt.
+const CLIENT_ERROR_FIRST = 400;
+const CLIENT_ERROR_LAST = 500;
+const TOO_MANY_REQUESTS = 429;
+
 async function fetchWithRetry(url: string, init: RequestInit = {}): Promise<Response> {
   const opts: RequestInit = {
     ...init,
@@ -24,7 +29,11 @@ async function fetchWithRetry(url: string, init: RequestInit = {}): Promise<Resp
       lastError = new Error(`HTTP ${res.status} for ${url}`);
 
       // Don't retry client errors except rate-limiting (429).
-      if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+      if (
+        res.status >= CLIENT_ERROR_FIRST &&
+        res.status < CLIENT_ERROR_LAST &&
+        res.status !== TOO_MANY_REQUESTS
+      ) {
         break;
       }
     } catch (e) {
