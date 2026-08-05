@@ -5,8 +5,6 @@ import { parse } from "yaml";
 import { rootDir } from "#shared/config/env.ts";
 
 
-// The files a user fills in. Copied from their examples on the first run and
-// never overwritten afterwards — the wizard is re-run often.
 const TEMPLATES: Array<{ from: string; to: string }> = [
   { from: ".env.example", to: ".env" },
   { from: "profile/profile.example.yaml", to: "profile/profile.yaml" },
@@ -18,7 +16,6 @@ export interface ProfileIdentity {
   email: string;
 }
 
-// Returns what it created, which is nothing on every run but the first.
 export function copyMissingTemplates(): string[] {
   const created: string[] = [];
 
@@ -48,8 +45,6 @@ export function readChromePath(): string {
   return settings.chromePath ?? "";
 }
 
-// Scoring and writing go through the Claude CLI. An API key is not a
-// substitute yet — nothing in the code reads ANTHROPIC_API_KEY.
 export function isClaudeInstalled(): boolean {
   const locate = process.platform === "win32" ? "where" : "which";
   try {
@@ -61,8 +56,6 @@ export function isClaudeInstalled(): boolean {
   }
 }
 
-// Imported late, not at the top: creating the connection also creates the
-// schema, and it needs the config files the earlier steps just wrote.
 export async function countStoredJobs(): Promise<number> {
   const { db } = await import("#shared/repository/connection.ts");
   const row = db.prepare("SELECT COUNT(*) AS count FROM jobs").get() as { count: number };

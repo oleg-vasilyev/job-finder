@@ -9,7 +9,6 @@ const log = createLogger("digest");
 
 const NOTHING = 0;
 
-// Report one radar pass to Telegram. Nothing new on the board → nothing to send.
 export async function sendRunDigest(summary: RunSummary): Promise<void> {
   if (summary.packaged > NOTHING) {
     log.info(`${summary.packaged} packages prepared`);

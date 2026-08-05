@@ -6,10 +6,6 @@ import tsParser from "@typescript-eslint/parser";
 // can be checked mechanically belongs here; CLAUDE.md keeps only the rules that
 // need judgement.
 //
-// One rule is deliberately narrower than FoolProof's: `project/no-comments`
-// covers `domain/` and `render/` only. CLAUDE.md says why — `io/` and
-// `shared/` are where the platform notes live, and neither PLAN.md nor
-// CLAUDE.md is a home for them.
 
 // Rules with no core equivalent. They are small enough to live inline rather
 // than as a published plugin.
@@ -89,19 +85,18 @@ const project = {
         };
       },
     },
-    // A pure layer has to read as the idea, not as prose around the idea, so
-    // domain/ and render/ carry no comments at all: naming carries the intent,
-    // a product fact goes to PLAN.md, and a deliberate cost goes to
-    // TECH-DEBT.md. io/ and shared/ are exempt — that is where the platform
-    // notes live (why not toISOString, why a second IMAP client), and the two
-    // documents have no home for those.
+    // A file has to read as the idea, not as prose around the idea. Naming
+    // carries the intent; a product fact goes to PLAN.md, a deliberate cost to
+    // TECH-DEBT.md, a convention to CLAUDE.md. Config files are exempt because
+    // a non-obvious compiler or lint flag has nowhere else to live — which is
+    // why this one may explain itself.
     "no-comments": {
       meta: {
         type: "suggestion",
         schema: [],
         messages: {
           comment:
-            "No comments in domain/ or render/ — rename until the code says it, or move the fact to PLAN.md or TECH-DEBT.md.",
+            "No comments in src/ or scripts/ — rename until the code says it, or move the fact to PLAN.md, TECH-DEBT.md or CLAUDE.md.",
         },
       },
       create(context) {
@@ -250,18 +245,12 @@ const layerZones = FEATURES.flatMap((feature) => {
     {
       files: [`src/features/${feature}/domain/**/*.ts`],
       ignores: SPECS_AND_STUBS,
-      rules: {
-        ...restrictedImports([...independence, DOMAIN_IS_THE_BOTTOM, impureImports("domain")]),
-        "project/no-comments": "error",
-      },
+      rules: restrictedImports([...independence, DOMAIN_IS_THE_BOTTOM, impureImports("domain")]),
     },
     {
       files: [`src/features/${feature}/render/**/*.ts`],
       ignores: SPECS_AND_STUBS,
-      rules: {
-        ...restrictedImports([...independence, RENDER_RETURNS_TEXT, impureImports("render")]),
-        "project/no-comments": "error",
-      },
+      rules: restrictedImports([...independence, RENDER_RETURNS_TEXT, impureImports("render")]),
     },
   ];
 });
@@ -295,6 +284,7 @@ export default [
       "prefer-const": "error",
       "no-var": "error",
       "project/no-any": "error",
+      "project/no-comments": "error",
       "project/blank-lines-after-imports": "error",
       ...NO_RELATIVE_IMPORTS,
     },

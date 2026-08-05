@@ -16,9 +16,6 @@ export class HtmlEscapeStub {
     };
   }
 
-  // Mark what the escaper touched instead of escaping it. A document assembled
-  // from marked text shows which fields went through the escaper and which
-  // reached the output raw — which is the bug worth catching.
   public mark(): void {
     this.escapeHtmlSpy.mockImplementation((text) => `«${text}»`);
   }

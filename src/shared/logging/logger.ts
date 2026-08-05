@@ -1,12 +1,8 @@
-// Small scoped logger with levels. Replaces raw console.* across the app so
-// output is consistent (timestamp + level + scope) and filterable via the
-// LOG_LEVEL env var. Usage: const log = createLogger("scope"); log.info("...").
 
 const LEVELS = { debug: 10, info: 20, warn: 30, error: 40 } as const;
 
 type Level = keyof typeof LEVELS;
 
-// Width the level name is padded to, so scopes line up in the output.
 const LEVEL_WIDTH = 5;
 
 const configured = (process.env.LOG_LEVEL ?? "info").toLowerCase() as Level;

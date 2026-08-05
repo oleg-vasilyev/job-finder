@@ -77,6 +77,15 @@ nothing:
   value in `beforeEach`.
 - `resolve()` uses the *host* separator, so a simulated macOS path comes out
   `D:\Users\…` on Windows. Assert with a separator-agnostic `[\\/]`.
+- **A stubbed `process.exit` returns, and the real one never does.** The module
+  under test carries on past the guard, so a case asserting "nothing ran after
+  the exit" is asserting about code only the spec can reach. Make the stub
+  throw and swallow that one error at the import.
+- **Asserting the arguments of a command without asserting the command.**
+  `execFileSync("", ["/query", "/tn", NAME])` passes a test that reads only
+  `args`; assert the whole call. The same shape hides in paths — a pattern
+  matching only the basename cannot tell `/project/src/listener.ts` from
+  `/project/listener.ts`, so assert the directory too.
 
 ## Reading a surviving mutant
 

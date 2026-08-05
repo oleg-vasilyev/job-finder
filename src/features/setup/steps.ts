@@ -73,8 +73,6 @@ async function connectTelegram(): Promise<StepOutcome> {
 
   const botName = await botUsername(token);
   if (!botName) {
-    // Forget the bad value, otherwise the next run would see a token present,
-    // skip the question, and fail here again forever.
     writeEnvValues({ TELEGRAM_BOT_TOKEN: "" });
 
     return blocked(copy.tokenRejected, [copy.tokenRejectedTodo]);

@@ -1,7 +1,6 @@
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
-// One row of the jobs table, as stored (snake_case columns).
 export interface JobRecord {
   id: number;
   fingerprint: string;
@@ -25,7 +24,6 @@ export interface JobRecord {
   approval_notified_at: string | null;
 }
 
-// Narrow projections — what each caller actually needs, nothing more.
 export type ScorableJob = Pick<
   JobRecord,
   "id" | "title" | "company" | "location" | "salary" | "tags" | "description"
@@ -47,14 +45,11 @@ export type ArchivedListing = Pick<
   "title" | "company" | "location" | "score" | "score_json"
 >;
 
-// How many jobs sit in each status — the shape `npm run tools -- list` reports.
 export interface StatusCount {
   status: string;
   count: number;
 }
 
-// The contract every feature codes against. Nothing here mentions SQL or
-// SQLite — swapping the storage engine means writing one new implementation.
 export interface JobsRepository {
   byId(id: number): JobRecord | undefined;
   findByUrl(url: string): JobSummary | undefined;
@@ -89,13 +84,11 @@ export interface JobsRepository {
   clearApprovalFlagExcept(cardIds: string[]): void;
 }
 
-// Dedup ledger for the Gmail monitor.
 export interface MailRepository {
   wasProcessed(messageId: string): boolean;
   markProcessed(messageId: string): void;
 }
 
-// What one radar pass looked at, and what survived each narrowing step.
 export interface RunStats {
   fetched: number;
   relevant: number;
@@ -110,11 +103,9 @@ export interface RunTotals extends RunStats {
 export interface RunsRepository {
   record(stats: RunStats): void;
 
-  // Everything recorded at or after the given ISO timestamp, summed up.
   totalsSince(since: string): RunTotals;
 }
 
-// Values that must survive a restart. Kept deliberately tiny.
 export interface BotStateRepository {
   get(key: string): string | undefined;
   set(key: string, value: string): void;

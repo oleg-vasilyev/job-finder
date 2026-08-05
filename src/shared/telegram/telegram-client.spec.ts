@@ -86,9 +86,6 @@ describe("the Telegram client", () => {
   });
 });
 
-// The token and the chat come off the environment when the module is first
-// imported, so these have to rebuild it — a spec that imports once never
-// exercises that line again, whatever it is changed to.
 describe("how the client is built", () => {
   const rebuilt = async (env: Record<string, string | undefined>) => {
     vi.resetModules();

@@ -8,8 +8,6 @@ import type { JobSource } from "#sources/registry.ts";
 
 const log = createLogger("collect");
 
-// The funnel one pass went through: everything the sources returned, what the
-// title filter kept, and what was not already in the database.
 export interface CollectSummary {
   fetched: number;
   relevant: number;
@@ -20,8 +18,6 @@ export async function collectAll(
   sources: JobSource[],
   titleFilter: TitleFilter
 ): Promise<CollectSummary> {
-  // The sources are independent and hit different hosts, so fetch them
-  // concurrently. A failing source yields no jobs instead of sinking the rest.
   const fetched = await Promise.all(
     sources.map(async ({ name, collect }) => {
       try {
@@ -33,8 +29,6 @@ export async function collectAll(
     })
   );
 
-  // Inserts stay sequential and in a fixed order: SQLite writes are synchronous
-  // and this keeps the per-source log deterministic.
   const summary: CollectSummary = { fetched: 0, relevant: 0, added: 0 };
   for (const { name, raw } of fetched) {
     const relevant = raw.filter((job) => passesTitleFilter(searchableText(job), titleFilter));
@@ -57,8 +51,6 @@ export async function collectAll(
   return summary;
 }
 
-// Standalone run (`npm run tools -- collect`). This block is the composition root, so it
-// is the only part of the file that decides where sources and filter come from.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { jobSources } = await import("#sources/registry.ts");
   const { config } = await import("#shared/config/config-instance.ts");

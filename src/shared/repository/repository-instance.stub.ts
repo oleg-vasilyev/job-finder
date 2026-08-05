@@ -11,9 +11,6 @@ type RepositoryModule = typeof import("#shared/repository/repository-instance.ts
 
 const NOTHING = 0;
 
-// Every method is a spy with a harmless default, so a spec only has to say what
-// it cares about. Features code against the contract, so this is the seam every
-// feature spec mocks.
 export class RepositoryStub {
   public readonly jobs = {
     byId: vi.fn<JobsRepository["byId"]>(),

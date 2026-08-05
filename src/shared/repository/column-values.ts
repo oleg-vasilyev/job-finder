@@ -1,7 +1,3 @@
-// SQLite hands back values typed as loosely as the file allows: a column
-// declared INTEGER can hold text, and a column added by ALTER TABLE is null in
-// every row written before it existed. Coercing here, away from the connection,
-// is what lets the mapping be tested without a database.
 
 const ZERO = 0;
 

@@ -7,8 +7,6 @@ const macosAutostart = { mechanism: "launchd" };
 vi.mock("#setup/autostart/windows.ts", () => ({ windowsAutostart }));
 vi.mock("#setup/autostart/macos.ts", () => ({ macosAutostart }));
 
-// The pick happens at module scope against process.platform, so each case
-// rebuilds the module rather than re-reading an export decided at first import.
 const autostartOn = async (platform: string) => {
   vi.stubGlobal("process", { ...process, platform });
   vi.resetModules();

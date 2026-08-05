@@ -16,13 +16,10 @@ export interface CallbackContext {
 }
 
 export interface CallbackAction {
-  // Toast shown when the button is pressed, before `run`.
   ack: string;
   run(context: CallbackContext): Promise<void>;
 }
 
-// Declarative map of inline-button actions. The dispatcher answers the callback
-// with `ack`, then runs `run` — no `action === "..."` ladder.
 export function createCallbackActions(pendingCancel: PendingCancel): Record<string, CallbackAction> {
   return {
     approve: {
@@ -63,7 +60,6 @@ export function createCallbackActions(pendingCancel: PendingCancel): Record<stri
   };
 }
 
-// Drop the buttons on the source message so it can't be actioned twice.
 async function finalize(message: TelegramMessage | undefined, text: string): Promise<void> {
   if (message) {
     await editMessageText(message.chat.id, message.message_id, text);

@@ -1,7 +1,6 @@
 import { jobs } from "#shared/repository/repository-instance.ts";
 
 
-// The scorer's own sentence on why the job was archived, when it stored one.
 const summaryOf = (scoreJson: string | null): string => {
   try {
     const parsed = JSON.parse(scoreJson ?? "{}") as { summary?: string };

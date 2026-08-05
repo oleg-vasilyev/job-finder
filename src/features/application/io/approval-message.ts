@@ -4,8 +4,6 @@ import { approvalCard } from "#application/render/approval-card.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
-// The card's short URL is fetched rather than built: Trello's shortUrl is the
-// only link that opens the card in the app on a phone.
 export async function sendApprovalCard(job: JobRecord): Promise<void> {
   if (!job.trello_card_id) {
     return;

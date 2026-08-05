@@ -173,8 +173,18 @@ LOG_LEVEL=debug npm run search
 - **`config/settings.yaml`** — how the machine runs: which Claude model, the
   score thresholds that decide what reaches the board, the list of companies
   whose career pages to watch, keyword filters. Every value is optional and
-  commented; the search keywords are derived from your profile unless you
-  override them.
+  commented.
+
+The searches are derived from your profile rather than configured: your main
+framework becomes the keywords, your city scopes the local search, and the same
+stack is searched again fully remote. If you target management roles, those are
+searched too. So the usual answer to "it is finding the wrong jobs" is to fix
+the profile, not the settings.
+
+When you do want to override, the two pairs behave differently on purpose:
+`include` and `exclude` **replace** the derived lists outright, while
+`extraInclude` and `extraExclude` are **appended** to them — so you can add one
+niche pattern without restating your whole stack.
 
 Both files are gitignored. The templates next to them
 (`*.example.yaml`) are what ships in the repo.

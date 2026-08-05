@@ -12,7 +12,6 @@ import type { PipelineRunner } from "#bot/io/pipeline-run.ts";
 
 const log = createLogger("listener");
 
-// Backoff after a failed long-poll.
 const POLL_RETRY_MS = 10000;
 
 const FIRST_OFFSET = 0;
@@ -29,9 +28,6 @@ export interface SchedulerParts {
   now?: () => number;
 }
 
-// The listener's only mutable state: where the long poll got to, and when each
-// background check last ran. It lives in one object built by the composition
-// root, so nothing else in the feature can reach it.
 export function createScheduler(parts: SchedulerParts): Scheduler {
   const { alerts, dispatcher, pipeline } = parts;
   const now = parts.now ?? Date.now;
@@ -50,7 +46,6 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
   };
 
   return {
-    // Long-poll once and dispatch every update; swallow poll errors with a backoff.
     async pollOnce(): Promise<void> {
       try {
         const { result } = await getUpdates(offset);
@@ -63,15 +58,11 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
       } catch (e) {
         log.error(`poll error — ${(e as Error).message}`);
 
-        // A failing poll means the chat is unreachable, so an alert about it
-        // can't arrive either. Still recorded, so the message goes out once
-        // we're back.
         await alerts.noteFailure("telegram", e as Error);
         await sleep(POLL_RETRY_MS);
       }
     },
 
-    // Run the board, mail and job-search checks whenever their intervals come due.
     async runDueChecks(): Promise<void> {
       const at = now();
       const due = dueChecks(schedule, at);

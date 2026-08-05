@@ -10,20 +10,14 @@ import type { RawJob } from "#shared/jobs/job-types.ts";
 
 const log = createLogger("fetch-job");
 
-// How much of an unknown page's text to hand to Claude for extraction.
 const PAGE_CHARS = 12000;
 
-// How much of an error message to keep in the log line.
 const ERROR_TRUNC = 120;
 
-// Each board answers with its own JSON, none of it under our control, so every
-// field is read defensively rather than declared and hoped for.
 const text = (value: unknown): string => asText(value) ?? "";
 
 const joined = (values: unknown[]): string => values.filter(Boolean).map(String).join(", ");
 
-// Lever dates its postings with a millisecond timestamp; the other two send an
-// ISO string. Anything else is treated as no date at all.
 const postedAt = (value: unknown): string | undefined => {
   if (typeof value !== "number" && typeof value !== "string") {
     return undefined;
@@ -61,8 +55,6 @@ async function fromLever(url: string): Promise<RawJob | null> {
   const posting = asRecord(await fetchJson(`https://api.lever.co/v0/postings/${company}/${id}`));
   const categories = asRecord(posting["categories"]);
 
-  // categories.team is the internal team ("Engineering"), not the employer —
-  // take the company name from the board slug instead.
   return {
     source: "manual:lever",
     sourceId: id,
@@ -137,7 +129,6 @@ async function fromLinkedIn(url: string): Promise<RawJob | null> {
   return job ? { ...job, source: "manual:linkedin" } : null;
 }
 
-// Unknown site: fetch the page and ask Claude to extract the fields.
 async function fromGenericPage(url: string): Promise<RawJob> {
   const text = clean(await fetchText(url)).slice(0, PAGE_CHARS);
   const reply = askClaude(

@@ -18,7 +18,6 @@ import type {
 
 export type Row = Record<string, unknown>;
 
-// Cap a stored description so a single posting can't bloat the database.
 const DESCRIPTION_CHARS = 8000;
 
 export const toJobRecord = (row: Row): JobRecord => ({
@@ -124,10 +123,6 @@ export const toRunTotals = (row: Row | undefined): RunTotals => ({
   boarded: num(row?.["boarded"]),
 });
 
-// The write direction: what an incoming posting becomes on its way into the
-// row. Trimming happens here because two sources pad the same title
-// differently, and the description is capped so one posting cannot bloat the
-// file.
 export const toInsertValues = (job: RawJob): readonly (string | null)[] => [
   fingerprint(job),
   job.source,

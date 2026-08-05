@@ -1,7 +1,3 @@
-// Everything you rarely need, behind one command:
-//   npm run tools               — list them
-//   npm run tools -- score      — run one
-//   npm run tools -- close 42   — run one with an argument
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
@@ -43,8 +39,6 @@ if (!tool) {
   process.exit(wanted ? 1 : 0);
 }
 
-// Catch the missing argument here: the tools themselves would run into it deep
-// inside and print a stack trace at the user.
 if (tool.args && rest.length === 0) {
   console.log(`"${tool.name}" needs an argument: npm run tools -- ${tool.name} ${tool.args}`);
   process.exit(1);

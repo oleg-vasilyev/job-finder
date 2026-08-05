@@ -30,9 +30,6 @@ vi.mock("#setup/copy.en.ts", () => ({
   copy: { title: "job-finder setup", needsTerminal: ["Open a real terminal."] },
 }));
 
-// The real process.exit never returns, so the stub throws: a case asserting
-// that nothing ran after the guard would otherwise be asserting about code
-// that only this spec can reach.
 const EXITED = "process.exit";
 
 const wizardOn = async (isTTY: boolean): Promise<void> => {

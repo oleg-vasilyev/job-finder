@@ -5,8 +5,6 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
-// The one place a real SQLite is allowed in a test: the queries are the thing
-// under test, and a fake database would only prove the fake agrees with itself.
 const DB_FILE = join(tmpdir(), `job-finder-sqlite-spec-${process.pid}.db`);
 
 process.env["DB_PATH"] = DB_FILE;

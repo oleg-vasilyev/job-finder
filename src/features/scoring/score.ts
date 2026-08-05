@@ -8,9 +8,6 @@ export async function scoreNew(): Promise<ScoreTally> {
   return scoreJobs(jobs.unscored());
 }
 
-// The bot scores a single job the same way a batch is scored, then reads the
-// stored verdict back — so what it shows the user is what was written, not a
-// second copy of the model's reply.
 export async function scoreOne(jobId: number): Promise<ScoreResult | null> {
   const row = jobs.scorableById(jobId);
   if (!row) {

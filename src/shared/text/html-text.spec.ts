@@ -28,10 +28,6 @@ describe("decodeEntities()", () => {
     expect(decodeEntities("&#72;&#105;")).toBe("Hi");
   });
 
-  // The rules run one after another over the whole string, so decoding &amp;
-  // first can expose an entity that the next rule then decodes as well. This
-  // has always been the behaviour; it is asserted so a rewrite cannot change it
-  // by accident.
   it("should decode an escaped entity twice, because the rules run in sequence", () => {
     expect(decodeEntities("&amp;lt;")).toBe("<");
   });

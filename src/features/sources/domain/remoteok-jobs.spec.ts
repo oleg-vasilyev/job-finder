@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { toRemoteOkJobs } from "#sources/domain/remoteok-jobs.ts";
 
 
-// RemoteOK's feed opens with a legal notice in the same array as the jobs.
 const legalNotice = {
   legal: "By using this API you agree to the terms",
 };

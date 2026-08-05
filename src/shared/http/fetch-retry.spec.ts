@@ -22,8 +22,6 @@ const answering = (ok: boolean, status: number, body = "{}"): Response =>
     text: async () => body,
   }) as unknown as Response;
 
-// Every failed attempt sleeps before the next one, so a settled promise needs
-// the clock moved past both delays.
 const settled = async <T>(pending: Promise<T>): Promise<T> => {
   const caught = pending.catch((error: unknown) => error as T);
   await vi.advanceTimersByTimeAsync(BOTH_ATTEMPTS);

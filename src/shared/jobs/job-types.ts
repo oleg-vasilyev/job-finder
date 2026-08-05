@@ -11,7 +11,6 @@ export interface RawJob {
   postedAt?: string;
 }
 
-// A job just published to the Trello board — what the run digest reports on.
 export interface BoardedJob {
   id: number;
   title: string;

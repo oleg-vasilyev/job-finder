@@ -3,8 +3,6 @@ import { windowsAutostart } from "#setup/autostart/windows.ts";
 import type { Autostart } from "#setup/autostart/types.ts";
 
 
-// Linux would need a third implementation (a systemd user unit); until someone
-// writes it, the bot there is started by hand with `npm start`.
 const unsupportedAutostart: Autostart = {
   mechanism: `no autostart for ${process.platform}`,
 

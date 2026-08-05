@@ -8,10 +8,8 @@ import { extractDescription } from "#sources/domain/linkedin-description.ts";
 
 const log = createLogger("enrich");
 
-// How many un-enriched LinkedIn jobs to fetch descriptions for per run.
 const DEFAULT_LIMIT = 40;
 
-// Polite throttle between LinkedIn fetches (base delay + random jitter).
 const THROTTLE_MIN_MS = 3000;
 const THROTTLE_JITTER_MS = 2500;
 

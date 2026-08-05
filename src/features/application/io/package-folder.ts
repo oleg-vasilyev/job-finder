@@ -11,11 +11,8 @@ import type { Tailoring } from "#application/domain/tailoring.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
-// Indent the saved tailoring so a human can read it in the package folder.
 const JSON_INDENT = 2;
 
-// One folder per job, holding everything the candidate needs to apply by hand:
-// the model's reply as it came, the letter, the answers, and the PDF.
 export function writePackageFolder(
   job: JobRecord,
   profile: CvProfile,

@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { extractCards } from "#sources/domain/linkedin-cards.ts";
 
 
-// One card shaped the way the guest endpoint actually answers, with the class
-// names it uses and the tracking parameters it appends to every link.
 const card = (fields: Partial<Record<string, string>> = {}): string => `
 <li>
   <div class="base-card">
@@ -138,9 +136,6 @@ describe("extractCards()", () => {
     expect(extractCards(page(card()))[0]?.source).toBe("linkedin-guest");
   });
 
-  // Real cards carry more than one class and more attributes after it. A
-  // pattern that only works on the tidied-down version of the markup passes
-  // every test here and finds nothing in production.
   describe("against the markup as LinkedIn actually ships it", () => {
     const realistic = `
 <li class="jobs-search-results__list-item occludable-update">

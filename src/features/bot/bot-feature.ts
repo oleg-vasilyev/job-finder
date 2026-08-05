@@ -12,9 +12,6 @@ export interface Bot {
   start(): Promise<Scheduler>;
 }
 
-// The feature's composition root: the four pieces that hold state are built
-// here, once, and handed to whoever needs them. Nothing below this file
-// constructs another.
 export function createBot(): Bot {
   const alerts = createAlerts();
   const pendingCancel = createPendingCancel();

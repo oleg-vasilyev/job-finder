@@ -13,8 +13,6 @@ vi.mock("#scoring/io/score-batch.ts", () => ({
   scoreJobs: (rows: unknown) => scoreJobsSpy(rows),
 }));
 
-// Rebuilt per test: the command-line guard runs at module scope, so a single
-// import would leave it unattributed to any test.
 const loadScore = async () => {
   vi.resetModules();
 

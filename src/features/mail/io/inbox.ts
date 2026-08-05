@@ -10,12 +10,9 @@ const log = createLogger("mailmon");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-// How far back to look for unseen mail, and how many to pull per run.
 const MAIL_LOOKBACK_DAYS = 3;
 const MAX_MAILS_PER_RUN = 25;
 
-// IMAP connection budget: how many tries, how long to wait between them, and
-// how patient to be with a silent socket.
 const IMAP_ATTEMPTS = 2;
 const IMAP_RETRY_DELAY_MS = 5000;
 const IMAP_CONNECT_TIMEOUT_MS = 20000;
@@ -23,7 +20,6 @@ const IMAP_SOCKET_TIMEOUT_MS = 60000;
 
 const IMAP_PORT = 993;
 
-// Per-message content caps kept from the parsed email.
 const MAIL_TEXT_CHARS = 3000;
 const MAIL_HTML_CHARS = 200000;
 
@@ -38,10 +34,6 @@ export async function readUnseenMail(auth: InboxAuth): Promise<MailItem[]> {
   return withInbox(auth, collectUnseen);
 }
 
-// Gmail drops IMAP connections at will and the network is often not up yet when
-// the bot starts at logon, so one retry covers the common case. Timeouts matter
-// more than they look: this runs inside the Telegram poll loop, and a socket
-// that hangs instead of failing would freeze the chat buttons with it.
 async function withInbox<T>(
   auth: InboxAuth,
   read: (client: ImapFlow) => Promise<T>
@@ -60,17 +52,10 @@ async function withInbox<T>(
       socketTimeout: IMAP_SOCKET_TIMEOUT_MS,
     });
 
-    // ImapFlow is an EventEmitter, and an 'error' event with no listener is a
-    // hard crash in Node — not a rejected promise a try/catch could see. A
-    // dropped socket emits exactly that, so the listener has to exist before
-    // any call is made on the client.
     client.on("error", (e: Error) => {
       log.warn(`imap connection error — ${e.message}`);
     });
 
-    // Once the client exists it owns a socket, so it gets closed on every path
-    // out of here — including a failed connect, which used to leak it and
-    // eventually run into Gmail's limit on simultaneous connections.
     try {
       await client.connect();
 
@@ -84,8 +69,6 @@ async function withInbox<T>(
       lastError = e as Error;
       log.warn(`imap attempt ${attempt}/${IMAP_ATTEMPTS} failed — ${lastError.message}`);
     } finally {
-      // logout() speaks IMAP, so it only makes sense on a live connection;
-      // calling it on a dead one is what raised the unhandled 'error' event.
       if (client.usable) {
         await client.logout().catch(() => {});
       }

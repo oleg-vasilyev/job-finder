@@ -12,11 +12,8 @@ const log = createLogger("mailmon");
 
 const NOTHING = 0;
 
-// From a LinkedIn alert digest, how many job links to ingest per run.
 const ALERT_JOB_LIMIT = 12;
 
-// Polite throttle between LinkedIn fetches (base delay + random jitter), so a
-// digest of twelve postings does not read as a scraper.
 const ALERT_THROTTLE_MIN_MS = 3000;
 const ALERT_THROTTLE_JITTER_MS = 2000;
 
@@ -42,8 +39,6 @@ export async function ingestAlertJobs(alerts: MailItem[]): Promise<number> {
   return added;
 }
 
-// A posting that has come down, or a fetch that was refused, costs this one job
-// and not the rest of the digest.
 async function ingestOne(jobId: string): Promise<boolean> {
   try {
     const job = await fetchLinkedInJob(jobId);

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { toRemotiveJobs } from "#sources/domain/remotive-jobs.ts";
 
 
-// One posting shaped the way the Remotive API actually answers.
 const posting = {
   id: 1937482,
   url: "https://remotive.com/remote-jobs/software-dev/senior-frontend-1937482",

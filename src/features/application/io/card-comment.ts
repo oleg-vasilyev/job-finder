@@ -1,7 +1,6 @@
 import { trello } from "#shared/trello/trello-client.ts";
 
 
-// Trello caps a comment at ~16k chars; stay safely under it.
 const COMMENT_CHARS = 15000;
 
 export async function postCardComment(cardId: string, text: string): Promise<void> {

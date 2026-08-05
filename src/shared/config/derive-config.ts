@@ -7,14 +7,8 @@ import {
 } from "#shared/parsing/parsed-values.ts";
 
 
-// Everything settings.yaml and profile.yaml turn into, as one pure function.
-// Both arrive as `unknown` because a user writes them by hand: a mistyped block
-// must fall back to the default, not crash the bot on startup.
-
-// LinkedIn guest result pages to walk per saved search.
 const DEFAULT_PAGES_PER_SEARCH = 2;
 
-// Jobs per scoring LLM call, and the score routing thresholds (0-100).
 const DEFAULT_SCORE_BATCH_SIZE = 8;
 const DEFAULT_PREPARE_THRESHOLD = 75;
 const DEFAULT_REVIEW_THRESHOLD = 60;
@@ -25,7 +19,6 @@ const DEFAULT_PACKAGE_MODEL = "sonnet";
 const DEFAULT_DB_PATH = "data/jobs.db";
 const DEFAULT_PACKAGE_DIR = "out/packages";
 
-// Title noise that's a poor fit whatever your stack is.
 const DEFAULT_TITLE_EXCLUDE = [
   "\\bwordpress\\b",
   "\\bshopify\\b",
@@ -34,10 +27,8 @@ const DEFAULT_TITLE_EXCLUDE = [
   "\\bjunior\\b",
 ];
 
-// Role wording worth surfacing regardless of framework.
 const GENERIC_ROLE_PATTERNS = ["front[\\s-]?end", "web (developer|engineer)", "(team|tech) lead"];
 
-// Fallbacks when the profile says nothing about stack or location.
 const FALLBACK_TECH = "Frontend";
 const FALLBACK_LOCATION = "Worldwide";
 
@@ -94,7 +85,6 @@ export function deriveConfig(settingsFile: unknown, profileFile: unknown): Confi
   const targets = asRecord(profile["targets"]);
   const primaryStack = asStrings(targets["primary_stack"]);
 
-  // Your main framework drives the search keywords; your city scopes local searches.
   const mainTech = primaryStack[0] ?? FALLBACK_TECH;
   const homeLocation = asString(asRecord(profile["identity"])["location"], FALLBACK_LOCATION);
   const targetsManagement = [
@@ -102,15 +92,12 @@ export function deriveConfig(settingsFile: unknown, profileFile: unknown): Confi
     ...asStrings(targets["roles_secondary"]),
   ].some((role) => /manager/i.test(role));
 
-  // Cheap keyword pre-filter: your stack plus generic role wording.
   const derivedTitleInclude = [
     ...primaryStack.map((tech) => escapeRegex(tech.toLowerCase())),
     ...GENERIC_ROLE_PATTERNS,
     ...(targetsManagement ? ["engineering manager"] : []),
   ];
 
-  // Your stack where you live, the same stack fully remote, plus management
-  // searches when you target those roles.
   const derivedLinkedInSearches: LinkedInSearch[] = [
     { keywords: mainTech, location: homeLocation, remoteOnly: false },
     { keywords: FALLBACK_TECH, location: homeLocation, remoteOnly: false },
@@ -126,9 +113,6 @@ export function deriveConfig(settingsFile: unknown, profileFile: unknown): Confi
     ...(targetsManagement ? ["frontend engineering manager"] : []),
   ];
 
-  // `include`/`exclude` replace the derived lists outright; `extraInclude`/
-  // `extraExclude` are appended to them, so you can add a niche pattern without
-  // restating your whole stack.
   const userTitleFilter = asRecord(settings["titleFilter"]);
   const titleInclude = [
     ...(isUnset(userTitleFilter["include"])

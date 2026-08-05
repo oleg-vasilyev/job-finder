@@ -21,7 +21,6 @@ const log = createLogger("mailmon");
 
 const NOTHING = 0;
 
-// Cap on active jobs offered to the classifier for matching.
 const ACTIVE_JOBS_LIMIT = 60;
 
 export async function checkMail(): Promise<void> {
@@ -57,7 +56,6 @@ export async function checkMail(): Promise<void> {
   log.info(`processed ${mails.length} mails`);
 }
 
-// Gmail is optional: the bot runs without it, it just never hears back.
 function inboxAuth(): InboxAuth | null {
   const env = loadEnv();
   const user = env["GMAIL_USER"];
@@ -66,8 +64,6 @@ function inboxAuth(): InboxAuth | null {
   return user && pass ? { user, pass } : null;
 }
 
-// An alert is a digest of postings, not a message about an application, so it
-// is mined for links and marked done without ever reaching the classifier.
 async function readAlerts(alerts: MailItem[]): Promise<void> {
   if (alerts.length === NOTHING) {
     return;
@@ -85,8 +81,6 @@ function classify(regular: MailItem[]): MailVerdict[] {
   return parseJsonReply(askClaude(buildClassifierPrompt(regular, activeJobs))) as MailVerdict[];
 }
 
-// The message is marked processed before anything is attempted with it: a card
-// move that fails must not make the same email arrive again tomorrow.
 async function actOn(verdict: MailVerdict, regular: MailItem[]): Promise<void> {
   const mailItem = regular[verdict.index];
   if (!mailItem) {

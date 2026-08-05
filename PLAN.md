@@ -47,7 +47,10 @@ rather than the code — the reasons are noted inline.
    appears in one digest as several links (tracking wrappers, `/comm/`
    variants, the text part repeating the HTML), so the ids are deduplicated.
 2. **Dedup and storage**: SQLite, job fingerprint (normalised company + title),
-   full history.
+   full history. A stored description is capped so one posting cannot bloat the
+   database. Every value read back is coerced rather than trusted: SQLite types
+   a column loosely enough that one declared INTEGER can hold text, and a column
+   added later by `ALTER TABLE` is null in every row written before it existed.
 3. **Scoring (Claude)**: score 0–100, matched skills, gaps, red flags (geo,
    visa, seniority, timezone). Routing by the thresholds in `settings.yaml`,
    defaults: ≥75 → prepare an application; 60–74 → the board for review;
@@ -67,6 +70,19 @@ rather than the code — the reasons are noted inline.
 8. **Schedule**: the bot runs continuously and starts a search every 2 hours by
    itself; the OS only keeps the bot alive (Task Scheduler on Windows, launchd
    on macOS). The computer has to be awake; a VPS is still an option later.
+
+**The stages of a pass are strictly ordered, and the order does not look like a
+dependency.** Each one picks up what the previous one wrote, and the handoff is
+database state rather than a return value: collect inserts jobs as `new`,
+enrich fills descriptions of the `new` LinkedIn ones, scoring reads `new` and
+writes `scored` or `archived`, the board reads `scored` and writes `on_board`,
+packaging reads `on_board` above the threshold. Run them concurrently and each
+stage queries before the previous has written, so the pass quietly does
+nothing. Parallelism belongs one level down, inside the collector, where the
+sources are genuinely independent of each other.
+
+**The pass is recorded before the digest is sent.** The morning report is built
+from those rows, and failing to reach Telegram must not also lose the numbers.
 
 ## Phases
 
@@ -142,6 +158,12 @@ runs standalone through `npm run tools`; the bot spawns its own search on
 schedule; the IMAP mail check works; a CV renders to PDF through Chrome and
 replaces the Trello attachments. Everything the run exposed was fixed in the
 same pass.
+
+**A key left blank in a YAML file means "not set", not "set to nothing".**
+Writing `include:` with nothing after it parses as null rather than as a missing
+key, and it has to behave like the absent key does — use the derived list. Read
+as an empty include list instead, it would filter every job out and the search
+would silently return nothing.
 
 **Constraint that holds throughout:** personal data (`profile/profile.yaml`,
 `config/settings.yaml`, `data/`, `out/`, `.env`) stays gitignored and out of the
@@ -222,6 +244,47 @@ subscription.
 - Secrets (Trello / Telegram tokens, Gmail credentials) live in a local `.env`,
   never in the repository.
 
+## What a failure is allowed to interrupt
+
+The bot runs unattended inside one poll loop, so a part of it failing must not
+take the rest with it.
+
+- **A form scan that fails is reported inside the card comment, not thrown.**
+  The reason belongs where the candidate will look for it, and a form that could
+  not be read must not stop the approval card from going out — the package is
+  still worth approving.
+- **Sending an alert never throws.** An alert reports that something is broken;
+  if it could take down the loop it is reporting on, the first failure would
+  cost every subsequent report.
+- **A job with no Trello card yet is not an error** when something asks to move
+  it. The next board sync creates the card in the right column.
+
+## What the Bot API and Trello impose
+
+Limits that belong to somebody else's service, and that the code has to be
+shaped around rather than argued with.
+
+- **A button's `callback_data` is capped at 64 bytes** and comes back as an
+  opaque string, so the whole payload is an action plus the job it is about.
+  Encoding and decoding therefore live in one file: a change to one that misses
+  the other makes every button already sitting in the chat history answer "not
+  found". A tap on an old message, a payload Telegram truncated, and a callback
+  with no data at all all arrive the same way, and all mean the same thing —
+  there is nothing to act on.
+- **Telegram caps a message at 4,096 characters**, so anything the bot sends is
+  cut safely under that first.
+- **Trello refuses a card comment much longer than 15,000 characters**, so a
+  package comment is cut to fit before it is posted.
+- **A card's short URL is fetched from Trello rather than built**, because
+  `shortUrl` is the only form of the link that opens the card in the Trello app
+  on a phone — which is where these messages are read.
+- **The `/add <url>` flow does not gate on the score.** Everything else reaches
+  the board because it passed a threshold; a job added by hand got there because
+  the candidate meant to add it, and a low score is information rather than a
+  refusal. The Ready-to-approve column is watched the same way: dragging a card
+  there by hand starts the approval flow, building the package first if there
+  is none.
+
 ## What retries, and what deliberately does not
 
 One helper does all the retrying — `shared/http/fetch-retry.ts`: two attempts,
@@ -252,6 +315,14 @@ client is closed on every path out — including a failed connect, which used to
 leak the socket into Gmail's limit on simultaneous connections — and every
 timeout is set, because this runs inside the Telegram poll loop and a socket
 that hangs rather than fails would freeze the chat buttons with it.
+
+A dropped socket must not be able to take the bot down with it, and in Node it
+can: the IMAP client is an EventEmitter, and an `error` event with no listener
+terminates the process rather than rejecting a promise a `try` could catch. So
+the listener is attached before any call is made on the client, and the logout
+— which speaks IMAP and therefore only means anything on a live connection — is
+skipped when the connection is already dead. Calling it on a dead one is what
+raised the unhandled event in the first place.
 
 The two shapes are not interchangeable, and it is easy to get backwards: a
 network error **throws**, while a refusal from Telegram **resolves** with

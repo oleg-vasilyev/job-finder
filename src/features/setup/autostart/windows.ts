@@ -5,10 +5,8 @@ import { confirm, say } from "#setup/io/console.ts";
 import type { Autostart } from "#setup/autostart/types.ts";
 
 
-// The task name the PowerShell script registers; must match it exactly.
 const TASK_NAME = "JobFinder Telegram Listener";
 
-// The separate pipeline task older installs registered.
 const LEGACY_TASK_NAME = "JobFinder Pipeline";
 
 export const windowsAutostart: Autostart = {

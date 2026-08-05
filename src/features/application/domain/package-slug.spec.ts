@@ -49,9 +49,7 @@ describe("packageSlug()", () => {
     expect(packageSlug("—!!—")).toBe("company");
   });
 
-  // The trim runs before the cut, so a name cut mid-separator keeps the dash.
-  // Harmless in a folder name, and worth pinning so a reorder is noticed.
-  it("should leave the dash a cut lands on", () => {
+  it("should keep a trailing dash when the cut lands mid-separator, the trim having run first", () => {
     expect(packageSlug(`${"c".repeat(SLUG_MAX - 1)} tail`)).toBe(`${"c".repeat(SLUG_MAX - 1)}-`);
   });
 });

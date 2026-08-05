@@ -16,8 +16,6 @@ export function createAlerts(): Alerts {
   const lastSentAt = new Map<string, number>();
   const failingSince = new Map<string, number>();
 
-  // Never throws: an alert failing to send must not take down the loop it is
-  // reporting on.
   const alert = async (key: string, text: string, now = Date.now()): Promise<void> => {
     if (isRepeat(lastSentAt.get(key), now)) {
       return;
@@ -40,8 +38,6 @@ export function createAlerts(): Alerts {
       lastSentAt.delete(checkKey(name));
     },
 
-    // Whether a failed check is worth interrupting the user for: a setup
-    // problem is, a network outage is only once it has lasted.
     async noteFailure(name: string, error: Error, now = Date.now()): Promise<void> {
       if (!isTransient(error)) {
         await alert(checkKey(name), copy.checkNeedsYou(name, error.message), now);

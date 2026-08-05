@@ -30,9 +30,6 @@ export class ColumnValuesStub {
     };
   }
 
-  // Hand each coercion its own argument straight back. A mapper's bug is
-  // reading the wrong column, and only a coercion that keeps the value apart
-  // from every other one can show which column reached which field.
   public passThrough(): void {
     this.numSpy.mockImplementation((value) => value as number);
     this.nullableNumSpy.mockImplementation((value) => value as number | null);

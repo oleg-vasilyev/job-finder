@@ -10,10 +10,7 @@ export interface JobSource {
   collect(): Promise<RawJob[]>;
 }
 
-// The catalogue of places we look. Adding a source means writing its collector
-// and listing it here — nothing else in the pipeline changes.
 export const jobSources: JobSource[] = [
-  // WeWorkRemotely dropped: you can't apply there for free (Oleg's feedback).
   { name: "remotive", collect: collectRemotive },
   { name: "remoteok", collect: collectRemoteOk },
   { name: "linkedin-guest", collect: collectLinkedInGuest },

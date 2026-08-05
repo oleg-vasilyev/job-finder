@@ -5,9 +5,6 @@ interface MailboxLock {
   release: () => void;
 }
 
-// A stand-in for the IMAP client, which we did not write. One set of spies
-// behind every client the subject constructs, so a spec can see what a retry
-// did without tracking two objects: `clients` counts how many were made.
 export class ImapFlowStub {
   public optionsGiven: unknown[] = [];
   public clients = 0;

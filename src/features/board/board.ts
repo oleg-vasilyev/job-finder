@@ -15,7 +15,6 @@ import type { BoardCandidate } from "#shared/repository/repository-contract.ts";
 
 const log = createLogger("board");
 
-// Pause between Trello card creations so we stay under the API rate limit.
 const CARD_THROTTLE_MS = 300;
 
 export async function syncBoard(): Promise<BoardedJob[]> {

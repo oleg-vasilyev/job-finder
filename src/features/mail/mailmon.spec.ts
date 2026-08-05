@@ -65,7 +65,6 @@ vi.mock("#mail/render/mail-notice.ts", () => ({
   mailNotice: (verdict: unknown, mailItem: unknown) => mailNoticeSpy(verdict, mailItem),
 }));
 
-// Rebuilt per test: the command-line entry runs at module scope.
 const loadMailmon = async () => {
   vi.resetModules();
 

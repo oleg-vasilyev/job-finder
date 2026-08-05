@@ -5,7 +5,6 @@ import { rootDir } from "#shared/config/env.ts";
 
 const ENV_PATH = resolve(rootDir, ".env");
 
-// What findIndex() returns when the file does not mention the key yet.
 const NOT_FOUND = -1;
 
 export function readEnvValues(): Record<string, string> {
@@ -21,8 +20,6 @@ export function readEnvValues(): Record<string, string> {
   );
 }
 
-// Rewrite the keys in place so the user's comments and ordering survive; append
-// anything the file doesn't mention yet.
 export function writeEnvValues(updates: Record<string, string>): void {
   const lines = existsSync(ENV_PATH) ? readFileSync(ENV_PATH, "utf8").split(/\r?\n/) : [];
 

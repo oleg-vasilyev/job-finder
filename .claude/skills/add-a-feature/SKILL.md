@@ -98,6 +98,17 @@ decides. Choosing between `1 search` and `2 searches` is a `render/` job
 (`digest/render/search-tally.ts` is the pattern) and the copy function takes the
 finished fragment.
 
+## When behaviour differs per OS
+
+Write one file per platform behind a shared interface and pick it in a single
+`index.ts` — `setup/autostart/` is the pattern, with `windows.ts`, `macos.ts`
+and a named refusal for everything else. A table of candidate paths
+(`setup/io/chrome.ts`) is the lighter version of the same idea.
+
+Only macOS is written blind: it has never run on a Mac, so those code paths
+print every command before running it, and their spec pins what gets written
+rather than what the OS makes of it.
+
 ## 6. Specs, beside the code
 
 Every file gets a `*.spec.ts` next to it, and every mockable dependency gets a

@@ -9,9 +9,6 @@ import type { Tailoring } from "#application/domain/tailoring.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
-// Attaches an already-built package to the card: PDF, a comment with the cover
-// letter and form answers, and a move into "Ready to approve". Re-attaching
-// replaces both rather than adding a second copy.
 export async function attachPackageToCard(job: JobRecord): Promise<void> {
   const cardId = String(job.trello_card_id ?? "");
   if (!cardId || !job.package_dir) {

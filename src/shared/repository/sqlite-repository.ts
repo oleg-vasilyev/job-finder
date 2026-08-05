@@ -34,7 +34,6 @@ const insertStatement = db.prepare(`
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
-// The one and only place that knows the jobs table exists.
 export const sqliteJobsRepository: JobsRepository = {
   byId(id) {
     const found = row(db.prepare("SELECT * FROM jobs WHERE id = ?").get(id));
@@ -234,10 +233,6 @@ export const sqliteJobsRepository: JobsRepository = {
     db.prepare("UPDATE jobs SET approval_notified_at = datetime('now') WHERE id = ?").run(id);
   },
 
-  // Clear the "already presented" flag for cards no longer in the column, so
-  // dragging a card back in fires the approval flow again. An empty column
-  // needs no special case: SQLite accepts `NOT IN ()` and it is true of every
-  // row, which is exactly "clear them all".
   clearApprovalFlagExcept(cardIds) {
     const placeholders = cardIds.map(() => "?").join(",");
     db.prepare(

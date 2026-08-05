@@ -11,12 +11,8 @@ import type { FormAnswer } from "#application/domain/form-fields.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
-// A scan failure is reported inside the comment, not thrown: the reason belongs
-// where the candidate will look for it, and it must not stop the approval card.
 const ERROR_TRUNC = 120;
 
-// Scans the application form (when it's a scrapeable ATS page), generates an
-// answer for every field from the profile, and posts it as a card comment.
 export async function scanAndCommentForm(job: JobRecord): Promise<void> {
   const cardId = String(job.trello_card_id ?? "");
   if (!cardId) {

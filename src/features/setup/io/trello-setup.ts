@@ -8,8 +8,6 @@ export interface BoardSummary {
   shortUrl: string;
 }
 
-// Same reason as the Telegram calls: the shared Trello client reads its
-// credentials at import time, and here they are being collected.
 async function trelloApi(
   credentials: TrelloCredentials,
   path: string,
@@ -41,8 +39,6 @@ export async function credentialsWork(credentials: TrelloCredentials): Promise<b
   }
 }
 
-// Created with no lists of its own: the columns below are the ones the bot
-// files cards into, and Trello's defaults would sit alongside them.
 export async function createBoard(
   credentials: TrelloCredentials,
   name: string
@@ -64,8 +60,6 @@ export async function readBoard(
   })) as BoardSummary;
 }
 
-// Adds only what is missing, so a board someone has already arranged keeps its
-// order and a re-run adds nothing.
 export async function addMissingColumns(
   credentials: TrelloCredentials,
   boardId: string,

@@ -14,16 +14,12 @@ import { reviewMessage } from "#bot/render/review-card.ts";
 import type { ScoreResult } from "#scoring/domain/score-result.ts";
 
 
-// Pause between the per-card messages in a /review batch.
 const REVIEW_THROTTLE_MS = 200;
 
-// How much of an error message to surface back to the chat.
-const ERROR_TRUNC = 300;
+const ERROR_CHARS_IN_CHAT = 300;
 
 const NOTHING = 0;
 
-// Manually add a job by URL: fetch the description, score it, put it on the
-// board, then run the approval flow. Score doesn't gate — a manual add is intent.
 export async function addJobByUrl(url: string): Promise<void> {
   const existing = jobs.findByUrl(url);
   if (existing) {
@@ -70,7 +66,6 @@ export async function addJobByUrl(url: string): Promise<void> {
   await presentForApproval(jobs.byId(jobId)!);
 }
 
-// /review — send every card currently in the Review column, each with Approve/Decline.
 export async function sendReviewCards(): Promise<void> {
   const cardIds = await cardIdsIn(COLUMNS.review);
   if (cardIds.length === NOTHING) {
@@ -89,7 +84,6 @@ export async function sendReviewCards(): Promise<void> {
   }
 }
 
-// The user sent a cancellation reason — save it to the card and reject the job.
 export async function cancelWithReason(jobId: number, reason: string): Promise<void> {
   const job = jobs.byId(jobId);
   if (!job) {
@@ -109,8 +103,6 @@ export async function cancelWithReason(jobId: number, reason: string): Promise<v
   await sendTelegram(copy.cancelled(job.title, job.company));
 }
 
-// Watches "Ready to approve": a card dragged there by hand triggers the approval
-// flow (build a package if there is none, scan the form, send the approval card).
 export async function watchReadyToApprove(): Promise<void> {
   const cardIds = await cardIdsIn(COLUMNS.readyToApprove);
 
@@ -125,7 +117,7 @@ export async function watchReadyToApprove(): Promise<void> {
       await presentForApproval(job);
     } catch (e) {
       await sendTelegram(
-        copy.couldNotPrepare(String(job.id), (e as Error).message.slice(NOTHING, ERROR_TRUNC))
+        copy.couldNotPrepare(String(job.id), (e as Error).message.slice(NOTHING, ERROR_CHARS_IN_CHAT))
       );
     }
   }

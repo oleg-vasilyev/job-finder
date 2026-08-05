@@ -1,6 +1,3 @@
-// Re-renders a package PDF from the saved tailoring.json (no new LLM call),
-// replaces the Trello card attachments, and removes duplicate bot comments.
-// Run: node scripts/rerender.ts <jobId>
 
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";

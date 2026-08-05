@@ -74,12 +74,14 @@ Anything a machine can check is a lint rule, not a paragraph — see
   (`POLL_RETRY_MS`, `SLUG_MAX_CHARS`); if it genuinely cannot, the explanation
   belongs in `PLAN.md`. Where the literal explains itself, write it:
   `"YYYY-MM-DD HH:MM:SS".length` beats `19` and a comment.
-- **No comments in `domain/` and `render/`** — a pure layer has to read as the
-  idea, not as prose around it. Rename until the code says it, send a product
-  fact to `PLAN.md`, and send a deliberate cost to `TECH-DEBT.md`. `io/` and
-  `shared/` keep theirs: a platform note (why not `toISOString`, why a second
-  IMAP client rather than a retry) has no home in either document, and forcing
-  it into one would lose it.
+- **No comments in `src/` and `scripts/`** — naming carries the intent. Rename
+  until the code says it; send a product fact to `PLAN.md`, a deliberate cost to
+  `TECH-DEBT.md`, a convention here. A test case's rationale belongs in its
+  `it()` name, the line read when it fails. Config files are exempt: a
+  non-obvious compiler or lint flag has nowhere else to live. Scoping the ban to
+  the pure layers was tried first, excused by platform notes having no home;
+  the excuse covered a fifth of what it exempted, and the rest was a weak name
+  or a retelling of a document.
 - **No `console.*` for app logging** — take a scoped logger instead, with
   `const log = createLogger("scope")` from `#shared/logging/logger.ts`.
   `LOG_LEVEL` (debug|info|warn|error, default `info`) sets the threshold; raw
@@ -190,14 +192,6 @@ A feature reads through the instance — `jobs.byId(id)`, from
 Reading a field off a document nobody typed — YAML a person wrote, JSON a model
 returned — goes through `shared/parsing/parsed-values.ts`. Coerce, never assert.
 
-### Platform differences
-
-When behaviour differs per OS, write one file per platform behind a shared
-interface and pick it in a single `index.ts` (`setup/autostart/` is the
-pattern); a table of candidate paths (`setup/io/chrome.ts`) is the lighter
-version. Only macOS is written blind — it has never run on a Mac — so its code
-paths print the commands they run.
-
 ## Tests
 
 Three facts shape the source tree; the rest is the `write-a-spec` skill.
@@ -228,7 +222,7 @@ next to the source.
 | Rule | Enforced by |
 |---|---|
 | No `any` | `project/no-any` |
-| No comments in `domain/` and `render/` | `project/no-comments`, one zone per feature layer |
+| No comments in `src/` and `scripts/` | `project/no-comments` |
 | Two blank lines after the last import | `project/blank-lines-after-imports` (autofixed) |
 | A number must be named by a `const` | `project/named-numbers` |
 | Braces on every `if`, `const` over `let` | `curly`, `prefer-const`, `no-var` |
@@ -273,8 +267,12 @@ scoring, CV and form-answer prompts, so operational noise stays out of it.
 Secrets live in `.env`, gitignored, next to `.env.example` — the shareable
 template, which must list every key the app reads. **Node loads the file, we do
 not parse it**: `--env-file` on the start scripts means `loadEnv()` is a copy of
-`process.env` and nothing else. Read it in one place,
-`shared/config/env.ts`, and pass values down: no `process.env` in feature code.
+`process.env` and nothing else. The hand-rolled reader that used to live there
+let a run see values the command that started it never asked for. Read it in one
+place, `shared/config/env.ts`, and pass values down: no `process.env` in feature
+code. `loadEnv(source = process.env)` takes its source as an argument not for
+configurability but because `process.env` never holds an `undefined`, and
+dropping those is the function's only branch.
 
 CV, cover letter and form answers use **only** facts from `profile.yaml` — never
 invent technologies, numbers, or responsibilities.

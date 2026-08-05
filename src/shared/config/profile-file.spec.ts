@@ -12,9 +12,6 @@ vi.mock("node:fs", () => ({
 
 vi.mock("yaml", () => ({ parse: (text: string) => parseSpy(text) }));
 
-// The path is built at module scope, so the module has to be rebuilt per test —
-// otherwise a mutant in that line is only ever evaluated once, by whichever
-// test imported it first, and survives everything after.
 const profileFile = async () => {
   vi.resetModules();
 

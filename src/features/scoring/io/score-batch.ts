@@ -35,9 +35,6 @@ export function scoreJobs(rows: ScorableJob[]): ScoreTally {
   return total;
 }
 
-// One batch is one model call, and one failed call must not lose the batches
-// already saved — hence the catch here rather than around the loop. The counts
-// collected before a mid-batch failure are kept for the same reason.
 function scoreBatch(
   rows: ScorableJob[],
   profileText: string,

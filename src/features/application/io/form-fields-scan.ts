@@ -2,12 +2,10 @@ import { chromium } from "playwright-core";
 import type { FormField } from "#application/domain/form-fields.ts";
 
 
-// How many fields / select options to keep, and the longest label we accept.
 const MAX_FIELDS = 40;
 const MAX_OPTIONS = 25;
 const MAX_LABEL_LEN = 200;
 
-// Navigation timeout and settle time for the dynamic ATS form to render.
 const NAV_TIMEOUT_MS = 45000;
 const SETTLE_MS = 3500;
 

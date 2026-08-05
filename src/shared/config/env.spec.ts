@@ -9,8 +9,6 @@ describe("loadEnv()", () => {
     expect(loadEnv({ TELEGRAM_BOT_TOKEN: "abc" })).toStrictEqual({ TELEGRAM_BOT_TOKEN: "abc" });
   });
 
-  // toEqual treats a key holding undefined as absent, so it cannot tell a
-  // dropped key from a kept one — the whole job of this function.
   it("should drop a key whose value is undefined, so requireEnv can trust the type", () => {
     expect(Object.keys(loadEnv({ SET: "yes", UNSET: undefined }))).toEqual(["SET"]);
   });

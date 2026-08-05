@@ -10,7 +10,6 @@ import { buildDailyReport } from "#digest/render/daily-report.ts";
 
 const log = createLogger("daily");
 
-// The key remembering the day the report last went out.
 const LAST_SENT_KEY = "daily_report_sent_on";
 
 export async function sendDailyReportIfDue(now = new Date()): Promise<void> {
@@ -22,8 +21,6 @@ export async function sendDailyReportIfDue(now = new Date()): Promise<void> {
 
   await sendTelegram(buildDailyReport(totals, jobs.countOnBoard(), boardUrl));
 
-  // Marked only after Telegram accepted it, so a failed send is retried on the
-  // next tick instead of being silently skipped for the day.
   botState.set(LAST_SENT_KEY, localDay(now));
   log.info("daily report sent");
 }

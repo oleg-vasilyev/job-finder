@@ -30,8 +30,6 @@ const commandRun = (): string => spawnSyncSpy.mock.calls[0]?.[0] ?? "";
 
 const optionsUsed = (): Record<string, unknown> => spawnSyncSpy.mock.calls[0]?.[1] ?? {};
 
-// A truncation cannot be asserted with a pattern the untruncated text also
-// matches — `/e{500}/` is happy with two thousand of them. Read the message.
 const messageThrownBy = (run: () => unknown): string => {
   try {
     run();

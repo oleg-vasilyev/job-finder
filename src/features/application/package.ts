@@ -17,9 +17,6 @@ import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 const log = createLogger("package");
 
-// Builds the tailored CV + cover letter + form answers, writes them to disk,
-// and attaches them to the Trello card (moving it to "Ready to approve").
-// Does NOT notify — presentForApproval owns the Telegram side.
 export async function makePackage(job: JobRecord): Promise<string> {
   log.info(`generating for #${job.id} ${job.title} — ${job.company}`);
 
@@ -35,9 +32,6 @@ export async function makePackage(job: JobRecord): Promise<string> {
   return dir;
 }
 
-// The full "put this job in front of me for approval" flow, used by the radar,
-// the /review approve button, and the manual drag watcher:
-//   ensure a package exists → scan the apply form → send the Telegram card.
 export async function presentForApproval(job: JobRecord): Promise<void> {
   if (!job.package_dir) {
     await makePackage(job);

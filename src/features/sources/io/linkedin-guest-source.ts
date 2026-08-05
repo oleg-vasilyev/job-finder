@@ -10,17 +10,13 @@ const log = createLogger("linkedin-guest");
 
 const BASE = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search";
 
-// LinkedIn's guest endpoint returns 25 cards per page.
 const RESULTS_PER_PAGE = 25;
 
-// A short page means we've reached the end of a search — stop paging.
 const MIN_PAGE_RESULTS = 10;
 
-// Polite throttle between page fetches (base delay + random jitter).
 const THROTTLE_MIN_MS = 4000;
 const THROTTLE_JITTER_MS = 3000;
 
-// Remote-only is a filter code on the guest endpoint, not a keyword.
 const REMOTE_FILTER = "2";
 
 export async function collectLinkedInGuest(): Promise<RawJob[]> {

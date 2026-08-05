@@ -96,8 +96,6 @@ describe("the Trello client", () => {
   });
 });
 
-// The credentials are read when the module is first imported, so these have to
-// rebuild it — a spec that imports once never exercises those lines again.
 describe("how the client is built", () => {
   const rebuiltWithout = async (key: string) => {
     vi.resetModules();

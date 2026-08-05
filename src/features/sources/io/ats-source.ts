@@ -8,10 +8,8 @@ import type { RawJob } from "#shared/jobs/job-types.ts";
 
 const log = createLogger("ats");
 
-// Pause between board fetches to stay polite to each ATS API.
 const BOARD_THROTTLE_MS = 500;
 
-// How much of an error message to keep in the log line.
 const ERROR_TRUNC = 120;
 
 interface Board {

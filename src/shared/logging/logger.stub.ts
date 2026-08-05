@@ -4,8 +4,6 @@ import type { Logger } from "#shared/logging/logger.ts";
 
 type LoggerModule = typeof import("#shared/logging/logger.ts");
 
-// One set of spies behind every scope, so a spec that mocks the logger can
-// assert on what was logged without knowing which module named the scope.
 export class LoggerStub {
   public debugSpy = vi.fn<Logger["debug"]>();
   public infoSpy = vi.fn<Logger["info"]>();

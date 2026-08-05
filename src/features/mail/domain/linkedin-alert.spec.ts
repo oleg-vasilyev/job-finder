@@ -28,9 +28,6 @@ describe("isLinkedInAlert()", () => {
     expect(isLinkedInAlert("no-reply@acme.com")).toBe(false);
   });
 
-  // The address is matched anywhere in the header, so a sender that merely
-  // contains it passes. Worth pinning: an alert is only ever mined for links,
-  // so the cost of a false positive is a digest that is not classified.
   it("should accept an address that merely contains the alert sender", () => {
     expect(isLinkedInAlert("jobalerts-noreply@linkedin.com.example.test")).toBe(true);
   });

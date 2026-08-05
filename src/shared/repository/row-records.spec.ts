@@ -28,8 +28,6 @@ const {
   toStatusCount,
 } = await import("#shared/repository/row-records.ts");
 
-// Every value in the row is the name of the column holding it, so a mapper that
-// reads the wrong column produces the wrong name and the assertion says which.
 const namedRow = (...columns: string[]): Record<string, unknown> =>
   Object.fromEntries(columns.map((column) => [column, column]));
 

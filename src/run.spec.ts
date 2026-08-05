@@ -35,7 +35,6 @@ vi.mock("#shared/config/config-instance.ts", () => configuration.module);
 vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
 vi.mock("#shared/logging/logger.ts", () => logger.module);
 
-// The module *is* the pass: importing it runs one. Every case rebuilds it.
 const runOnce = async (): Promise<void> => {
   stages.length = 0;
   vi.resetModules();

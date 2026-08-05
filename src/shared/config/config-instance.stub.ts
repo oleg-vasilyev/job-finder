@@ -3,9 +3,6 @@ import type { Config } from "#shared/config/derive-config.ts";
 
 type ConfigInstanceModule = typeof import("#shared/config/config-instance.ts");
 
-// The derived configuration as a plain object a spec can rewrite before the
-// subject reads it. `module` holds the same reference, so assigning
-// `stub.config.thresholds.review = 90` is what the subject sees.
 export class ConfigInstanceStub {
   public readonly config: Config = {
     dbPath: "data/jobs.db",

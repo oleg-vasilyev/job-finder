@@ -2,11 +2,6 @@ import { collapseWhitespace, decodeEntities, stripTags } from "#shared/text/html
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
-// Parsing one public LinkedIn job page. It lives in shared/ because two
-// features need it — the /add flow and the Gmail alert monitor — and a feature
-// may not reach into another one.
-
-// Cap a stored description so a single posting can't bloat the database.
 const DESCRIPTION_CHARS = 8000;
 
 const TITLE_CARD = /class="top-card-layout__title[^"]*"[^>]*>\s*([\s\S]*?)\s*</;
@@ -25,9 +20,6 @@ export function jobPageUrl(jobId: string): string {
   return `https://www.linkedin.com/jobs/view/${jobId}/`;
 }
 
-// Returns null when the page carried no title at all: LinkedIn serves a login
-// wall or an expired-posting page with the same status code as a real one, so
-// the title is the only thing that says whether a job was actually there.
 export function parseJobPage(html: string, jobId: string): RawJob | null {
   const title = html.match(TITLE_CARD)?.[1] ?? html.match(TITLE_HEADING)?.[1];
   if (!title) {

@@ -1,6 +1,3 @@
-// Marks the bot's auto-generated package comment. Used both to write the
-// comment and to find the previous one and delete it, so it is a key of its own
-// rather than a prefix of the template below.
 const PACKAGE_COMMENT_PREFIX = "**Application package ready**";
 
 export const copy = {

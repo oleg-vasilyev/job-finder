@@ -9,7 +9,6 @@ import type { PendingCancel } from "#bot/io/pending-cancel.ts";
 import type { CallbackQuery, Update } from "#shared/telegram/telegram-client.ts";
 
 
-// How much of an error message to surface back to the chat.
 const ERROR_TRUNC = 300;
 
 const NOTHING = 0;
@@ -25,7 +24,6 @@ export function createDispatcher(
   const handleText = async (rawText: string): Promise<void> => {
     const text = rawText.trim();
 
-    // A pending cancellation is waiting for its reason.
     if (pendingCancel.isArmed && isCancelReason(text)) {
       await cancelWithReason(pendingCancel.take()!, text);
 
@@ -76,8 +74,6 @@ export function createDispatcher(
   };
 }
 
-// An unrecognised message is ignored rather than answered: the chat is also
-// where the bot talks to itself, and a "what?" per digest is noise.
 async function runRoute(text: string): Promise<void> {
   switch (routeFor(text)) {
     case "add-url":

@@ -60,7 +60,6 @@ vi.mock("#application/io/approval-message.ts", () => ({
   sendApprovalCard: (job: unknown) => sendApprovalCardSpy(job),
 }));
 
-// Rebuilt per test: the command-line entry runs at module scope.
 const loadPackage = async () => {
   vi.resetModules();
 

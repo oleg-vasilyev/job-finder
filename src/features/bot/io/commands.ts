@@ -2,7 +2,6 @@ import { setBotCommands } from "#shared/telegram/telegram-client.ts";
 import { copy } from "#bot/copy.en.ts";
 
 
-// The slash-command menu Telegram shows after the user types "/".
 const BOT_COMMANDS = [
   { command: "add", description: copy.commandAdd },
   { command: "review", description: copy.commandReview },

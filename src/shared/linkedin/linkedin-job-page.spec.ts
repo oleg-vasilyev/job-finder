@@ -117,9 +117,6 @@ describe("parseJobPage()", () => {
     expect(parseJobPage(html, "1")?.location).toBe("");
   });
 
-  // The real page carries several classes on each element and attributes after
-  // them. A pattern that only works on the tidied-down markup passes every test
-  // above and finds nothing in production.
   describe("against the markup as LinkedIn actually ships it", () => {
     const realistic = `
 <html><body>

@@ -1,9 +1,14 @@
 import type { DatabaseSync } from "node:sqlite";
 
 
-// The schema, as a function, so a spec can raise a real database in a temp file
-// and exercise the queries against the same tables production uses. Every
-// statement is idempotent: this runs on every start.
+const addColumnUnlessAlreadyThere = (db: DatabaseSync, column: string): void => {
+  try {
+    db.exec(`ALTER TABLE jobs ADD COLUMN ${column}`);
+  } catch {
+    return;
+  }
+};
+
 export function applySchema(db: DatabaseSync): void {
   db.exec(`
 CREATE TABLE IF NOT EXISTS jobs (
@@ -31,11 +36,8 @@ CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA busy_timeout = 5000");
 
-  // Columns added after the initial schema; ignore "duplicate column" on re-run.
   for (const column of ["package_dir TEXT", "applied_at TEXT", "approval_notified_at TEXT"]) {
-    try {
-      db.exec(`ALTER TABLE jobs ADD COLUMN ${column}`);
-    } catch {}
+    addColumnUnlessAlreadyThere(db, column);
   }
 
   db.exec(`
@@ -45,9 +47,6 @@ CREATE TABLE IF NOT EXISTS mail_processed (
 );
 `);
 
-  // One row per radar pass. The jobs table only knows what was kept, so the
-  // funnel — how much was looked at, how much survived the filter — would be
-  // lost without this.
   db.exec(`
 CREATE TABLE IF NOT EXISTS runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,8 +59,6 @@ CREATE TABLE IF NOT EXISTS runs (
 CREATE INDEX IF NOT EXISTS idx_runs_ran_at ON runs(ran_at);
 `);
 
-  // Small key/value corner for things the bot has to remember across restarts,
-  // like the day it last sent the morning report.
   db.exec(`
 CREATE TABLE IF NOT EXISTS bot_state (
   key TEXT PRIMARY KEY,

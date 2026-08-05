@@ -52,7 +52,6 @@ vi.mock("#board/render/board-card.ts", () => ({
     boardCardSpy(job, score, analysis),
 }));
 
-// Rebuilt per test: the command-line entry runs at module scope.
 const loadBoard = async () => {
   vi.resetModules();
 

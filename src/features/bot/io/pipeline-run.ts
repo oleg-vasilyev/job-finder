@@ -15,9 +15,6 @@ export interface PipelineRunner {
   start(): void;
 }
 
-// The pipeline takes minutes (LLM scoring), so it runs as its own process:
-// running it inline would freeze the Telegram poll loop and the buttons in the
-// chat would look dead for the duration.
 export function createPipelineRunner(alerts: Alerts): PipelineRunner {
   const entry = resolve(rootDir, "src", "run.ts");
   let current: ChildProcess | undefined;
@@ -49,8 +46,6 @@ export function createPipelineRunner(alerts: Alerts): PipelineRunner {
 
         log.error(`exited with ${signal ?? code}`);
 
-        // A search that dies takes its own log with it into data/bot.log, where
-        // nobody looks until something is already wrong. Say it out loud.
         void alerts.alert(
           "pipeline-run",
           copy.pipelineStopped(signal ?? copy.pipelineExitCode(String(code)))

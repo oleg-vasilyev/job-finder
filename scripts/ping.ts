@@ -1,4 +1,3 @@
-// Отправляет произвольное сообщение в Telegram: node scripts/ping.ts "текст"
 import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 
 
