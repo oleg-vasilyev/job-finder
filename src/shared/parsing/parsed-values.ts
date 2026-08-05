@@ -22,6 +22,11 @@ export const asStrings = (value: unknown): string[] =>
 export const asText = (value: unknown): string | undefined =>
   typeof value === "string" ? value : undefined;
 
+// For a field a board may send as a number and the code stores as text — an id,
+// a count. Distinct from asText, which reports a non-string as missing rather
+// than converting it.
+export const asWritten = (value: unknown): string => (isUnset(value) ? "" : String(value));
+
 export const asString = (value: unknown, fallback: string): string =>
   typeof value === "string" && value.length > 0 ? value : fallback;
 

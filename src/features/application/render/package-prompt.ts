@@ -1,7 +1,6 @@
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
-// How much of the job description to hand to the tailoring prompt.
 const PACKAGE_DESC_CHARS = 6000;
 
 export function buildPackagePrompt(profileText: string, job: JobRecord): string {

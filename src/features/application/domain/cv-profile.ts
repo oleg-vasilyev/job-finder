@@ -6,9 +6,6 @@ export interface CvLanguage {
   level: string;
 }
 
-// The slice of profile.yaml the CV is built from. The rest of the file — the
-// targets, the scoring hints — reaches the model as raw text and never gets
-// read field by field, which is why only these are typed.
 export interface CvProfile {
   identity: {
     name: string;
@@ -33,9 +30,6 @@ const asLanguages = (value: unknown): CvLanguage[] =>
       })
     : [];
 
-// A profile without a name renders a CV with no name on it, which is worse than
-// not rendering one — the PDF looks finished. The lists are optional because a
-// profile with no certifications is a normal profile.
 export function toCvProfile(value: unknown): CvProfile {
   const profile = asRecord(value);
   const identity = asRecord(profile["identity"]);

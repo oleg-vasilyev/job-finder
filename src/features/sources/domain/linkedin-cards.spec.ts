@@ -191,5 +191,16 @@ describe("extractCards()", () => {
 
       expect(extractCards(html)[0]?.company).toBe("Globex");
     });
+
+    it("should keep the spaces inside a plain-text company of several words", () => {
+      const html = page(`
+<li class="result">
+  <a class="base-card__full-link" href="https://www.linkedin.com/jobs/view/1"></a>
+  <h3 class="base-search-card__title">Engineer</h3>
+  <h4 class="base-search-card__subtitle">Globex Research Group</h4>
+</li>`);
+
+      expect(extractCards(html)[0]?.company).toBe("Globex Research Group");
+    });
   });
 });

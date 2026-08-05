@@ -2,8 +2,6 @@ import { copy } from "#application/copy.en.ts";
 import type { FormAnswer } from "#application/domain/form-fields.ts";
 
 
-// Every way a form scan can end. The comment is posted in all four, because a
-// card with no comment reads as "the bot has not got to it yet".
 export type FormScanOutcome =
   | { kind: "not-scannable"; url: string }
   | { kind: "no-fields"; formUrl: string }

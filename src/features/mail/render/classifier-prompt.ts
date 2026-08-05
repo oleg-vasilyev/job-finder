@@ -2,7 +2,6 @@ import type { MailItem } from "#mail/domain/mail-item.ts";
 import type { ActiveApplication } from "#shared/repository/repository-contract.ts";
 
 
-// How much of each email the classifier prompt sees.
 const CLASSIFIER_TEXT_CHARS = 1500;
 
 export function buildClassifierPrompt(

@@ -3,9 +3,6 @@ import type { MailItem } from "#mail/domain/mail-item.ts";
 import type { MailVerdict } from "#mail/domain/mail-verdict.ts";
 
 
-// What the candidate is told about one email, or nothing at all — a digest and
-// a newsletter are processed silently, because a notification per newsletter is
-// how a person stops reading notifications.
 export function mailNotice(verdict: MailVerdict, mailItem: MailItem): string | null {
   const gist = verdict.gist ?? copy.noGist;
 

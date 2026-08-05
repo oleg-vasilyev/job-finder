@@ -4,6 +4,7 @@ import {
   asRecord,
   asString,
   asStrings,
+  asWritten,
   asText,
   isUnset,
 } from "#shared/parsing/parsed-values.ts";
@@ -98,6 +99,32 @@ describe("asText()", () => {
 
   it("should hand back an empty string, which is a value the user typed", () => {
     expect(asText("")).toBe("");
+  });
+});
+
+describe("asWritten()", () => {
+  it("should hand back a string", () => {
+    expect(asWritten("Alex")).toBe("Alex");
+  });
+
+  it("should stringify a number, which is how a board sends an id", () => {
+    expect(asWritten(4267890)).toBe("4267890");
+  });
+
+  it("should stringify false rather than read it as absent", () => {
+    expect(asWritten(false)).toBe("false");
+  });
+
+  it("should give an empty string for a missing field", () => {
+    expect(asWritten(undefined)).toBe("");
+  });
+
+  it("should give an empty string for a key written with nothing after it", () => {
+    expect(asWritten(null)).toBe("");
+  });
+
+  it("should hand back an empty string unchanged", () => {
+    expect(asWritten("")).toBe("");
   });
 });
 

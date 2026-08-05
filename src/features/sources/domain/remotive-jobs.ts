@@ -2,9 +2,6 @@ import { collapseWhitespace, stripTags } from "#shared/text/html-text.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
-// Remotive answers with { jobs: [...] }. The payload arrives as `unknown`
-// because it comes off the network: a board that changes its shape must yield
-// no jobs, not a crash in the middle of a pass.
 interface RemotiveJob {
   id?: number | string;
   url?: string;

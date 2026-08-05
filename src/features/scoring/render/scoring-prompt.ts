@@ -1,8 +1,6 @@
 import type { ScorableJob } from "#shared/repository/repository-contract.ts";
 
 
-// How much of each description to send to the scorer — enough to judge the
-// role without paying for the whole posting on every job.
 const SCORING_DESC_CHARS = 2500;
 
 interface ScoringJob {

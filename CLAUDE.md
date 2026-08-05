@@ -61,18 +61,19 @@ Anything a machine can check is a lint rule, not a paragraph — see
 - **Separate semantically distinct blocks** with a single blank line so they do
   not visually merge.
 - **A magic number gets a named `const`**, and the intent has to fit in the name
-  (`POLL_RETRY_MS`, `ALERT_THROTTLE_MIN_MS`); if it genuinely cannot, the
-  explanation belongs in `PLAN.md`.
-- **No `console.*` for app logging** — use the scoped logger. `LOG_LEVEL`
-  (debug|info|warn|error, default `info`) sets the threshold; raw `console.*` is
-  for `scripts/` and for the logger itself.
-
-  ```ts
-  import { createLogger } from "#shared/logging/logger.ts";
-
-  const log = createLogger("scope");
-  log.info("...");
-  ```
+  (`POLL_RETRY_MS`, `SLUG_MAX_CHARS`); if it genuinely cannot, the explanation
+  belongs in `PLAN.md`. Where the literal explains itself, write it — 
+  `"YYYY-MM-DD HH:MM:SS".length` beats `19` and a comment.
+- **No comments in `domain/` and `render/`** — a pure layer has to read as the
+  idea, not as prose around it. Rename until the code says it, send a product
+  fact to `PLAN.md`, and send a deliberate cost to `TECH-DEBT.md`. `io/` and
+  `shared/` keep theirs: a platform note (why not `toISOString`, why a second
+  IMAP client rather than a retry) has no home in either document, and forcing
+  it into one would lose it.
+- **No `console.*` for app logging** — take a scoped logger instead, with
+  `const log = createLogger("scope")` from `#shared/logging/logger.ts`.
+  `LOG_LEVEL` (debug|info|warn|error, default `info`) sets the threshold; raw
+  `console.*` is for `scripts/` and for the logger itself.
 
 `strict: true`, `noUncheckedIndexedAccess`, and **no `any`**. There is no build
 step: `tsconfig.json` mirrors how Node actually runs the code.
@@ -170,11 +171,8 @@ it.
   (`row-records.ts`) stay out of it, because a file that imports the connection
   can only be tested against a real SQLite.
 
-```ts
-import { jobs } from "#shared/repository/repository-instance.ts";
-
-const job = jobs.byId(id);
-```
+A feature reads through the instance — `jobs.byId(id)`, from
+`#shared/repository/repository-instance.ts` — and never opens the database.
 
 Reading a field off a document nobody typed — YAML a person wrote, JSON a model
 returned — goes through `shared/parsing/parsed-values.ts`. Coerce, never assert.
@@ -227,6 +225,7 @@ next to the source.
 | Rule | Enforced by |
 |---|---|
 | No `any` | `project/no-any` |
+| No comments in `domain/` and `render/` | `project/no-comments`, one zone per feature layer |
 | Two blank lines after the last import | `project/blank-lines-after-imports` (autofixed) |
 | A number must be named by a `const` | `project/named-numbers` |
 | Braces on every `if`, `const` over `let` | `curly`, `prefer-const`, `no-var` |

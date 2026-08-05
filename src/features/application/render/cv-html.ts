@@ -3,9 +3,6 @@ import type { CvProfile } from "#application/domain/cv-profile.ts";
 import type { Tailoring } from "#application/domain/tailoring.ts";
 
 
-// The CV's language is the *job's* language, picked per job by the tailoring —
-// a different axis from the bot's interface language, which is what copy.en.ts
-// holds. That is why these section headings live here and not in the copy table.
 const HEADINGS = {
   en: {
     skills: "Skills",

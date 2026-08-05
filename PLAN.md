@@ -32,6 +32,20 @@ rather than the code — the reasons are noted inline.
    - *Dropped:* WeWorkRemotely (applying there is paid). *Not built:* HN Who is
      Hiring, jobs.ge, Telegram channels — the four live sources already produce
      more than a person can review.
+
+   Three of them answer with something other than a list of jobs, and each
+   quirk is load-bearing. LinkedIn's guest endpoint has no API at all: it
+   returns `<li>` cards whose classes are the only stable thing about them, so
+   the markup is matched rather than parsed — a DOM parser would be a
+   dependency for one page. A card's link carries tracking parameters that
+   differ between two fetches of the same posting, so they are cut before
+   storing, because the url is what dedup compares. RemoteOK answers with a
+   bare array whose **first element is a legal notice rather than a job**; it
+   has no position, so the guard that drops a malformed posting drops it too.
+   A LinkedIn job-alert email is never sent to the classifier — reading the
+   job links straight out of it is cheaper and surer — and the same posting
+   appears in one digest as several links (tracking wrappers, `/comm/`
+   variants, the text part repeating the HTML), so the ids are deduplicated.
 2. **Dedup and storage**: SQLite, job fingerprint (normalised company + title),
    full history.
 3. **Scoring (Claude)**: score 0–100, matched skills, gaps, red flags (geo,
@@ -156,6 +170,32 @@ make it worth doing.
 - **Profile drafted from a CV.** Filling `profile.yaml` by hand is the longest
   step of onboarding. Let the user drop in a PDF/DOCX and have Claude draft it
   for review — facts only, nothing invented, same rule as the CV generator.
+
+## What the bot decides without being asked
+
+It runs unattended, so every timing rule here exists to stop it being either
+noisy or forgetful.
+
+- **The first search waits two minutes after start.** A crash-restart loop
+  would otherwise launch a full pass every time the supervisor brought the bot
+  back, which is the one failure that turns a bug into rate limiting.
+- **A job below the review threshold is archived, never deleted.** That is what
+  lets the threshold be lowered later and the same jobs be read again — the
+  thresholds were tuned in Phase 4 against jobs already collected.
+- **A failure is not reported until it has been failing 45 minutes**, and only
+  when it looks like a network problem rather than a broken setup; by then it
+  is an outage and not a hiccup. Whatever the alert, it repeats at most every
+  six hours however many times the underlying check fails.
+- **The daily report goes out once per local calendar day, from 11:00.** The
+  day it last fired is stored and passed in rather than read at the point of
+  decision, so a restart cannot produce a second report. A day with no passes
+  at all gets its own message instead of a report of zeros — all-zero numbers
+  read as "nothing was out there" when the truth is "the bot was off".
+- **A digest or a newsletter is processed silently.** Only a rejection, an
+  interview invite or a recruiter reaching out is worth a message; a
+  notification per newsletter is how a person stops reading notifications. Of
+  those three, only the first two move a card — a recruiter's approach is not
+  about an application that exists yet.
 
 ## System stack
 

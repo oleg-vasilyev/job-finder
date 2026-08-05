@@ -10,8 +10,6 @@ export interface ReviewMessage {
   keyboard: InlineKeyboard;
 }
 
-// One card in a /review batch: enough to decide from the message itself, and
-// the two answers that decision can take.
 export function reviewMessage(job: ReviewCard, analysis: ScoreAnalysis): ReviewMessage {
   return {
     text: copy.reviewCard(

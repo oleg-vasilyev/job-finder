@@ -1,4 +1,3 @@
-// One control read off an application form, and the answer drafted for it.
 export interface FormField {
   label: string;
   type: string;

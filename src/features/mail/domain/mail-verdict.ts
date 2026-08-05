@@ -5,8 +5,6 @@ export type MailCategory =
   | "job_alert"
   | "other";
 
-// What the classifier says about one email. `index` points back into the batch
-// it was given, which is the only link between a verdict and its message.
 export interface MailVerdict {
   index: number;
   category: MailCategory;

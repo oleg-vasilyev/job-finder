@@ -7,9 +7,6 @@ export interface CardMove {
   status: string;
 }
 
-// Where an email moves the application it is about. A recruiter reaching out is
-// not about an application at all, and a digest is not about a person — those
-// two are told about but move nothing.
 export function cardMoveFor(category: MailCategory): CardMove | null {
   switch (category) {
     case "interview":

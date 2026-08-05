@@ -8,8 +8,6 @@ export interface BoardCard {
   description: string;
 }
 
-// Everything the candidate needs to judge a job without leaving Trello: where
-// it is, what it pays, and what the scorer made of it.
 export function boardCard(job: BoardCandidate, score: number, analysis: ScoreAnalysis): BoardCard {
   return {
     title: copy.cardTitle(String(score), job.title, job.company),

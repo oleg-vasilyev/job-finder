@@ -1,4 +1,3 @@
-// A step either finishes or hands the user something to do and stops the wizard.
 export interface StepOutcome {
   done: boolean;
   detail: string;

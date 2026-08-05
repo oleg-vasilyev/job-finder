@@ -1,9 +1,6 @@
 import { asRecord, asStrings, asText } from "#shared/parsing/parsed-values.ts";
 
 
-// The scorer's verdict as the card reads it back. Every field is optional
-// because the row was written by a language model: a verdict with no `gaps` is
-// a card with an empty line, not a broken sync.
 export interface ScoreAnalysis {
   summary?: string;
   matched: string[];
@@ -12,9 +9,7 @@ export interface ScoreAnalysis {
   roleType?: string;
 }
 
-// A row with no score_json is a job that reached the board without a verdict,
-// which the empty analysis renders as a card of dashes. Malformed JSON is not
-// tolerated: we wrote it, so it can only be corruption.
+
 export function toScoreAnalysis(scoreJson: string | null): ScoreAnalysis {
   const fields = asRecord(JSON.parse(scoreJson ?? "{}"));
 

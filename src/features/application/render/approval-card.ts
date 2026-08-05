@@ -9,9 +9,6 @@ export interface ApprovalCard {
   keyboard: InlineKeyboard;
 }
 
-// The message that ends the packaging flow: both links, then the two answers
-// the candidate can give. `done:` and `cancel:` are the callback prefixes the
-// listener routes on.
 export function approvalCard(job: JobRecord, trelloCardUrl: string): ApprovalCard {
   return {
     text: copy.approvalCard(String(job.score), job.title, job.company),

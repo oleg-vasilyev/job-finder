@@ -193,6 +193,14 @@ describe("toAshbyJobs()", () => {
     expect(toAshbyJobs({ jobs: [posting] }, "linear")[0]?.url).toBe("");
   });
 
+  it("should cap the description here too", () => {
+    const posting = { ...ashbyPosting, descriptionPlain: "x".repeat(9000) };
+
+    expect(toAshbyJobs({ jobs: [posting] }, "linear")[0]?.description).toHaveLength(
+      DESCRIPTION_CHARS
+    );
+  });
+
   it("should return nothing when the board answers with no jobs field", () => {
     expect(toAshbyJobs({}, "linear")).toEqual([]);
   });

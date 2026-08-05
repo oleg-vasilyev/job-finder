@@ -88,6 +88,31 @@ const project = {
         };
       },
     },
+    // A pure layer has to read as the idea, not as prose around the idea, so
+    // domain/ and render/ carry no comments at all: naming carries the intent,
+    // a product fact goes to PLAN.md, and a deliberate cost goes to
+    // TECH-DEBT.md. io/ and shared/ are exempt — that is where the platform
+    // notes live (why not toISOString, why a second IMAP client), and the two
+    // documents have no home for those.
+    "no-comments": {
+      meta: {
+        type: "suggestion",
+        schema: [],
+        messages: {
+          comment:
+            "No comments in domain/ or render/ — rename until the code says it, or move the fact to PLAN.md or TECH-DEBT.md.",
+        },
+      },
+      create(context) {
+        return {
+          Program() {
+            for (const comment of context.sourceCode.getAllComments()) {
+              context.report({ loc: comment.loc, messageId: "comment" });
+            }
+          },
+        };
+      },
+    },
     // Exactly two blank lines after the last import, so the imports read as a
     // header rather than as the first statements.
     //
@@ -224,12 +249,18 @@ const layerZones = FEATURES.flatMap((feature) => {
     {
       files: [`src/features/${feature}/domain/**/*.ts`],
       ignores: SPECS_AND_STUBS,
-      rules: restrictedImports([...independence, DOMAIN_IS_THE_BOTTOM, impureImports("domain")]),
+      rules: {
+        ...restrictedImports([...independence, DOMAIN_IS_THE_BOTTOM, impureImports("domain")]),
+        "project/no-comments": "error",
+      },
     },
     {
       files: [`src/features/${feature}/render/**/*.ts`],
       ignores: SPECS_AND_STUBS,
-      rules: restrictedImports([...independence, RENDER_RETURNS_TEXT, impureImports("render")]),
+      rules: {
+        ...restrictedImports([...independence, RENDER_RETURNS_TEXT, impureImports("render")]),
+        "project/no-comments": "error",
+      },
     },
   ];
 });

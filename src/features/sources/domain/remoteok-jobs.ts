@@ -2,9 +2,6 @@ import { collapseWhitespace, stripTags } from "#shared/text/html-text.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
-// RemoteOK answers with a bare array whose first element is a legal notice
-// rather than a job — it has no position, so the same guard that drops a
-// malformed posting drops it too.
 interface RemoteOkJob {
   id?: string;
   position?: string;

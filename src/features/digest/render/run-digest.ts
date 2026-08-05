@@ -2,10 +2,9 @@ import { copy } from "#digest/copy.en.ts";
 import type { BoardedJob } from "#shared/jobs/job-types.ts";
 
 
-// How many top-scoring jobs to spotlight in the digest.
-const HOT_LIMIT = 6;
+const SPOTLIT_JOBS = 6;
 
-// What one radar pass produced.
+
 export interface RunSummary {
   newJobs: number;
   scored: number;
@@ -27,7 +26,7 @@ export function buildRunDigest(
 }
 
 const hotSection = (boarded: BoardedJob[], prepareThreshold: number): string[] => {
-  const hot = boarded.filter((job) => job.score >= prepareThreshold).slice(0, HOT_LIMIT);
+  const hot = boarded.filter((job) => job.score >= prepareThreshold).slice(0, SPOTLIT_JOBS);
   if (hot.length === 0) {
     return [];
   }

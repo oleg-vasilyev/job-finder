@@ -2,8 +2,6 @@ import { copy } from "#setup/copy.en.ts";
 import type { StepReport } from "#setup/domain/setup-run.ts";
 
 
-// What one finished step prints: its place in the run, its title, and what it
-// found. A blocked step adds the list of things to do about it.
 export function stepLines(report: StepReport): string[] {
   const position = copy.position(String(report.index), String(report.total));
   const line = copy.stepLine(position, report.title, report.outcome.detail);

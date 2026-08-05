@@ -50,6 +50,19 @@ pins in place without making it any more correct.
 four. Split it the way `sources/` was split: one parser per board in `domain/`,
 the fetching in `io/`.
 
+## Greenhouse descriptions decode entities before stripping tags
+
+`sources/domain/ats-jobs.ts` runs `decodeEntities` and then `stripTags`, which
+is the order the collector has always used. It costs a word: a posting that
+writes `&lt;canvas&gt;` has that decoded to `<canvas>` and then removed as
+markup, so "canvas" never reaches the scorer. `plainText()` in
+`shared/text/html-text.ts` strips first for exactly this reason.
+
+**Trigger:** a job that is scored wrongly because a stack word was eaten, or
+any other reason to re-store descriptions. Switching the order changes what
+gets written to the database, so it wants a reason and a re-scrape, not a
+drive-by edit.
+
 ## Autostart has no specs on either platform
 
 `setup/autostart/windows.ts` and `setup/autostart/macos.ts` shell out to
@@ -86,6 +99,16 @@ each time:
   `undefined`.
 - A `$` anchor that is redundant under the `m` flag, and an env-var *name*
   whose blanking lands on the same fallback path.
+- A mutant a later step absorbs. Loosening `\s*` to `\s` inside a LinkedIn card
+  regex changes what is captured, and `collapseWhitespace` then makes the two
+  results identical; filling RemoteOK's non-array fallback with junk changes
+  nothing, because the guard that drops a posting with no title drops the junk
+  too. These read as untested paths and are not: the assertion that would kill
+  them would be asserting on an intermediate value the code does not expose.
+- Arithmetic on `undefined`. `now - lastSentAt < WINDOW` is `false` when
+  `lastSentAt` is undefined, since `NaN` compares false against everything —
+  so dropping the `!== undefined` guard in front of it cannot be observed. The
+  guard stays because it states the intent, not because it changes an outcome.
 
 **Trigger:** none. They are recorded so the next full run does not chase them
 again. Delete an entry only if the code around it changes shape.

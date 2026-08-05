@@ -6,9 +6,6 @@ import type { RunTotals } from "#shared/repository/repository-contract.ts";
 
 const NOTHING = 0;
 
-// The morning report. A day with no passes at all is a different message: the
-// numbers would all be zero and read as "nothing was out there" rather than
-// "the bot was off".
 export function buildDailyReport(totals: RunTotals, onBoard: number, boardUrl: string): string {
   if (totals.passes === NOTHING) {
     return copy.idleReport();
