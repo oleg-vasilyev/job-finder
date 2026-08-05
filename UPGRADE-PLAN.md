@@ -141,31 +141,28 @@ a layer folder exists only when the feature has something of that kind.
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
 
-### U8 — The bot feature, then setup (~600 lines; the riskiest phase)
+### U8b — The setup wizard (~450 lines)
 
-This is the live surface — it goes last among features, when every dependency
-already has a stub.
+U8 was split: the bot half landed on its own, because 1,350 lines across two
+unrelated surfaces is two phases wearing one number, and each half is
+separately releasable. What is left is the wizard.
 
-- **The client factories land here, not in U4.** `telegram-client.ts` and
-  `trello-client.ts` still read their credentials at module scope. Turning them
-  into `createTelegramClient({ token, chatId })` means threading the client
-  through every caller — and every one of those callers is a file this phase
-  rewrites anyway, so doing it in U4 would have edited them twice. The
-  composition root that constructs them is the scheduler below.
-- `bot/`: callback data (`action:jobId`) gets a codec in `domain/`
-  (encode/decode, FoolProof's `callback-data-codec` pattern); the text-route
-  table's match rules → `domain/`; message texts and keyboards → `render/` +
-  `copy.en.ts`; the long-poll loop, timers and `pending-cancel` state move
-  into a scheduler object built by `telegram-listener.ts` — the module-level
-  `let offset` / `lastBoardCheck` variables die.
 - `setup/`: the step engine (ordered steps, stop-at-first-blocker, resume) is
   pure sequencing over a step contract; the step *actions* (fs, exec, network
   probes) stay `io/`. The autostart per-platform pattern is already right —
   keep it. macOS code paths stay blind and keep printing their commands.
-- Specs: codec round-trip, route matching, scheduler due-times with a fake
-  clock, step sequencing with stubbed actions, dispatch with the Telegram stub.
-- Gate: check green, mutation on diff ≥85%, **manual smoke on the live bot**
-  (send `/help`, press one card button) before the commit.
+- Specs: step sequencing with stubbed actions, the env-file writer, the Chrome
+  probe.
+- Gate: check green, mutation on diff ≥85%.
+
+**The client factories are dropped, not deferred.** U8 scheduled them on the
+premise that "every one of those callers is a file this phase rewrites anyway"
+— which stopped being true when U6 and U7 rewrote them instead. Threading a
+constructed client through fifteen call sites across five features would now
+re-edit finished work, and the testability it was bought for is already
+delivered: every spec mocks the client module through its stub. What remains is
+that `trello-client.ts` throws at import when its env is unset, which only
+matters to the wizard — record it in `TECH-DEBT.md` with that trigger.
 
 ### U9 — Lint zones proven, comments migrated, docs to shape (~doc-heavy)
 
