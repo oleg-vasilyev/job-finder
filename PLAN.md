@@ -137,7 +137,9 @@ repository — the code stays generic so it can be shared.
 
 Not part of any phase — the phases are closed. These are the things a future
 session would pick up, and the two that need a machine or a person we don't
-have.
+have. What is deliberately unfinished in the *code* lives in
+[TECH-DEBT.md](TECH-DEBT.md) instead, each entry with the trigger that would
+make it worth doing.
 
 - **A first run by someone else.** The acceptance test no amount of local
   testing replaces: a friend installs it on their own machine from a clean
@@ -154,8 +156,6 @@ have.
 - **Profile drafted from a CV.** Filling `profile.yaml` by hand is the longest
   step of onboarding. Let the user drop in a PDF/DOCX and have Claude draft it
   for review — facts only, nothing invented, same rule as the CV generator.
-- **Linux autostart** — a systemd user unit; `npm start` by hand works today.
-- **`data/bot.log` never rotates.** Megabytes a year, but unbounded.
 
 ## System stack
 

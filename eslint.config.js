@@ -6,10 +6,9 @@ import tsParser from "@typescript-eslint/parser";
 // can be checked mechanically belongs here; CLAUDE.md keeps only the rules that
 // need judgement.
 //
-// Two rules are scheduled rather than absent, and UPGRADE-PLAN.md owns them:
-// `project/no-comments` and the per-feature layering zones both arrive in U9,
-// once the comments have been migrated into names and PLAN.md and the features
-// actually have layers to fence off.
+// One rule is scheduled rather than absent, and UPGRADE-PLAN.md owns it:
+// `project/no-comments` arrives once the comments here have been migrated into
+// names and into PLAN.md.
 
 // Rules with no core equivalent. They are small enough to live inline rather
 // than as a published plugin.
@@ -65,6 +64,26 @@ const project = {
             }
 
             context.report({ node: negated ? node.parent : node, messageId: "unnamed" });
+          },
+        };
+      },
+    },
+    // `any` turns the compiler off for everything it touches, and every one
+    // this project ever had was a parsed-JSON or parsed-YAML shape that wanted
+    // coercing instead. Written inline rather than pulling in the whole
+    // typescript-eslint plugin for a rule that is one node type.
+    "no-any": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          any: "No `any` — coerce the value with #shared/parsing/parsed-values.ts, or narrow it with a guard.",
+        },
+      },
+      create(context) {
+        return {
+          TSAnyKeyword(node) {
+            context.report({ node, messageId: "any" });
           },
         };
       },
@@ -125,23 +144,97 @@ const project = {
   },
 };
 
-// Every import is a Node subpath alias declared in package.json, even for a
-// sibling, so every import line reads the same way and a violation is visible in
-// the line rather than in the folder you happen to be looking at.
-const NO_RELATIVE_IMPORTS = {
-  "no-restricted-imports": [
-    "error",
-    {
-      patterns: [
-        {
-          group: ["./*", "../*"],
-          message:
-            "No relative imports — use the #alias declared in package.json, even for a sibling.",
-        },
-      ],
-    },
-  ],
+// Every feature folder, and the one exemption. `bot` orchestrates the others by
+// design — the same job src/run.ts does for a single pass — so it is the only
+// folder allowed to import another feature.
+const FEATURES = [
+  "sources",
+  "ingest",
+  "scoring",
+  "application",
+  "board",
+  "digest",
+  "mail",
+  "setup",
+  "bot",
+];
+
+const ORCHESTRATOR = "bot";
+
+const SPECS_AND_STUBS = ["src/**/*.spec.ts", "src/**/*.stub.ts"];
+
+// Alias bans are written as `regex`, never as `group`. A `group` pattern is
+// matched with gitignore syntax, where a line starting with `#` is a *comment*
+// — so every `#alias/**` ban is silently a rule that can never fire. Two of
+// these shipped that way before a deliberate violation was tried against them.
+const RELATIVE_IMPORTS = {
+  group: ["./*", "../*"],
+  message: "No relative imports — use the #alias declared in package.json, even for a sibling.",
 };
+
+// Anything that reaches the world. A pure layer may not import these, however
+// convenient: the point of domain/ and render/ is that a spec can exercise them
+// with no token, no database and no network.
+const REACHES_THE_WORLD =
+  "^(node:|playwright-core$|imapflow$|mailparser$|yaml$" +
+  "|#shared/(chrome-pdf|claude-cli|http|linkedin)/" +
+  "|#shared/config/config-instance\\.ts$" +
+  "|#shared/repository/repository-instance\\.ts$" +
+  "|#shared/telegram/telegram-client\\.ts$" +
+  "|#shared/timing/sleep\\.ts$" +
+  "|#shared/trello/trello-client\\.ts$)";
+
+const impureImports = (layer) => ({
+  regex: REACHES_THE_WORLD,
+  message: `${layer}/ is pure — no I/O, no parsers, no clients, no clock. Take what you need as an argument.`,
+});
+
+const otherFeatures = (feature) => ({
+  regex: `^#(${FEATURES.filter((other) => other !== feature).join("|")})/`,
+  message: `A feature is a folder you can delete. ${feature}/ may not import another feature — move what they share into shared/, or let bot/ do the orchestrating.`,
+});
+
+const DOMAIN_IS_THE_BOTTOM = {
+  regex: "^#[^/]+/(render|io)/|^#[^/]+/[^/]*-feature\\.ts$",
+  message:
+    "domain/ is the bottom layer: it may not reach render/, io/, or a feature's composition root.",
+};
+
+const RENDER_RETURNS_TEXT = {
+  regex: "^#[^/]+/io/|^#[^/]+/[^/]*-feature\\.ts$",
+  message: "render/ may not reach io/ — a renderer returns text, it does not send it.",
+};
+
+// Flat config *replaces* a rule rather than merging it, so the most specific
+// block for a file has to carry every pattern that should apply to it. These
+// are built rather than written out for exactly that reason: a hand-maintained
+// copy drifts, and a dropped pattern looks the same as a clean codebase.
+const restrictedImports = (patterns) => ({
+  "no-restricted-imports": ["error", { patterns: [RELATIVE_IMPORTS, ...patterns] }],
+});
+
+const layerZones = FEATURES.flatMap((feature) => {
+  const independence = feature === ORCHESTRATOR ? [] : [otherFeatures(feature)];
+
+  return [
+    {
+      files: [`src/features/${feature}/**/*.ts`],
+      rules: restrictedImports(independence),
+    },
+    {
+      files: [`src/features/${feature}/domain/**/*.ts`],
+      ignores: SPECS_AND_STUBS,
+      rules: restrictedImports([...independence, DOMAIN_IS_THE_BOTTOM, impureImports("domain")]),
+    },
+    {
+      files: [`src/features/${feature}/render/**/*.ts`],
+      ignores: SPECS_AND_STUBS,
+      rules: restrictedImports([...independence, RENDER_RETURNS_TEXT, impureImports("render")]),
+    },
+  ];
+});
+
+const NO_RELATIVE_IMPORTS = restrictedImports([]);
 
 export default [
   {
@@ -169,6 +262,7 @@ export default [
       curly: ["error", "all"],
       "prefer-const": "error",
       "no-var": "error",
+      "project/no-any": "error",
       "project/blank-lines-after-imports": "error",
       ...NO_RELATIVE_IMPORTS,
     },
@@ -191,4 +285,7 @@ export default [
       "no-console": "off",
     },
   },
+
+  ...layerZones,
+
 ];

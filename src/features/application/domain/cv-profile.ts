@@ -1,3 +1,6 @@
+import { asRecord, asStrings } from "#shared/parsing/parsed-values.ts";
+
+
 export interface CvLanguage {
   lang: string;
   level: string;
@@ -20,14 +23,6 @@ export interface CvProfile {
 }
 
 const REQUIRED_IDENTITY = ["name", "location", "linkedin", "email"] as const;
-
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-
-const asStrings = (value: unknown): string[] =>
-  Array.isArray(value) ? value.map((entry) => String(entry)) : [];
 
 const asLanguages = (value: unknown): CvLanguage[] =>
   Array.isArray(value)

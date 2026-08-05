@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import {
+  asNumber,
+  asRecord,
+  asString,
+  asStrings,
+  asText,
+  isUnset,
+} from "#shared/parsing/parsed-values.ts";
+
+
+describe("isUnset()", () => {
+  it("should call a missing key unset", () => {
+    expect(isUnset(undefined)).toBe(true);
+  });
+
+  it("should call a key written with nothing after it unset, since YAML makes that null", () => {
+    expect(isUnset(null)).toBe(true);
+  });
+
+  it("should not call an empty string unset — the user wrote it", () => {
+    expect(isUnset("")).toBe(false);
+  });
+
+  it("should not call an empty list unset", () => {
+    expect(isUnset([])).toBe(false);
+  });
+
+  it("should not call zero unset", () => {
+    expect(isUnset(0)).toBe(false);
+  });
+
+  it("should not call false unset", () => {
+    expect(isUnset(false)).toBe(false);
+  });
+});
+
+describe("asRecord()", () => {
+  it("should hand back a map as it stands", () => {
+    expect(asRecord({ a: 1 })).toEqual({ a: 1 });
+  });
+
+  it("should treat a missing block as an empty map", () => {
+    expect(asRecord(undefined)).toEqual({});
+  });
+
+  it("should treat null as an empty map, since typeof calls it an object", () => {
+    expect(asRecord(null)).toEqual({});
+  });
+
+  it("should treat a list as an empty map rather than index into it", () => {
+    expect(asRecord([1, 2])).toEqual({});
+  });
+
+  it("should treat a bare string as an empty map", () => {
+    expect(asRecord("text")).toEqual({});
+  });
+
+  it("should treat a number as an empty map", () => {
+    expect(asRecord(42)).toEqual({});
+  });
+});
+
+describe("asStrings()", () => {
+  it("should hand back a list of strings", () => {
+    expect(asStrings(["a", "b"])).toEqual(["a", "b"]);
+  });
+
+  it("should treat a missing list as an empty one", () => {
+    expect(asStrings(undefined)).toEqual([]);
+  });
+
+  it("should treat a single value written without a dash as no list at all", () => {
+    expect(asStrings("a")).toEqual([]);
+  });
+
+  it("should read a number in the list as its text", () => {
+    expect(asStrings([7])).toEqual(["7"]);
+  });
+
+  it("should keep an empty list empty", () => {
+    expect(asStrings([])).toEqual([]);
+  });
+});
+
+describe("asText()", () => {
+  it("should hand back a string", () => {
+    expect(asText("Alex")).toBe("Alex");
+  });
+
+  it("should leave a missing field unset, so the caller can decide", () => {
+    expect(asText(undefined)).toBeUndefined();
+  });
+
+  it("should leave a number unset rather than stringify it", () => {
+    expect(asText(42)).toBeUndefined();
+  });
+
+  it("should hand back an empty string, which is a value the user typed", () => {
+    expect(asText("")).toBe("");
+  });
+});
+
+describe("asString()", () => {
+  it("should hand back the value when it is a string", () => {
+    expect(asString("Tbilisi", "Worldwide")).toBe("Tbilisi");
+  });
+
+  it("should fall back for a missing field", () => {
+    expect(asString(undefined, "Worldwide")).toBe("Worldwide");
+  });
+
+  it("should fall back for an empty string, which states nothing", () => {
+    expect(asString("", "Worldwide")).toBe("Worldwide");
+  });
+
+  it("should fall back for a value of the wrong kind", () => {
+    expect(asString(42, "Worldwide")).toBe("Worldwide");
+  });
+});
+
+describe("asNumber()", () => {
+  it("should hand back the value when it is a number", () => {
+    expect(asNumber(8, 4)).toBe(8);
+  });
+
+  it("should hand back zero rather than mistake it for missing", () => {
+    expect(asNumber(0, 4)).toBe(0);
+  });
+
+  it("should fall back for a missing field", () => {
+    expect(asNumber(undefined, 4)).toBe(4);
+  });
+
+  it("should fall back for a number written as a string", () => {
+    expect(asNumber("8", 4)).toBe(4);
+  });
+
+  it("should fall back for a value that is not finite", () => {
+    expect(asNumber(Number.POSITIVE_INFINITY, 4)).toBe(4);
+  });
+
+  it("should fall back for NaN", () => {
+    expect(asNumber(Number.NaN, 4)).toBe(4);
+  });
+});

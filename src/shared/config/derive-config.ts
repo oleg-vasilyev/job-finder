@@ -1,3 +1,12 @@
+import {
+  asNumber,
+  asRecord,
+  asString,
+  asStrings,
+  isUnset,
+} from "#shared/parsing/parsed-values.ts";
+
+
 // Everything settings.yaml and profile.yaml turn into, as one pure function.
 // Both arrive as `unknown` because a user writes them by hand: a mistyped block
 // must fall back to the default, not crash the bot on startup.
@@ -59,26 +68,6 @@ export interface Config {
   remotive: { searches: string[] };
   linkedinGuest: { pagesPerSearch: number; searches: LinkedInSearch[] };
 }
-
-// A key written with nothing after it (`include:`) parses as null, not as a
-// missing key, and it has to mean "use the derived list" like an absent key
-// does — the alternative is an empty include list, which silently filters every
-// job out.
-const isUnset = (value: unknown): boolean => value === undefined || value === null;
-
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-
-const asStrings = (value: unknown): string[] =>
-  Array.isArray(value) ? value.map((entry) => String(entry)) : [];
-
-const asString = (value: unknown, fallback: string): string =>
-  typeof value === "string" && value.length > 0 ? value : fallback;
-
-const asNumber = (value: unknown, fallback: number): number =>
-  typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
 const escapeRegex = (term: string): string => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

@@ -1,3 +1,4 @@
+import { asRecord, asText } from "#shared/parsing/parsed-values.ts";
 import { fetchJson, fetchText } from "#shared/http/fetch-retry.ts";
 import { fetchLinkedInJob } from "#shared/linkedin/linkedin-job-fetch.ts";
 import { askClaude } from "#shared/claude-cli/claude-cli.ts";
@@ -16,6 +17,24 @@ const PAGE_CHARS = 12000;
 
 // How much of an error message to keep in the log line.
 const ERROR_TRUNC = 120;
+
+// Each board answers with its own JSON, none of it under our control, so every
+// field is read defensively rather than declared and hoped for.
+const text = (value: unknown): string => asText(value) ?? "";
+
+const joined = (values: unknown[]): string => values.filter(Boolean).map(String).join(", ");
+
+// Lever dates its postings with a millisecond timestamp; the other two send an
+// ISO string. Anything else is treated as no date at all.
+const postedAt = (value: unknown): string | undefined => {
+  if (typeof value !== "number" && typeof value !== "string") {
+    return undefined;
+  }
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+};
 
 const clean = (html: string) =>
   html
@@ -41,20 +60,21 @@ async function fromLever(url: string): Promise<RawJob | null> {
     return null;
   }
 
-  const j = (await fetchJson(`https://api.lever.co/v0/postings/${company}/${id}`)) as Record<string, any>;
+  const posting = asRecord(await fetchJson(`https://api.lever.co/v0/postings/${company}/${id}`));
+  const categories = asRecord(posting["categories"]);
 
   // categories.team is the internal team ("Engineering"), not the employer —
   // take the company name from the board slug instead.
   return {
     source: "manual:lever",
     sourceId: id,
-    title: String(j.text ?? ""),
+    title: text(posting["text"]),
     company: company.charAt(0).toUpperCase() + company.slice(1),
-    location: [j.categories?.location, j.workplaceType].filter(Boolean).join(", "),
-    url: String(j.hostedUrl ?? url),
-    description: String(j.descriptionPlain ?? "").slice(0, DESCRIPTION_CHARS),
-    tags: [j.categories?.team, j.categories?.department].filter(Boolean),
-    postedAt: j.createdAt ? new Date(j.createdAt).toISOString() : undefined,
+    location: joined([categories["location"], posting["workplaceType"]]),
+    url: text(posting["hostedUrl"]) || url,
+    description: text(posting["descriptionPlain"]).slice(0, DESCRIPTION_CHARS),
+    tags: [categories["team"], categories["department"]].filter(Boolean).map(String),
+    postedAt: postedAt(posting["createdAt"]),
   };
 }
 
@@ -66,18 +86,19 @@ async function fromGreenhouse(url: string): Promise<RawJob | null> {
     return null;
   }
 
-  const j = (await fetchJson(
-    `https://boards-api.greenhouse.io/v1/boards/${company}/jobs/${id}`
-  )) as Record<string, any>;
+  const posting = asRecord(
+    await fetchJson(`https://boards-api.greenhouse.io/v1/boards/${company}/jobs/${id}`)
+  );
+
   return {
     source: "manual:greenhouse",
     sourceId: id,
-    title: String(j.title ?? ""),
+    title: text(posting["title"]),
     company,
-    location: String(j.location?.name ?? ""),
-    url: String(j.absolute_url ?? url),
-    description: clean(String(j.content ?? "")).slice(0, DESCRIPTION_CHARS),
-    postedAt: j.updated_at,
+    location: text(asRecord(posting["location"])["name"]),
+    url: text(posting["absolute_url"]) || url,
+    description: clean(text(posting["content"])).slice(0, DESCRIPTION_CHARS),
+    postedAt: asText(posting["updated_at"]),
   };
 }
 
@@ -89,23 +110,22 @@ async function fromAshby(url: string): Promise<RawJob | null> {
     return null;
   }
 
-  const data = (await fetchJson(
-    `https://api.ashbyhq.com/posting-api/job-board/${company}`
-  )) as { jobs: Array<Record<string, any>> };
-  const j = (data.jobs ?? []).find((x) => String(x.id) === id);
-  if (!j) {
+  const board = asRecord(await fetchJson(`https://api.ashbyhq.com/posting-api/job-board/${company}`));
+  const listed = Array.isArray(board["jobs"]) ? board["jobs"] : [];
+  const posting = listed.map(asRecord).find((entry) => String(entry["id"]) === id);
+  if (!posting) {
     return null;
   }
 
   return {
     source: "manual:ashby",
     sourceId: id,
-    title: String(j.title ?? ""),
+    title: text(posting["title"]),
     company,
-    location: [j.location, j.isRemote ? "Remote" : ""].filter(Boolean).join(", "),
-    url: String(j.jobUrl ?? url),
-    description: String(j.descriptionPlain ?? "").slice(0, DESCRIPTION_CHARS),
-    postedAt: j.publishedAt,
+    location: joined([posting["location"], posting["isRemote"] ? "Remote" : ""]),
+    url: text(posting["jobUrl"]) || url,
+    description: text(posting["descriptionPlain"]).slice(0, DESCRIPTION_CHARS),
+    postedAt: asText(posting["publishedAt"]),
   };
 }
 
