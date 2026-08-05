@@ -76,6 +76,60 @@ describe("requireProfileText()", () => {
   });
 });
 
+describe("requireProfileData()", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should hand back the parsed profile", async () => {
+    readFileSyncSpy.mockReturnValue("identity: {}");
+    parseSpy.mockReturnValue({ identity: { name: "Someone" } });
+
+    const { requireProfileData } = await profileFile();
+
+    expect(requireProfileData()).toEqual({ identity: { name: "Someone" } });
+  });
+
+  it("should parse the text it read, not the path", async () => {
+    readFileSyncSpy.mockReturnValue("identity: {}");
+    parseSpy.mockReturnValue({});
+
+    const { requireProfileData } = await profileFile();
+    requireProfileData();
+
+    expect(parseSpy).toHaveBeenCalledWith("identity: {}");
+  });
+
+  it("should treat an empty file as an empty map, since parsing one yields null", async () => {
+    readFileSyncSpy.mockReturnValue("");
+    parseSpy.mockReturnValue(null);
+
+    const { requireProfileData } = await profileFile();
+
+    expect(requireProfileData()).toEqual({});
+  });
+
+  it("should let a missing profile throw, since the CV cannot be written without one", async () => {
+    readFileSyncSpy.mockImplementation(() => {
+      throw new Error("ENOENT");
+    });
+
+    const { requireProfileData } = await profileFile();
+
+    expect(() => requireProfileData()).toThrow("ENOENT");
+  });
+
+  it("should not ask whether the file exists first — the read is the check", async () => {
+    readFileSyncSpy.mockReturnValue("");
+    parseSpy.mockReturnValue({});
+
+    const { requireProfileData } = await profileFile();
+    requireProfileData();
+
+    expect(existsSyncSpy).not.toHaveBeenCalled();
+  });
+});
+
 describe("readProfileData()", () => {
   beforeEach(() => {
     vi.clearAllMocks();

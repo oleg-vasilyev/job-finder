@@ -141,23 +141,6 @@ a layer folder exists only when the feature has something of that kind.
 Estimated sizes are lines-touched, to argue a phase down before starting it.
 U6/U7 may merge if U6 comes in small; nothing else should.
 
-### U6 — Scoring and application (~500 lines)
-
-Signatures to settle first: `buildScoringPrompt(profileText: string, jobs:
-ScorableJob[]): string`; the routing decision `routeScore(score: number,
-thresholds: Thresholds): "scored" | "archived"`.
-
-- `scoring/`: prompt builder → `render/scoring-prompt.ts` (pure — profile text
-  is an argument, the module-scope `readFileSync` dies); score→status routing →
-  `domain/`; the batch loop calling `claude-cli` → `io/`.
-- `application/`: `cv-html.ts` → `render/` (pure HTML string — it already is
-  one, this is a move); prompt builders for letter and form answers →
-  `render/`; PDF rendering and Playwright form scanning → `io/`.
-- Specs: prompt builders (structure assertions: profile injected verbatim,
-  batch fields present, description truncated at the named const), routing
-  against threshold edges, CV HTML against a fixture profile.
-- Gate: check green, mutation on diff ≥85%.
-
 ### U7 — Board, digest, mail (~450 lines)
 
 - `collect.ts` is still the sources feature's orchestrator and has no spec: U5
@@ -226,6 +209,11 @@ already has a stub.
   `config.ts` derivation story, the dispatch first-run-delay rationale are
   `PLAN.md` material). Then switch on `project/no-comments`. Config files stay
   exempt.
+- Two duplications U6 left rather than widen its blast radius: the YAML
+  coercions (`asRecord`, `asStrings`) exist privately in both
+  `shared/config/derive-config.ts` and `application/domain/cv-profile.ts`, and
+  posting a Trello comment is capped in `application/io/card-comment.ts` while
+  `board/` will want the same cap. Extract or record each in `TECH-DEBT.md`.
 - Docs: rewrite `CLAUDE.md` to FoolProof's shape (style, layering, testing,
   gates — with a line budget); create `TECH-DEBT.md` and move `PLAN.md` → Open
   items that are debt, each with its trigger; align `README.md`'s script table;
@@ -241,6 +229,10 @@ already has a stub.
   where the phases already exceed it.
 - Full mutation run (`test:mutation`); the bar is ≥85% overall. Kill the
   survivors worth killing; file the rest in `TECH-DEBT.md` with reasons.
+  One survivor class is known and unkillable in a unit: the
+  `if (process.argv[1] && import.meta.url === pathToFileURL(...))` guard at
+  the foot of every entry file. A unit never runs as the process entry, so
+  `if (false)` is an equivalent mutant there. File it once, for all entries.
 - A whole-upgrade review pass with the phase-reviewer agent over
   `git diff <pre-U0-tag>..HEAD`, then a retrospective; both feed fixes before
   the final commit.

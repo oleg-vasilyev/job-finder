@@ -5,10 +5,13 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { jobs } from "#shared/repository/repository-instance.ts";
-import { renderCvHtml, loadProfile, type Tailoring } from "#application/cv-html.ts";
+import { requireProfileData } from "#shared/config/profile-file.ts";
+import { toCvProfile } from "#application/domain/cv-profile.ts";
+import { renderCvHtml } from "#application/render/cv-html.ts";
+import { copy } from "#application/copy.en.ts";
 import { htmlToPdf } from "#shared/chrome-pdf/chrome-pdf.ts";
 import { trello, trelloAttachFile } from "#shared/trello/trello-client.ts";
-import { PACKAGE_COMMENT_PREFIX } from "#application/package.ts";
+import type { Tailoring } from "#application/domain/tailoring.ts";
 
 
 const id = Number(process.argv[2]);
@@ -18,7 +21,7 @@ const dir = String(job.package_dir);
 
 const t = JSON.parse(readFileSync(resolve(dir, "tailoring.json"), "utf8")) as Tailoring;
 const htmlPath = resolve(dir, "cv.html");
-writeFileSync(htmlPath, renderCvHtml(loadProfile(), t), "utf8");
+writeFileSync(htmlPath, renderCvHtml(toCvProfile(requireProfileData()), t), "utf8");
 const pdfName = readdirSync(dir).find((f) => f.endsWith(".pdf"));
 if (!pdfName) {throw new Error("no existing pdf in package dir");}
 const pdfPath = resolve(dir, pdfName);
@@ -42,7 +45,7 @@ if (cardId) {
     data: { text?: string };
   }>;
   const botComments = comments.filter(
-    (c) => c.type === "commentCard" && c.data.text?.startsWith(PACKAGE_COMMENT_PREFIX)
+    (c) => c.type === "commentCard" && c.data.text?.startsWith(copy.packageCommentPrefix)
   );
   for (const c of botComments.slice(1)) {
     await trello(`/actions/${c.id}`, "DELETE");

@@ -168,6 +168,10 @@ subscription.
 
 - The CV tells the truth only: the generator re-emphasises what fits the
   posting, it never invents experience.
+- A package refuses to start when `profile.yaml` names no `identity.name`,
+  `location`, `linkedin` or `email` — it says which ones are missing, and it
+  says so before the model call. A CV with an empty header is worse than no CV:
+  it looks finished.
 - Claude does not enter passwords, create accounts, solve captchas, or press
   the final send button without approval — those steps always stay with Oleg.
 - Logged-in LinkedIn: live sessions only, small volumes, human pace — protect
