@@ -227,6 +227,35 @@ the board all work off that shape.
 
 ---
 
+## Working on the code
+
+Skip this unless you are changing the bot. [CLAUDE.md](CLAUDE.md) has the
+conventions, [PLAN.md](PLAN.md) has what the bot does and why, and
+[TECH-DEBT.md](TECH-DEBT.md) has what is deliberately unfinished.
+
+| Command | What it does |
+|---|---|
+| `npm run setup` | the install wizard, safe to re-run |
+| `npm start` | run the bot in this window |
+| `npm run search` | one search pass, now |
+| `npm run tools` | the occasional utilities; lists itself with no argument |
+| `npm run check` | the gate: `lint`, `typecheck`, `docs:check`, `test` |
+| `npm run lint` | ESLint, which is where the conventions are enforced |
+| `npm run lint:fix` | the same, applying what it can fix |
+| `npm run typecheck` | `tsc --noEmit` — there is no build step |
+| `npm run docs:check` | resolves every link between these documents |
+| `npm test` | every spec once |
+| `npm run test:unit` | the same, without the one integration spec |
+| `npm run test:watch` | re-runs as you edit |
+| `npm run test:coverage` | coverage, written to `reports/` |
+| `npm run test:mutation` | the full mutation run — slow, once before a tag |
+| `npm run test:mutation:changed` | mutation over the current diff only |
+
+There is no build step: Node runs the TypeScript directly, which is why every
+import carries its `.ts` extension.
+
+---
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Use it, change it, share it.

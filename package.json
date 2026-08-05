@@ -29,8 +29,9 @@
     "test:coverage": "vitest run --coverage",
     "test:mutation": "stryker run",
     "test:mutation:changed": "node scripts/mutate-changed.ts",
-    "check": "npm run lint && npm run typecheck && npm run test",
+    "check": "npm run lint && npm run typecheck && npm run docs:check && npm run test",
     "lint": "eslint src scripts",
+    "docs:check": "node scripts/check-docs.ts",
     "lint:fix": "eslint --fix src scripts",
     "typecheck": "tsc --noEmit"
   },

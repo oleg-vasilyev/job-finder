@@ -103,7 +103,10 @@ language.
 ## Architecture
 
 **A feature is a folder you can delete.** Removing `features/digest/` must leave
-the rest compiling; adding a feature must not require editing another one.
+the rest compiling; adding a feature must not require editing another one. This
+was tested by deleting it: every remaining spec passed, and the only two compile
+errors were in `run.ts` and `bot/io/scheduler.ts` — the composition roots, which
+are the files allowed to know the roster.
 
 ```
 src/
@@ -210,11 +213,10 @@ paths print the commands they run.
 
 ## Checks
 
-`README.md` lists what each npm script runs. Two rules about that list: **never
-put comment keys (`"// ...": "..."`) in `package.json`** — the script name has to
-say what it does — and **keep it short**, because it is the first thing a new
-reader sees. Anything occasional goes behind `scripts/tools.ts`, which lists
-itself when run with no argument.
+`README.md` lists what each npm script runs, in a table `docs:check` holds to
+`package.json`. **Never put comment keys (`"// ...": "..."`) in
+`package.json`** — the script name has to say what it does. Anything occasional
+goes behind `scripts/tools.ts`, which lists itself when run with no argument.
 
 **Everything a check writes goes under `reports/`** — coverage, mutation, and
 Stryker's sandbox. One gitignored directory, and nothing about testing appears
