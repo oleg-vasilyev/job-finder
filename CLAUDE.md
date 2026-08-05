@@ -5,6 +5,13 @@ Telegram bot and a Gmail monitor). Personal data lives in gitignored files
 (`profile/profile.yaml`, `config/settings.yaml`, `data/`, `out/`, `.env`); the code
 itself stays generic so the repo can be shared.
 
+> **An upgrade is in progress.** [`UPGRADE-PLAN.md`](UPGRADE-PLAN.md) takes this
+> project to the FoolProof standard — layered features with a pure core, a spec
+> beside every file, lint rules instead of prose. Read it before starting work:
+> it says which phase is next, and several rules below are scheduled to change
+> (imports become `#` aliases, comments are migrated out, `integrations/`
+> dissolves into `shared/`). This file is rewritten in the plan's last phase.
+
 ## Code style
 
 - **Two blank lines** after the last import, before the first statement.
@@ -42,6 +49,8 @@ runs regularly belongs there:
 
 ```
 setup   start   search   tools   check   lint   lint:fix   typecheck
+test    test:unit   test:watch   test:coverage
+test:mutation   test:mutation:changed
 ```
 
 Everything occasional (single pipeline stages, one-job fixes, test messages)
@@ -61,10 +70,19 @@ machine — so its code paths print the commands they run.
 
 ## Checks
 
-- `npm run lint` / `npm run lint:fix` — ESLint (unused imports, braces). The
-  Stop hook applies fixes automatically.
+- `npm run lint` / `npm run lint:fix` — ESLint (unused imports, braces). A
+  `PostToolUse` hook lints each file as it is written, so a violation surfaces
+  at the edit; the Stop hook applies fixes automatically.
 - `npm run typecheck` — `tsc --noEmit`, `strict` plus `noUncheckedIndexedAccess`.
-- `npm run check` — both. **Keep it at zero errors.**
+- `npm run test` — vitest. A spec sits next to the code as `*.spec.ts`, tests
+  one file, and mocks everything that file imports.
+- `npm run check` — all three. **Keep it at zero errors.**
+- `npm run test:coverage`, `npm run test:mutation:changed` — the release gates,
+  run when a phase is closed rather than on every edit. Mutation runs over the
+  phase's diff against `origin/main`; the full run happens once before a tag.
+
+Everything a check writes goes under `reports/`, which is gitignored whole.
+Read a gate's report there rather than re-running the gate to see its output.
 
 There is no build step: `tsconfig.json` mirrors how Node actually runs the
 code. `erasableSyntaxOnly` and `verbatimModuleSyntax` keep the source

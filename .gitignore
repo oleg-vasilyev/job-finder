@@ -16,6 +16,9 @@ out/
 # build / deps / noise
 node_modules/
 dist/
+
+# everything a check writes: coverage, mutation, Stryker's sandbox
+reports/
 *.log
 .DS_Store
 Thumbs.db
