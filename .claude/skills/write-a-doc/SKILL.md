@@ -31,14 +31,26 @@ wins on style.
 
 ## The line budget
 
-`CLAUDE.md` has one — 290 lines — and `npm run docs:check` enforces it. That is
-what makes appending cost something.
+`CLAUDE.md` has one — `SESSION_LINE_BUDGET` in `scripts/check-docs.ts`, which is
+the number to read rather than a number to remember — and `npm run docs:check`
+enforces it. That is what makes appending cost something.
+
+**Count the headroom before writing, not after.** `wc -l < CLAUDE.md` is one
+command, and it tells you whether the paragraph you are about to add has to
+displace one. Skipping it costs a bounce per edit: write, fail the gate, shave a
+line, fail again — which is what happened to the paragraph that added the sixth
+gate, three times over.
 
 **When a new rule pushes it over, move an old paragraph out rather than raising
 the number.** A procedure goes to a skill in `.claude/skills/`. A behaviour goes
 to `PLAN.md`. A deliberate gap goes to `TECH-DEBT.md`. Raising the budget is the
 one edit that is never the answer, because the budget's whole purpose is to
 force that choice.
+
+The best candidate to displace is almost always a **retelling**: a paragraph that
+summarises what a skill or `PLAN.md` already says in full. Cut it to a pointer and
+the budget pays for itself — the six gates were listed in `CLAUDE.md` and in
+`finish-phase`, and only one of those two was the place the reason lived.
 
 ## What `docs:check` verifies
 

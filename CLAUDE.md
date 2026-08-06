@@ -255,11 +255,11 @@ the edit instead of at the end of the turn.
 
 ### Finishing a phase
 
-A phase is done when the code is *releasable*, not when it works. Five gates run
-before the final commit — `npm run check`, coverage, mutation on the phase's
-diff (breaks below 85%), a smoke of whatever entry point changed, and a review
-pass over the diff — and the numbers go in the commit message. The procedure is
-the **`finish-phase` skill**; the review pass has a `phase-reviewer` subagent.
+A phase is done when the code is *releasable*, not when it works. Six gates run
+before the final commit and their numbers go in the commit message; the last two
+judge the diff and then the *process*, because a lesson left in the conversation
+dies at the next compaction. The **`finish-phase` skill** is the procedure, with
+a `phase-reviewer` subagent and a `retrospective` skill for those two.
 
 **A surviving mutant is not automatically a missing test** — the `write-a-spec`
 skill has the three usual causes, and `TECH-DEBT.md` lists the ones that survive

@@ -31,6 +31,28 @@ Two things about that last line, and both cost a debugging session to learn:
   from the real module in silence. An inline `() => ({ foo: vi.fn() })` compiles
   forever after the real module has changed shape.
 
+## A fake never reimplements what it replaces
+
+This is the mistake to watch for, and it hides in a one-liner:
+
+```ts
+// wrong: the spec now knows how requireEnv resolves a key
+requireEnv: (env: Record<string, string>, key: string) => env[key],
+```
+
+The test then passes because the *fake* works. Replace the behaviour with a spy
+and assert the fact you actually care about — that the subject asked for the right
+key out of the environment it loaded:
+
+```ts
+expect(env.requireEnvSpy).toHaveBeenCalledWith(env.loaded, "TRELLO_TOKEN");
+```
+
+If a fake needs an `if`, a lookup or a loop to satisfy its caller, it has stopped
+being a fake and started being a second implementation. A fake that lowercased its
+own input once turned a case named "should not add the same company twice" into an
+assertion about `String.prototype.toLowerCase`.
+
 ## Stubs
 
 Everything mockable has one, and specs use it instead of a hand-written fake —
@@ -148,3 +170,28 @@ and only for that fact. Four shapes are already worked out and worth copying:
 
 A seam needing a live account or a downloaded browser at the *decoding* end is
 **not** one of these — Trello and Chrome stay mocked. `TECH-DEBT.md` records why.
+
+## Judging a spec you did not write
+
+Ask, in this order:
+
+1. Does it import anything unmocked besides its subject, its stubs and a data
+   table? If yes it is not a unit, and it is not named like an integration spec.
+2. Does any assertion belong to another module?
+3. Would every assertion fail if the subject broke? A test that only proves the
+   code ran is what the mutation score is for — see the `finish-phase` skill.
+4. **Is it a port?** A spec moved into a new file is rewritten, not copied — the
+   old file's sins travel with it and arrive looking established. Read every
+   carried-over case against these questions as if it were new, because to this
+   file it is.
+5. **Does any assertion stand on a `filter` or a `find` that could match
+   nothing?** That is how a spec goes vacuous without ever failing: the selector
+   stops matching, the result is empty, and an assertion over nothing passes
+   forever. Select by something the subject deliberately emits — a marker string,
+   a spied call — never by a value another change is free to alter, and assert the
+   selection is non-empty before asserting anything about it.
+
+   **A loop counted off the subject is the same trap.** Take the count from
+   something the mutation cannot move, never from the value under test: Stryker's
+   `() => undefined` mutant has no length, so a loop sized by it runs zero times
+   and the case passes against nothing.

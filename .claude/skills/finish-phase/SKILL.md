@@ -1,6 +1,6 @@
 ---
 name: finish-phase
-description: Run the release ritual that closes a development phase in job-finder — the five gates (check, coverage, mutation, smoke, diff review) and what the phase's final commit message has to say. Use when a phase is being wrapped up, a release is being cut, or the user asks whether the code is releasable.
+description: Run the release ritual that closes a development phase in job-finder — the six gates (check, coverage, mutation, smoke, diff review, retrospective) and what the phase's final commit message has to say. Use when a phase is being wrapped up, a release is being cut, or the user asks whether the code is releasable.
 ---
 
 # Finishing a phase
@@ -96,9 +96,76 @@ or running the wizard for real (it writes `.env` and creates Trello boards).
 
 ### 5. A review pass over the whole diff
 
-Read the phase's diff against this project's own rules, not against general
-taste. The `phase-reviewer` subagent does this; give it the diff range and the
-rules it should hold the code to.
+Read `git diff <phase-start>..HEAD` against this project's own rules, not against
+general taste — the whole diff at once, not the individual commits, because a rule
+breaks across commits more often than inside one. The **`phase-reviewer`**
+subagent exists for exactly this pass.
+
+**Stop editing before you launch it.** The reviewer reads files, not a snapshot,
+so a tree that moves under it produces findings against code that no longer exists
+and a report that has to be re-checked line by line before it can be trusted. Land
+the fixes, get `npm run check` green, *then* review. Spend the waiting on read-only
+work — a report, the retrospective's counting — never on "one small fix that seems
+free because the agent is out".
+
+**The brief names paths, never purposes.** Say which files to read; do not say what
+each one is for. A reviewer told "`mail-verdict.ts` — turns the model's answer into
+a decision" judges the name against that sentence and passes it; the same reviewer
+given only the path opens the file cold and says whether the name predicts the
+exports.
+
+**Run any rule the phase itself introduced against the phase's own diff, first.**
+A new rule is at its least believed by the person who just wrote it, because they
+are still holding the reasoning that made it obvious. Apply it, then test it, then
+commit it — in that order.
+
+**Then ask what shape of the same mistake the rule cannot see, and grep the whole
+tree for that shape once.** A lint rule catches the syntax somebody thought of:
+`project/named-states` knows a comparison and a `case` clause and does not know an
+argument, so a bare state string passed to a function runs over cleanly every time.
+The grep is one command, and it is the only thing that looks at the code the rule
+was written to protect rather than at the diff.
+
+Ask of every touched file:
+
+- Does it still read as a skeleton — the idea before the detail?
+- Is every closed union dispatched with `switch`, not a chain of `if`?
+- Is there a user-facing string outside the owning feature's `copy.en.ts`?
+- Does every stub sit beside its subject, or beside its only consumer when the
+  subject is someone else's code?
+- Shown only the basename, could you guess the exports? A name that states the
+  file's topic rather than its contents passes every other test and fails this one.
+- Does anything reaching the app from outside get coerced rather than cast?
+
+### 6. A retrospective on how the phase was carried out
+
+Gate 5 judges the diff; this one judges what producing it cost — rework, gates run
+twice, subagents briefed too thinly to be useful. Load the **`retrospective`**
+skill and answer its five questions with counts, then land each lesson as a rule
+somewhere durable. It runs **before the final commit**, while the transcript that
+is its evidence still exists.
+
+## Scaling the ritual to the change
+
+The six gates are not negotiable. What the phase *produces around them* is, and
+the default was written for a phase that changes a contract. A **small** phase —
+one that stays inside a single feature folder, adds no repository method, changes
+no schema and no `shared/` type — earns a shorter path:
+
+| | Small phase | Contract-changing phase |
+|---|---|---|
+| `PLAN.md` | untouched unless behaviour changed | a section: states, refusals, the reasons |
+| `README.md` | untouched | a row in the script table if a command changed |
+| `CLAUDE.md` | untouched | edited only when a *rule* changed |
+| `TECH-DEBT.md` | untouched | an entry only if something is actually owed |
+| Gates | all six, mutation over the diff | all six, mutation over the diff |
+
+The test rules do not bend: every file still gets a spec, because that is what
+holds the mutation score up and it is the cheapest part to write. What bends is
+prose about a change that has nothing new to say.
+
+The judgement call is honest sizing, so name the size **before** starting, in one
+line, and let the user shrink it.
 
 ## A new gate is not finished until it has been shown to fail
 
@@ -135,7 +202,7 @@ Record a scope decision explicitly. Something dropped, deferred or split needs
 its reason in the message and, if it survives the phase, an entry in
 `TECH-DEBT.md` with the trigger that would make it worth doing.
 
-## Four habits, each of which cost a phase to learn
+## Habits, each of which cost a phase to learn
 
 - **Settle every signature that crosses a layer before the first `Write`** —
   what a repository method returns, what a transition carries. Re-deciding one
@@ -147,6 +214,42 @@ its reason in the message and, if it survives the phase, an entry in
 - **Read a gate's report; never re-run a gate to see its output again.**
   Everything lands under `reports/`, including the mutation JSON, which can be
   read for survivor locations without re-running Stryker.
-- **Mechanical work goes to a subagent on a cheaper model.** Writing specs from
-  a settled design is transcription; a cross-feature hazard is not. The brief
-  must be complete, because the agent starts cold.
+- **Guess nothing that was the user's to decide.** Anything they will *look at* —
+  a wording, a layout, the size of a phase — gets asked rather than picked. Two
+  guesses are cheaper to make than one question and cost more than five of them.
+- **Patch a file with the Edit tool, never with a `node -e` or `sed` string
+  replacement** — and when you are deliberately breaking something to prove a gate
+  fails, put a `grep` for the change in the *same* command as the test run. These
+  files are CRLF on Windows, so a JS replacement containing `\n` matches nothing
+  and returns the file unchanged, silently. It has cost two sessions: once a lint
+  zone that never landed and was caught only because the probe failed to fail, once
+  a `console.log("patched")` that was printed unconditionally and led to a wrong
+  conclusion about a Node default.
+- **A mass rewrite goes in a script written to a file**, run with `node`, anchored
+  on syntax rather than on a name. Replacing `fooBar(` blindly also rewrites
+  `describe("fooBar()")`.
+
+## What delegation actually costs
+
+A subagent never saves tokens — it starts cold and re-reads the subject, the skill
+and the spec that are already in your context. It buys two things: room in your own
+window, and wall-clock while you work on something disjoint. So the policy is not
+"delegate the mechanical work":
+
+- **The review pass is the one that always pays.** You cannot review your own work
+  by reading it again; a fresh reader finds the sentence you wrote, re-read and
+  approved.
+- **Delegate transcription only when your context is the scarce resource** — after
+  a compaction, or with one clearly coming. With room to spare it is cheaper to
+  type the specs than to brief someone to type them.
+- **Never delegate against a subject that is not settled.** Delegation multiplies
+  the cost of rework: a placement decision you would fix in five minutes yourself
+  costs a whole second agent.
+- **Freeze the paths an agent was given.** Moving or renaming the files it is
+  writing into is the same mistake one level up, and it spends the agent's last
+  turn on stale mocks.
+- **Tell each agent to run only its own files.** A brief ending "run the folder"
+  makes the agent report your half-finished edits as its failures.
+- **An agent that has stalled twice has produced what it is going to produce.**
+  Take what landed on disk and finish the rest yourself — but check what landed
+  before redoing it, because an interrupted agent may finish after you looked.
