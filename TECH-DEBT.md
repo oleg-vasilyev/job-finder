@@ -132,3 +132,276 @@ each time:
 
 **Trigger:** none. They are recorded so the next full run does not chase them
 again. Delete an entry only if the code around it changes shape.
+
+---
+
+# Code review — 2026-08-06
+
+A full-tree review pass (every file in `src/`, `scripts/` and the config
+tree). The ledger above records deliberate gaps; this section records what the
+review *found* — bugs included, at the owner's request. Each entry names the
+file; delete an entry when it is fixed. Items already documented above are not
+repeated.
+
+## Major
+
+### One `AbortSignal.timeout` is shared across both fetch attempts
+
+`shared/http/fetch-retry.ts` creates the signal once, before the loop. The
+25 s budget therefore spans attempt 1, the 3 s delay and attempt 2 — and after
+a timeout the signal is already aborted, so the retry rejects instantly with
+the same `TimeoutError`. Retry-after-timeout is dead code; retry-after-503
+runs on the leftover budget. The spec asserts only that a signal exists.
+Create a fresh signal per attempt inside the loop.
+
+### `chrome-pdf` decides success by file existence alone
+
+`shared/chrome-pdf/chrome-pdf.ts` never checks `result.status`. If Chrome
+exits non-zero while a PDF from a previous render sits at `pdfPath` (re-running
+packaging into an existing dir), a stale PDF is attached as if fresh. Check
+the exit status as well as existence.
+
+### Model-echoed ids are trusted on database writes
+
+Two places take an id from a Claude reply and write to whatever row it names:
+`scoring/io/score-batch.ts` (`jobs.saveScore(result.id, …)` also resets
+`status`, including rows in `applied`/`interview`), and `mail/mailmon.ts`
+(`matched_job_id` is looked up via `jobs.byId` without checking it belongs to
+the `activeJobs` offered in the prompt). Since job descriptions and mail
+bodies are attacker-authorable text embedded in those prompts, prompt
+injection has a concrete write path to the board and the `status` column.
+Validate the returned id against the batch/list that was sent.
+
+### A failed Trello attach is skipped forever, and the user is told all is well
+
+`application/package.ts` persists `savePackageDir` *before*
+`attachPackageToCard`; `presentForApproval` skips `makePackage` whenever
+`package_dir` is set. One failed attach (any Trello error, or the "no PDF"
+throw) means the card never gets the PDF/comment/column move on any retry,
+while the approval card still says the materials are on the card. Persist the
+dir only after the attach, or track the attach separately.
+
+### `syncBoard` has no per-row isolation and `run.ts` no catch around it
+
+`board/board.ts` publishes rows in a plain loop; one failed Trello POST or one
+row with corrupt `score_json` (`toScoreAnalysis` throws — its spec pins it)
+aborts the pass, and in `run.ts` that also skips `makePackages`,
+`runs.record` and the digest. The poisoned row is returned by
+`readyForBoard()` again next pass, so boarding wedges permanently. Contrast
+`makePackages`, which try/catches per job.
+
+### `collectAll`'s insert loop is unguarded and the remotive parser feeds it crash rows
+
+`sources/collect.ts` wraps only `collect()`; the `jobs.insert(job)` loop is
+outside the try. `fingerprint()` falls back to `new URL(job.url).hostname`,
+which throws on the empty url that `remotive-jobs.ts` deliberately lets
+through (`url: String(job.url ?? "")` — the spec enshrines it). One malformed
+feed item crashes the whole pass after collection. Guard the insert loop
+per job, and drop url-less postings in the parser as remoteok already does.
+
+### The poll loop spins hot when Telegram answers `ok:false`
+
+`bot/io/scheduler.ts` destructures `result` from `getUpdates` without checking
+the envelope, notes success, and returns without sleeping. On a 401 (revoked
+token) or 409 (second instance) the `while (true)` in `telegram-listener.ts`
+hammers the API with no backoff and no alert — `noteSuccess` actively clears
+the failure record. The 10 s backoff covers only thrown network errors, and
+the spec never mocks a refusal.
+
+### A stuck package spams two messages per minute, forever
+
+`bot/io/chat/flows.ts` (`watchReadyToApprove`) sends `copy.dragged` and runs
+`presentForApproval` for every not-yet-notified card each board check
+(60 s interval). A persistent packaging failure (Chrome missing, CLI failing)
+re-sends "Dragged into…" plus "could not prepare" every minute indefinitely.
+The `alerts` dedup machinery exists in the same feature and is unused here.
+
+### `form-scan` asserts the model's JSON, bypassing its own failure path
+
+`application/io/form-scan.ts` does `parseJsonReply(...) as FormAnswer[]`. A
+non-array reply parses fine and crashes later in `formScanComment` — outside
+the try/catch that exists to turn failures into the "fill manually" comment.
+No comment is posted, the approval card is never sent, and the job re-spends a
+browser launch and a model call every pass. Same class: `as Tailoring` in
+`package.ts` and `io/card-attachment.ts` — a reply missing a field crashes
+mid-package leaving a half-written folder. Coerce like `toCvProfile` does.
+
+### The setup wizard can destroy working credentials
+
+Three interacting faults. `setup/io/env-file.ts` does not strip quotes, while
+Node's `--env-file` does — a hand-quoted `TOKEN="…"` runs the bot fine but
+fails the wizard's probe, and `connectTelegram`/`connectTrello` react by
+*blanking* the stored values. `trello-setup.ts` `credentialsWork()` returns
+`false` on any network error, so running setup offline wipes a valid key and
+token with "Trello rejected the credentials". And `runSetup` lets exceptions
+escape with no catch — a stale `TRELLO_BOARD_ID` makes `readBoard()` throw on
+every subsequent run (that one value is never blanked), dead-ending the wizard
+until `.env` is edited by hand.
+
+### Two personal files are committed despite being gitignored
+
+`config/settings.yaml` (real ATS watchlist, personal title filter, local
+Chrome path) and `.claude/settings.local.json` (Windows username in absolute
+paths, session UUID, machine permission grants) are tracked in git; the
+`.gitignore` entries do not untrack them. `git rm --cached` both.
+
+### Untrusted text reaches prompts with no data/instruction boundary
+
+Scraped job descriptions (`scoring/render/scoring-prompt.ts`,
+`application/render/package-prompt.ts`), scraped form labels
+(`render/form-answers-prompt.ts`), fetched pages (`ingest/fetch-job.ts`, where
+the raw URL is interpolated into a `<page url="…">` attribute and can break
+out of it) and mail bodies (`mail/render/classifier-prompt.ts`, whose verdict
+moves Trello cards) are all interpolated verbatim. Combined with the
+unvalidated ids above this is the review's main security seam. State in each
+prompt that tagged content is data, and validate everything echoed back.
+
+## Minor — bugs
+
+- `shared/repository/sqlite-repository.ts`: `findByUrl` builds `LIKE` patterns
+  without an `ESCAPE` clause, so `%`/`_` in URLs are wildcards (`job_1`
+  matches `jobX1`); `existsFromLinkedIn`'s `%/jobs/view/${id}%` also matches
+  longer ids sharing a prefix. False "already stored" answers suppress
+  ingestion.
+- `shared/text/html-text.ts`: `decodeEntities` misses `&#x…;` hex, `&apos;`,
+  `&nbsp;`, uses `fromCharCode` (mangles astral codepoints), and decodes
+  `&amp;` first so `&amp;lt;` double-decodes; `stripTags` leaves
+  `<script>`/`<style>` *contents* and breaks on `>` inside attribute values.
+- `shared/claude-cli/json-reply.ts`: trailing prose after unfenced JSON still
+  reaches `JSON.parse` and throws; a ``` fence inside a JSON string truncates
+  the reply. `claude-cli.ts` `JSON.parse(...) as ClaudeEnvelope` crashes with
+  an unrelated TypeError if the CLI prints `null`.
+- `shared/repository/schema.ts`: `addColumnUnlessAlreadyThere` swallows
+  *every* error, not just duplicate-column — a locked DB surfaces later as
+  a confusing `no such column`.
+- `shared/repository/job-fingerprint.ts`: `new URL(job.url)` fallback throws
+  on malformed urls, escaping out of `jobs.insert` (see the collectAll entry).
+- `shared/telegram/telegram-client.ts`: `callTelegram` never checks `res.ok`
+  before `res.json()` — a 502 HTML page becomes a bare `SyntaxError`, which
+  `alert-policy.ts` then misreads as non-transient and alerts immediately;
+  `text.slice(0, MESSAGE_CHARS)` can split a surrogate pair at the cap.
+- `shared/trello/trello-client.ts`: no timeout/AbortSignal on either fetch — a
+  hung Trello connection stalls the pass indefinitely (every other HTTP path
+  has one).
+- `shared/config/derive-config.ts`: an invalid user regex in `settings.yaml`
+  throws a raw `SyntaxError` at import time with no hint which pattern.
+- `shared/http/fetch-retry.ts`: the 3 s delay also runs after the *final*
+  failed attempt; the non-ok response body is never consumed/cancelled.
+- `bot/domain/text-route.ts`: the route regexes are case-insensitive but
+  `URL_IN_TEXT` is not — `HTTPS://…` routes to AddUrl, `urlIn` returns null,
+  and `dispatch.ts`'s `urlIn(text)!` smuggles null into `addJobByUrl`.
+- `bot/io/warnings/alerts.ts`: `lastSentAt` is recorded *before* the send; a
+  failed delivery suppresses the alert for six hours exactly when Telegram is
+  flaky.
+- `bot/io/scheduler.ts`: `offset` is advanced before `dispatcher.handle`
+  resolves, so a throw inside handling permanently confirms (drops) the
+  update.
+- `mail/io/inbox.ts`: the 25-mail cap is applied before the `wasProcessed`
+  filter — processed-but-unseen mail crowds out new mail, and a >25 burst in
+  one cycle starves the overflow until it ages out; `client.search` is called
+  without `{uid: true}` yet the fallback dedup key is `uid-${…}` built from a
+  *sequence number*, which shifts on expunge.
+- `mail/mailmon.ts`: a mail whose index the classifier omits is re-fetched and
+  re-classified every 20 minutes for three days, then silently lost.
+- `application/domain/scannable-form-url.ts`: both rewrites append after any
+  query string (`…?utm=x/apply`), so query-carrying lever/ashby URLs scan the
+  wrong page.
+- `application/io/form-fields-scan.ts`: `label[for="${id}"]` without
+  `CSS.escape` — one exotic field id throws and degrades the whole scan.
+- `application/package.ts` + `flows.ts`: on retry after a failed approval
+  send, the form-answers comment is posted again (no dedupe, unlike the
+  package comment), plus another Chrome launch and model call per pass;
+  `jobs.byId(job.id)!` non-null assertion.
+- `sources/domain/ats-jobs.ts`: `new Date(createdAt as number).toISOString()`
+  throws on garbage, and the catch discards the entire board's postings.
+- `sources/domain/remotive-jobs.ts`: `sourceId: String(job.id)` stores the
+  literal `"undefined"`; url-less rows pass through (see Major).
+- `sources/domain/linkedin-description.ts`: lazy capture stops at the first
+  `</div>`, truncating descriptions with nested divs.
+- `sources/io/remotive-source.ts`: no per-search catch — one failed search
+  discards the other searches' results (siblings catch per slug/page).
+- `ingest/fetch-job.ts`: `trimmed.split("?")[0]` strips the query from every
+  URL, breaking `?gh_jid=…`-style postings before any fetcher runs.
+- `setup/io/chrome.ts`: `writeChromePath` silently no-ops when the
+  `chromePath:` line is absent yet setup reports success; `$` in the path is
+  active in the replacement string.
+- `scripts/mutate-all.ts`: the `--mutate` override drops
+  `stryker.config.json`'s exclusions, so the shared slice mutates four files
+  no other gate counts, depressing the summed score.
+- `scripts/mutate-changed.ts`: `stryker.status ?? NOTHING` maps a spawn
+  failure to exit 0 — the gate reports success with the diff unmutated
+  (`tools.ts` does `?? 1` correctly).
+- `scripts/start-bot-hidden.ps1`: resolves node at task start (unlike the
+  visible variant which bakes the path at registration); a logon-time PATH
+  without node fails before log redirection, leaving no trace in `bot.log`.
+
+## Minor — conventions
+
+- Coerce-never-assert violations outside the majors:
+  `remotive-jobs.ts`/`remoteok-jobs.ts` (`as … []` on API JSON),
+  `scoring/score.ts` (`JSON.parse as ScoreResult`, unbounded `score`, can
+  serve a stale verdict after a failed re-score), `board/io/board-lists.ts`,
+  `bot/io/chat/flows.ts` (`as Array<{id}>`), telegram/trello envelopes,
+  `setup/io/project-files.ts` (`yaml.parse("")` → null → TypeError instead of
+  the "profile still example" report), `logger.ts` (`as Level` cast).
+- Named-states re-spellings: `scoring/domain/score-routing.ts`
+  (`"scored" | "archived"` vs `JobStatus`), `flows.ts`/`callbacks.ts`
+  (`"scored"`, `"skipped"`; `JobStatus.Declined` is used nowhere — drift),
+  `scripts/close-job.ts` (`"closed"`, unlinted because named-states covers
+  only `src/`), `application/domain/tailoring.ts` (`"en" | "ru"` vs
+  `CvLanguage`), `form-scan.ts` (re-spells every `FormScan` literal), and the
+  callback action names `approve/decline/done/cancel` spelled in three files
+  across two features with no shared table.
+- Source names (`"linkedin-guest"`, `"remotive"`, `"remoteok"`) are spelled in
+  the registry, in each parser, and in `sqlite-repository.ts` SQL — a rename
+  silently kills enrichment.
+- Copy outside `copy.en.ts`: `application/render/cv-html.ts` `HEADINGS` (both
+  locales hardcoded), `setup/autostart/{windows,macos,index}.ts` user-facing
+  `say(...)` strings, `scripts/close-job.ts` Trello comment,
+  `digest/render/search-tally.ts` joins copy with a literal separator.
+- `shared/logging/logger.ts` reads `process.env.LOG_LEVEL` directly (env.ts is
+  the stated single reader).
+- `repository-contract.ts`: `status: string` on `setStatus`/`saveScore`/
+  `JobRecord` — the closed `JobStatus` union exists and is not used, which is
+  what lets every re-spelling above compile.
+- `shared/repository/connection.ts` opens the DB (and `mkdirSync`) at module
+  scope — same import-time pattern as the two clients in the ledger above,
+  but not listed there.
+- `.env.example` misses `LOG_LEVEL` and `DB_PATH`, both read by the app.
+- `eslint.config.js` `REACHES_THE_WORLD` omits `sqlite-repository.ts`,
+  `connection.ts`, `config/env.ts`, `config/profile-file.ts`, `logger.ts` — a
+  `domain/` file importing the repository passes lint; by the project's own
+  standard these zones are unfinished, and `setup/io/project-files.ts`
+  `countStoredJobs` is a live violation (dynamic-imports the connection and
+  runs raw SQL — the one SQL outside `sqlite-repository.ts`).
+- The PostToolUse hook lints only `src/`; `scripts/*.ts` skip the at-edit
+  lint, and the `.ps1` files are commented despite the no-comments rule
+  claiming `scripts/` (rule needs a stated file-type exemption or wider
+  enforcement).
+- `DESCRIPTION_CHARS = 8000` re-declared in `row-records.ts`,
+  `linkedin-job-page.ts` and again in specs instead of importing
+  `shared/jobs/description-cap.ts`; `TitleFilter` interface declared twice;
+  `fetch-retry.ts` re-implements `sleep` inline; `ingest/fetch-job.ts`
+  `clean()` re-implements the html-text helpers (copying the `&amp;`-first
+  flaw); two list-by-name lookups (`board/domain/list-lookup.ts` vs
+  `trello-client.listIdByName`); the error-truncation cap exists twice in
+  `bot/io/chat/` under two names.
+
+## Minor — tests
+
+- `telegram-listener.ts` — the third entry point — has no spec; a
+  `registerCommands` throw at startup kills the listener and nothing pins it.
+- `application/io/form-fields-scan.ts` has no spec and no playwright stub —
+  the only unspecced source file in its feature; not in the ledger above.
+- Hand-written `vi.mock` factories where the stub rule demands stubs:
+  `run.spec.ts` (six feature entry points, none has a stub),
+  `collect.spec.ts` (`title-filter`, a `shared/` module with no stub).
+- Specs re-declare caps as local consts (`DESCRIPTION_CHARS`,
+  `SCORING_DESC_CHARS`) instead of importing them — a cap change fails them
+  spuriously or lets a "fixed" copy stop guarding.
+- `scheduler.spec.ts` never mocks a `{ok:false}` refusal — the busy-loop bug
+  above is unpinned; `fetch-retry.spec.ts` "should cap each attempt" asserts
+  only that a signal exists; `chrome-pdf.spec.ts` has no non-zero-exit case;
+  `project-files.spec.ts` never imports `countStoredJobs`.
+- The ~25-line `JobRecord` fixture builder is copy-pasted across eight
+  application/board specs — a schema change is eight edits.
