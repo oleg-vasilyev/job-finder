@@ -1,0 +1,11 @@
+From: Frontend Weekly <hello@frontendweekly.test>
+To: someone@gmail.com
+Subject: Issue 512 - signals, view transitions, and a faster bundler
+Date: Thu, 06 Aug 2026 07:00:00 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+This week: signals land in another framework, view transitions get a polyfill,
+and a bundler claims another order of magnitude.
+
+Unsubscribe: https://frontendweekly.test/unsubscribe

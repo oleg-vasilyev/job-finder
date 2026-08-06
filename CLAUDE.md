@@ -216,7 +216,7 @@ Three facts shape the source tree; the rest is the `write-a-spec` skill.
 - **A spec tests one file, and everything that file imports is mocked.**
   Third-party code is never exercised in a unit — the one rule with no
   exceptions. So a fact belonging to the dependency can only live in an
-  `*.integration.spec.ts`; the `write-a-spec` skill has the four and the bar.
+  `*.integration.spec.ts`; the `write-a-spec` skill has the list and the bar.
 
 ## Checks
 

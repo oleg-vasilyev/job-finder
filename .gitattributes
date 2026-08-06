@@ -1,0 +1,6 @@
+* text=auto
+
+# A sample message is a fixture: its bytes are the thing under test, and a
+# checkout that rewrote its line endings would be testing a different file on
+# every platform.
+*.eml -text

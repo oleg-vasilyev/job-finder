@@ -101,31 +101,32 @@ appends after a restart.
 **Trigger:** the file passing a size that matters on the machine it runs on, or
 the first time someone has to open it and cannot.
 
-## Three seams stay mocked, so nothing proves we read them right
+## Two seams stay mocked, and both are deliberate
 
-The integration specs cover the seams that can be stood up locally: the SQL, the
-schema migration, the shipped example files, and the Claude CLI subprocess.
-Three are still asserted only against a mock, which means a test proves we send
-the right request and nothing proves the answer has the shape we assumed.
+The integration specs cover the seams that can be stood up locally. Two are
+still asserted only against a mock, so a test proves we send the right request
+and nothing proves the answer has the shape we assumed. Both were weighed and
+left, which is not the same as overlooked.
 
-- **IMAP and `mailparser`.** `inbox.ts` reads `parsed.html`, `parsed.text` and
-  `parsed.from.text`; the mock returns whatever the spec typed. Base64,
-  quoted-printable, an encoded `Subject`, and html buried in a
-  multipart/alternative are all unexercised. The cure needs no server — a folder
-  of real `.eml` files run through the real `simpleParser` — and it is the one
-  of the three worth doing first, because misreading a mail costs an interview.
 - **HTTP, and the multipart upload in particular.** `fetch` is a `vi.fn`
   everywhere, so `AbortSignal.timeout` is asserted by *having been called*
   ([fetch-retry.spec.ts](src/shared/http/fetch-retry.spec.ts)), and the
   `FormData` that `trelloAttachFile` builds has never been received by anything.
-  A local `node:http` server would settle both.
+  A local `node:http` server would settle both — but the retry and status logic
+  is at 100% under mutation already, and the part a server would add is undici's
+  serialisation, which is not our code. Little information, a port, and seconds
+  on every gate.
 - **Chrome and playwright.** Real binaries, tens of seconds, and both callers
   already check their own output — `htmlToPdf` refuses when no PDF appeared. A
-  gate is the wrong home for these; `scripts/tools.ts` is the right one.
+  gate whose runtime people start avoiding costs more than it finds;
+  `scripts/tools.ts` is the right home.
 
-**Trigger:** a bug traced to a misread answer from any of the three. For mail,
-also the first classification that turns out to have been wrong about a mail we
-could have parsed correctly.
+**Trigger:** a bug traced to a misread answer from either. For the upload
+specifically, a PDF that reaches Trello with the wrong name or no name.
+
+The mail seam was the third here and is now covered — `mail-samples/` run
+through the real `mailparser` — because it was the only one whose misreading
+changes a *decision* rather than a display.
 
 ## Mutants that survive on purpose
 

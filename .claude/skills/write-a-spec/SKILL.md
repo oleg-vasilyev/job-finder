@@ -113,8 +113,7 @@ Only if none of those apply is it a missing test.
 
 ## Integration specs
 
-Named `*.integration.spec.ts`, and excluded by `npm run test:unit`. There are
-four:
+Named `*.integration.spec.ts`, and excluded by `npm run test:unit`:
 
 | Spec | The seam |
 |---|---|
@@ -122,6 +121,7 @@ four:
 | `schema.integration.spec.ts` | migrating a database that already exists |
 | `config-examples.integration.spec.ts` | the settings and profile a new user is handed |
 | `claude-cli.integration.spec.ts` | `spawnSync` with `shell: true`, against a shim on `PATH` |
+| `inbox.integration.spec.ts` | real `.eml` messages through the real `mailparser` |
 
 **The bar is not "a bug got through the units" — it is that a unit cannot state
 the fact at all.** Because everything a unit imports is mocked, a unit can only
@@ -133,11 +133,18 @@ restart after the first would throw. Only the integration spec notices.
 
 So the question to ask is **whose fact is this?** Ours — a unit. The
 dependency's, the operating system's, or a file we ship — an integration spec,
-and only for that fact. Three shapes are already worked out and worth copying:
-a real temporary file cleaned up in `afterEach` (SQLite, including the `-wal`
-and `-shm` companions), reading a **tracked** file rather than a gitignored one
-so a fresh clone behaves the same, and putting a shim first on `PATH` to make a
-subprocess answerable.
+and only for that fact. Four shapes are already worked out and worth copying:
 
-A seam needing a live account or a downloaded browser is **not** one of these —
-IMAP, Trello and Chrome stay mocked. `TECH-DEBT.md` records why.
+- a real temporary file cleaned up in `afterEach`, `-wal` and `-shm` included;
+- reading a **tracked** file rather than a gitignored one, so a fresh clone
+  behaves the same way this machine does;
+- a shim put first on `PATH`, which makes a subprocess answerable without
+  making the code under test configurable;
+- **mocking the transport and keeping the parser** — `inbox.integration.spec.ts`
+  stubs `imapflow`, because a socket needs an account, and runs the real
+  `mailparser` over `.eml` files in `mail-samples/`, because the shape of a
+  message is not ours to invent. Reach for this whenever a dependency both
+  travels and decodes: the travel is mockable, the decoding is the fact.
+
+A seam needing a live account or a downloaded browser at the *decoding* end is
+**not** one of these — Trello and Chrome stay mocked. `TECH-DEBT.md` records why.

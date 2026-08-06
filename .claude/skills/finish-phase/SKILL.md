@@ -11,7 +11,7 @@ A phase is done when the code is *releasable*, not when it works.
 argued down. A phase inside one feature folder that adds no repository method
 and changes no `shared/` type does not owe a `PLAN.md` section or a
 `TECH-DEBT.md` entry. A phase over 1000 lines across two unrelated surfaces is
-two phases; split it and number them `Na` / `Nb`.
+two phases; split it and let each carry its own message.
 
 ## The gates
 
@@ -112,6 +112,13 @@ The proof is cheap: append an illegal import, add a link to a heading that does
 not exist, raise the floor to 95%. Each is one command and one revert.
 
 ## The commit message
+
+**The subject says what changed, and carries no phase tag.** `P5c:` and `U24:`
+are in the history because the early phases were numbered; the number told a
+reader nothing the subject did not, and the counter went stale the moment the
+branch it counted was merged. Write the subject as the change itself — "Read
+the phase from its own table", "Refuse a broken query instead of dressing it as
+data".
 
 The numbers go in it. Last line:
 
