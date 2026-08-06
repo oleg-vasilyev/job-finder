@@ -84,10 +84,10 @@ Anything a machine can check is a lint rule, not a paragraph — see
 - **No comments in `src/` and `scripts/`** — naming carries the intent. Rename
   until the code says it; send a product fact to `PLAN.md`, a deliberate cost to
   `TECH-DEBT.md`, a convention here. A test case's rationale belongs in its
-  `it()` name, the line read when it fails. Config files are exempt: a
-  non-obvious compiler or lint flag has nowhere else to live. Scoping the ban to
-  the pure layers was tried first and the excuse covered a fifth of what it
-  exempted; the rest was a weak name or a retelling of a document.
+  `it()` name, the line read when it fails. Config files and the `.ps1`
+  launchers are exempt: a compiler flag, or why a task must not stop on
+  battery, has nowhere else to live. Scoping the ban to the pure layers was
+  tried first and the excuse covered a fifth of what it exempted.
 - **No `console.*` for app logging** — take a scoped logger instead, with
   `const log = createLogger("scope")` from `#shared/logging/logger.ts`.
   `LOG_LEVEL` (debug|info|warn|error, default `info`) sets the threshold; raw

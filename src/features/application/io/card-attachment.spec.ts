@@ -97,7 +97,15 @@ describe("attachPackageToCard()", () => {
   it("should build the comment from the saved reply, not from a fresh model call", async () => {
     await attachPackageToCard(job());
 
-    expect(packageCommentSpy).toHaveBeenCalledWith({ cover_letter: "Dear Acme," });
+    expect(packageCommentSpy).toHaveBeenCalledWith({
+      language: "en",
+      headline: "",
+      summary: "",
+      skills: {},
+      experience: [],
+      cover_letter: "Dear Acme,",
+      form_answers: {},
+    });
   });
 
   it("should refuse a package folder with no PDF in it", async () => {

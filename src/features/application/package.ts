@@ -11,7 +11,7 @@ import { attachPackageToCard } from "#application/io/card-attachment.ts";
 import { sendApprovalCard } from "#application/io/approval-message.ts";
 import { scanAndCommentForm } from "#application/io/form-scan.ts";
 import { writePackageFolder } from "#application/io/package-folder.ts";
-import type { Tailoring } from "#application/domain/tailoring.ts";
+import { toTailoring, type Tailoring } from "#application/domain/tailoring.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
@@ -70,7 +70,7 @@ export async function makePackages(): Promise<PackageTally> {
 function requestTailoring(job: JobRecord): Tailoring {
   const reply = askClaude(buildPackagePrompt(requireProfileText(), job), config.llm.packageModel);
 
-  return parseJsonReply(reply) as Tailoring;
+  return toTailoring(parseJsonReply(reply));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

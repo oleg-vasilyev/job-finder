@@ -191,7 +191,15 @@ describe("makePackage()", () => {
     expect(writePackageFolderSpy).toHaveBeenCalledWith(
       job(),
       { identity: { name: "Alex Doe" } },
-      { cover_letter: "Dear Acme," }
+      {
+        language: "en",
+        headline: "",
+        summary: "",
+        skills: {},
+        experience: [],
+        cover_letter: "Dear Acme,",
+        form_answers: {},
+      }
     );
   });
 

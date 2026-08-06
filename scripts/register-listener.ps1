@@ -14,7 +14,7 @@ $nodeExe = (Get-Command node).Source
 
 if ($Hidden) {
   $launcher = Join-Path $PSScriptRoot "start-bot-hidden.ps1"
-  $arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$launcher`""
+  $arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$launcher`" -NodeExe `"$nodeExe`""
   $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arguments -WorkingDirectory $projectDir
 } else {
   # --env-file is not optional: the app reads its secrets from process.env and

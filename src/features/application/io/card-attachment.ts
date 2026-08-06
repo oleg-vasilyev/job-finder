@@ -3,9 +3,9 @@ import { resolve } from "node:path";
 import { COLUMNS, TrelloAction } from "#shared/trello/board-columns.ts";
 import { listIdByName, trello, trelloAttachFile } from "#shared/trello/trello-client.ts";
 import { copy } from "#application/copy.en.ts";
+import { toTailoring } from "#application/domain/tailoring.ts";
 import { packageComment } from "#application/render/package-comment.ts";
 import { postCardComment } from "#application/io/card-comment.ts";
-import type { Tailoring } from "#application/domain/tailoring.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
@@ -16,7 +16,7 @@ export async function attachPackageToCard(job: JobRecord): Promise<void> {
   }
 
   const dir = job.package_dir;
-  const tailoring = JSON.parse(readFileSync(resolve(dir, "tailoring.json"), "utf8")) as Tailoring;
+  const tailoring = toTailoring(JSON.parse(readFileSync(resolve(dir, "tailoring.json"), "utf8")));
 
   await replacePdf(cardId, dir);
   await replaceComment(cardId, packageComment(tailoring));

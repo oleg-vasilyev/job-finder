@@ -150,13 +150,14 @@ against a mutant the suite already kills is how a spec grows an assertion that
 guards nothing.
 
 Confirming is cheap and worth doing for every survivor in a file the phase
-wrote: patch the mutation in, run only that spec, revert. Two phases later the
-count is nine, and the two obvious hypotheses are dead: the next four were in
-`mail/domain/mail-verdict.ts`, a pure function with a plain spec — no fake
-timers, no module-scope work, nothing mocked. What the nine do have in common
-is that every one is a **whole predicate replaced at once** (`→ true`, or an
-`&&` chain collapsed to one comparison) in a function called many times per
-test, which is where to look next.
+wrote: patch the mutation in, run only that spec, revert. Four phases later the
+count is eleven, and the two obvious hypotheses are dead: they turn up in pure
+functions with plain specs — no fake timers, no module-scope work, nothing
+mocked. Nor is it only predicates: a string literal replaced with `""` did it
+too, in a spec that asserts on that exact string. The only pattern left is that
+every one of the eleven was reported by a run that mutated **several files at
+once**; a single-file `--mutate` has not produced one yet, which is the next
+thing to test.
 
 **Trigger:** a phase where the confirmation step changes the verdict on
 something that matters, or a Stryker release that names this in its changelog.
@@ -174,13 +175,6 @@ file; delete an entry when it is fixed. Items already documented above are not
 repeated.
 
 ## Major
-
-### The tailoring reply is asserted rather than coerced
-
-`package.ts` does `parseJsonReply(...) as Tailoring` and
-`io/card-attachment.ts` does the same reading `tailoring.json` back off disk. A
-reply missing a field crashes mid-package and leaves a half-written folder.
-Coerce like `toCvProfile` and `toFormAnswers` do.
 
 ### One machine-local file sits in the public history
 
@@ -265,9 +259,6 @@ disruptive than the disease.
 - `scripts/mutate-changed.ts`: `stryker.status ?? NOTHING` maps a spawn
   failure to exit 0 — the gate reports success with the diff unmutated
   (`tools.ts` does `?? 1` correctly).
-- `scripts/start-bot-hidden.ps1`: resolves node at task start (unlike the
-  visible variant which bakes the path at registration); a logon-time PATH
-  without node fails before log redirection, leaving no trace in `bot.log`.
 
 ## Minor — conventions
 
@@ -282,8 +273,7 @@ disruptive than the disease.
   (`"scored" | "archived"` vs `JobStatus`), `flows.ts`/`callbacks.ts`
   (`"scored"`, `"skipped"`; `JobStatus.Declined` is used nowhere — drift),
   `scripts/close-job.ts` (`"closed"`, unlinted because named-states covers
-  only `src/`), `application/domain/tailoring.ts` (`"en" | "ru"` vs
-  `CvLanguage`), and the
+  only `src/`), and the
   callback action names `approve/decline/done/cancel` spelled in three files
   across two features with no shared table.
 - Source names (`"linkedin-guest"`, `"remotive"`, `"remoteok"`) are spelled in
@@ -308,10 +298,8 @@ disruptive than the disease.
   standard these zones are unfinished, and `setup/io/project-files.ts`
   `countStoredJobs` is a live violation (dynamic-imports the connection and
   runs raw SQL — the one SQL outside `sqlite-repository.ts`).
-- The PostToolUse hook lints only `src/`; `scripts/*.ts` skip the at-edit
-  lint, and the `.ps1` files are commented despite the no-comments rule
-  claiming `scripts/` (rule needs a stated file-type exemption or wider
-  enforcement).
+- The PostToolUse hook lints only `src/`, so `scripts/*.ts` skip the at-edit
+  lint and a violation there surfaces only at the end of the turn.
 - `DESCRIPTION_CHARS = 8000` re-declared in `row-records.ts`,
   `linkedin-job-page.ts` and again in specs instead of importing
   `shared/jobs/description-cap.ts`; `TitleFilter` interface declared twice;

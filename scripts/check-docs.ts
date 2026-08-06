@@ -14,6 +14,9 @@ const SCRIPTS_DOCUMENT = "README.md";
 
 const FEATURE_FOLDERS = "src/features";
 const SHARED_FOLDERS = "src/shared";
+const LAUNCHER_FOLDER = "scripts";
+
+const NON_ASCII = /[^\x00-\x7F]/;
 
 const ROOMY_ENOUGH = 9;
 
@@ -133,8 +136,18 @@ const overBudget = (): readonly string[] => {
   ];
 };
 
+const launchersWithNonAscii = (): readonly string[] =>
+  readdirSync(LAUNCHER_FOLDER, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".ps1"))
+    .filter((entry) => NON_ASCII.test(read(join(LAUNCHER_FOLDER, entry.name))))
+    .map(
+      (entry) =>
+        `${LAUNCHER_FOLDER}/${entry.name}: holds a non-ASCII character — Windows PowerShell reads a BOM-less script as ANSI, and one em dash ends a string early`
+    );
+
 const complaints = [
   ...brokenLinks(),
+  ...launchersWithNonAscii(),
   ...foldersMissingFromTheTree(FEATURE_FOLDERS),
   ...foldersMissingFromTheTree(SHARED_FOLDERS),
   ...scriptsOutOfStep(),
