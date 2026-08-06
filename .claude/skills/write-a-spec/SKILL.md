@@ -178,6 +178,20 @@ A seam needing a live account or a downloaded browser at the *decoding* end is
 another way, with a fake board over HTTP and a shim named by `chromePath`;
 `TECH-DEBT.md` records what is still only asserted against a mock.
 
+## A new stub field gets a value that can be told apart
+
+When a module gains an export beside an existing one, the reflex is to give the
+stub the same value — `rootDir: "/project"`, so `homeDir: "/project"`. That makes
+every assertion downstream pass whichever one the code reached, and the whole
+point of adding the second name was that they can differ. It shipped here: six
+call sites moved to `homeDir` and not one unit could have caught a revert.
+Two of those call sites were in the setup wizard, which no e2e runs — and giving
+the stub `"/home"` immediately failed a spec and exposed a second bug, the wizard
+copying `.env` into the wrong folder.
+
+**Two stub fields that are equal by default must not be equal in the stub.** The
+default is the production behaviour; the stub's job is to make the choice visible.
+
 ## Judging a spec you did not write
 
 Ask, in this order:
