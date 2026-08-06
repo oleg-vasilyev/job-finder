@@ -63,7 +63,13 @@ export interface Config {
 const escapeRegex = (term: string): string => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const compile = (patterns: string[]): RegExp[] =>
-  patterns.map((pattern) => new RegExp(pattern, "i"));
+  patterns.map((pattern) => {
+    try {
+      return new RegExp(pattern, "i");
+    } catch {
+      throw new Error(`titleFilter in settings.yaml is not a valid pattern: ${pattern}`);
+    }
+  });
 
 const asLinkedInSearches = (value: unknown): LinkedInSearch[] =>
   Array.isArray(value)

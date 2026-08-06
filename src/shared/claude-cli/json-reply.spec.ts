@@ -78,4 +78,54 @@ describe("parseJsonReply()", () => {
   it("should let a truncated reply fail as broken JSON rather than pass it on", () => {
     expect(() => parseJsonReply('{"score":8')).toThrow();
   });
+
+  it("should drop the sentence a model writes after bare JSON", () => {
+    expect(parseJsonReply('{"score":80}\n\nLet me know if you want more.')).toEqual({ score: 80 });
+  });
+
+  it("should drop a sentence after a bare array too", () => {
+    expect(parseJsonReply('[{"id":1}] — one job scored.')).toEqual([{ id: 1 }]);
+  });
+
+  it("should stop at the end of the value, not at the first close brace", () => {
+    expect(parseJsonReply('{"a":{"b":1},"c":2} done')).toEqual({ a: { b: 1 }, c: 2 });
+  });
+
+  it("should keep a fence a model quoted inside a string value", () => {
+    expect(parseJsonReply('{"note":"wrap it in ```json"}')).toEqual({
+      note: "wrap it in ```json",
+    });
+  });
+
+  it("should keep a brace inside a string that carries an escaped quote", () => {
+    expect(parseJsonReply('{"note":"a \\" and a }"} trailing')).toEqual({ note: 'a " and a }' });
+  });
+
+  it("should keep an escaped backslash from swallowing the quote that follows it", () => {
+    expect(parseJsonReply('{"path":"C:\\\\"} trailing')).toEqual({ path: "C:\\" });
+  });
+
+  it("should prefer an untagged fence to a brace the prose before it holds", () => {
+    expect(parseJsonReply('Using {these} rules:\n```\n{"score":80}\n```')).toEqual({ score: 80 });
+  });
+
+  it("should prefer a fence whose tag is followed by spaces", () => {
+    expect(parseJsonReply('Using {these} rules:\n```json  \n{"score":80}\n```')).toEqual({
+      score: 80,
+    });
+  });
+
+  it("should prefer a fence whose JSON is spaced out", () => {
+    expect(parseJsonReply('Using {these} rules:\n```json\n{"score": 80}\n```')).toEqual({
+      score: 80,
+    });
+  });
+
+  it("should prefer a fence that closes on the same line as its JSON", () => {
+    expect(parseJsonReply('Using {these} rules:\n```json\n{"score":80}```')).toEqual({ score: 80 });
+  });
+
+  it("should fall back to the whole reply when what is fenced is not JSON", () => {
+    expect(parseJsonReply('{"score":80}\n```\nnot json here\n```')).toEqual({ score: 80 });
+  });
 });

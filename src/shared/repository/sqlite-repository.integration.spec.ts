@@ -128,6 +128,18 @@ describe("finding a job again", () => {
     expect(jobs.findByUrl("https://nowhere.example/x")).toBeUndefined();
   });
 
+  it("should read an underscore in a url as itself, not as any character", () => {
+    addJob({ url: "https://example.com/jobs/jobX1" });
+
+    expect(jobs.findByUrl("https://example.com/jobs/job_1")).toBeUndefined();
+  });
+
+  it("should read a percent in a url as itself, not as any text", () => {
+    addJob({ url: "https://example.com/jobs/1" });
+
+    expect(jobs.findByUrl("https://example.com/%")).toBeUndefined();
+  });
+
   it("should return the newest id when a url was stored more than once", () => {
     const first = addJob();
     db.exec("UPDATE jobs SET fingerprint = 'other|role'");
@@ -146,6 +158,24 @@ describe("finding a job again", () => {
     addJob({ source: "linkedin-guest", url: "https://linkedin.com/jobs/view/4055/" });
 
     expect(jobs.existsFromLinkedIn("4055")).toBe(true);
+  });
+
+  it("should recognise one whose url ends at the job id", () => {
+    addJob({ source: "linkedin-guest", url: "https://linkedin.com/jobs/view/4055" });
+
+    expect(jobs.existsFromLinkedIn("4055")).toBe(true);
+  });
+
+  it("should recognise one whose url carries a query after the job id", () => {
+    addJob({ source: "linkedin-guest", url: "https://linkedin.com/jobs/view/4055?ref=feed" });
+
+    expect(jobs.existsFromLinkedIn("4055")).toBe(true);
+  });
+
+  it("should not mistake a longer job id that starts the same for one it has", () => {
+    addJob({ source: "linkedin-guest", url: "https://linkedin.com/jobs/view/40551/" });
+
+    expect(jobs.existsFromLinkedIn("4055")).toBe(false);
   });
 
   it("should not claim to have a LinkedIn job it has never seen", () => {

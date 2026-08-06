@@ -365,7 +365,16 @@ shaped around rather than argued with.
   with no data at all all arrive the same way, and all mean the same thing —
   there is nothing to act on.
 - **Telegram caps a message at 4,096 characters**, so anything the bot sends is
-  cut safely under that first.
+  cut safely under that first — and the cut never falls between the two halves
+  of a character, because an emoji is two of those 4,096 and half of one is not
+  text.
+- **A refusal from the Bot API is not an HTTP failure.** Telegram answers "chat
+  not found" or "bot was blocked" with a JSON envelope carrying `ok: false` and
+  a reason, under a 4xx status. So the client cannot judge by status code: it
+  judges by whether the body is JSON at all. A body that is not — a gateway's
+  HTML during an outage — is the one case that throws, naming the status and
+  quoting the page, because otherwise it reaches the alert policy as a bare
+  `SyntaxError` and gets read as a broken setup rather than a bad minute.
 - **Trello refuses a card comment much longer than 15,000 characters**, so a
   package comment is cut to fit before it is posted.
 - **A card's short URL is fetched from Trello rather than built**, because

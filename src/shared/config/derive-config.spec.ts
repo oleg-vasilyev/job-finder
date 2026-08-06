@@ -180,6 +180,18 @@ describe("deriveConfig() deriving the search from the profile", () => {
 });
 
 describe("deriveConfig() where settings override the profile", () => {
+  it("should name the file when a pattern is not a valid regular expression", () => {
+    expect(() => deriveConfig({ titleFilter: { include: ["lead("] } }, angularProfile)).toThrow(
+      "settings.yaml"
+    );
+  });
+
+  it("should quote the pattern it could not compile, since the file may hold many", () => {
+    expect(() => deriveConfig({ titleFilter: { exclude: ["a[b"] } }, angularProfile)).toThrow(
+      "a[b"
+    );
+  });
+
   it("should replace the derived include list outright", () => {
     const config = deriveConfig({ titleFilter: { include: ["vue"] } }, angularProfile);
 

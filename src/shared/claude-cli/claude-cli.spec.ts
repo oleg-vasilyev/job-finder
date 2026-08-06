@@ -153,6 +153,33 @@ describe("askClaude()", () => {
     expect(askClaude("prompt")).toBe("");
   });
 
+  it("should return an empty reply when the CLI printed a bare null", () => {
+    spawnSyncSpy.mockReturnValue({ status: 0, stdout: "null" });
+
+    expect(askClaude("prompt")).toBe("");
+  });
+
+  it("should return an empty reply when the CLI printed an array instead of an envelope", () => {
+    spawnSyncSpy.mockReturnValue({ status: 0, stdout: "[]" });
+
+    expect(askClaude("prompt")).toBe("");
+  });
+
+  it("should read a result that is not a string rather than hand a number on", () => {
+    spawnSyncSpy.mockReturnValue({ status: 0, stdout: JSON.stringify({ result: 80 }) });
+
+    expect(askClaude("prompt")).toBe("80");
+  });
+
+  it("should treat an is_error that is not a boolean as no error", () => {
+    spawnSyncSpy.mockReturnValue({
+      status: 0,
+      stdout: JSON.stringify({ is_error: "no", result: "fine" }),
+    });
+
+    expect(askClaude("prompt")).toBe("fine");
+  });
+
   it("should cut a huge stderr, so one failure cannot fill the log", () => {
     spawnSyncSpy.mockReturnValue({ status: 1, stderr: "e".repeat(2000) });
 

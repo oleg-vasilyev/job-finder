@@ -1,11 +1,15 @@
 import type { DatabaseSync } from "node:sqlite";
 
 
+const ALREADY_THERE = /duplicate column name/i;
+
 const addColumnUnlessAlreadyThere = (db: DatabaseSync, column: string): void => {
   try {
     db.exec(`ALTER TABLE jobs ADD COLUMN ${column}`);
-  } catch {
-    return;
+  } catch (error) {
+    if (!ALREADY_THERE.test(String(error))) {
+      throw error;
+    }
   }
 };
 

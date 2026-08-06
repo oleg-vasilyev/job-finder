@@ -20,7 +20,10 @@ const {
 } = await import("#shared/telegram/telegram-client.ts");
 
 const answering = (envelope: unknown): Response =>
-  ({ json: async () => envelope }) as unknown as Response;
+  ({ status: 200, text: async () => JSON.stringify(envelope) }) as unknown as Response;
+
+const answeringWith = (status: number, body: string): Response =>
+  ({ status, text: async () => body }) as unknown as Response;
 
 const urlCalled = (): string => fetchSpy.mock.calls[0]?.[0] ?? "";
 
@@ -83,6 +86,52 @@ describe("the Telegram client", () => {
     fetchSpy.mockResolvedValue(answering({ ok: true, result: [{ update_id: 7 }] }));
 
     await expect(getUpdates(0)).resolves.toEqual({ ok: true, result: [{ update_id: 7 }] });
+  });
+
+  it("should hand a refusal back with its code and reason, which the caller logs", async () => {
+    fetchSpy.mockResolvedValue(answering({ ok: false, error_code: 409, description: "conflict" }));
+
+    await expect(getUpdates(0)).resolves.toMatchObject({
+      ok: false,
+      error_code: 409,
+      description: "conflict",
+    });
+  });
+
+  it("should read a body with no ok field as a refusal rather than a success", async () => {
+    fetchSpy.mockResolvedValue(answering({ result: [] }));
+
+    await expect(getUpdates(0)).resolves.toMatchObject({ ok: false });
+  });
+
+  it("should read an ok that is not a boolean as a refusal", async () => {
+    fetchSpy.mockResolvedValue(answering({ ok: "yes" }));
+
+    await expect(getUpdates(0)).resolves.toMatchObject({ ok: false });
+  });
+
+  it("should drop an error_code that is not a number rather than pass it on", async () => {
+    fetchSpy.mockResolvedValue(answering({ ok: false, error_code: "429" }));
+
+    await expect(getUpdates(0)).resolves.toMatchObject({ error_code: undefined });
+  });
+
+  it("should name the status when a gateway answers with a page instead of JSON", async () => {
+    fetchSpy.mockResolvedValue(answeringWith(502, "<html><body>Bad Gateway</body></html>"));
+
+    await expect(getUpdates(0)).rejects.toThrow("HTTP 502");
+  });
+
+  it("should quote the page it could not parse, so the log says who answered", async () => {
+    fetchSpy.mockResolvedValue(answeringWith(502, "<html><body>Bad Gateway</body></html>"));
+
+    await expect(getUpdates(0)).rejects.toThrow("Bad Gateway");
+  });
+
+  it("should name the method that got the unparseable answer", async () => {
+    fetchSpy.mockResolvedValue(answeringWith(502, "nginx"));
+
+    await expect(getUpdates(0)).rejects.toThrow("getUpdates");
   });
 });
 
@@ -167,6 +216,12 @@ describe("sendTelegram()", () => {
     await sendTelegram("x".repeat(9000));
 
     expect(String(payloadSent()["text"])).toHaveLength(TEXT_LIMIT);
+  });
+
+  it("should cut before an emoji rather than through it, since half a pair is not a character", async () => {
+    await sendTelegram(`${"x".repeat(TEXT_LIMIT - 1)}\u{1f680}`);
+
+    expect(String(payloadSent()["text"])).toHaveLength(TEXT_LIMIT - 1);
   });
 
   it("should leave link previews off, since a job link would dominate the message", async () => {

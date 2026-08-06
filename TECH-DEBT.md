@@ -128,6 +128,12 @@ each time:
 - The `break` of the **last** case in a `switch`. Stryker empties the case body,
   and the last case falls out of the switch either way. The `break` stays
   because the next case added would need it.
+- A `{ ok: false }` emptied to `{}`. The field exists for the type; the code
+  reads it as falsy either way. Same for the `?? ""` on an indexed read that
+  `noUncheckedIndexedAccess` demands and the string can never produce.
+- A `continue` that is the last thing a loop body does, inside an `else if`
+  chain. Emptying the block still skips the branches below it, because they are
+  alternatives rather than later statements — so the loop does the same thing.
 - Arithmetic on `undefined`. `now - lastSentAt < WINDOW` is `false` when
   `lastSentAt` is undefined, since `NaN` compares false against everything —
   so dropping the `!== undefined` guard in front of it cannot be observed. The
@@ -157,7 +163,9 @@ mocked. Nor is it only predicates: a string literal replaced with `""` did it
 too, in a spec that asserts on that exact string. The only pattern left is that
 every one of the eleven was reported by a run that mutated **several files at
 once**; a single-file `--mutate` has not produced one yet, which is the next
-thing to test.
+thing to test. One narrowed run since then agreed with the wide one mutant for
+mutant, so it is not evidence either way — the pattern needs a wide run whose
+survivor list a narrow one then contradicts.
 
 **Trigger:** a phase where the confirmation step changes the verdict on
 something that matters, or a Stryker release that names this in its changelog.
@@ -194,33 +202,6 @@ disruptive than the disease.
 
 ## Minor — bugs
 
-- `shared/repository/sqlite-repository.ts`: `findByUrl` builds `LIKE` patterns
-  without an `ESCAPE` clause, so `%`/`_` in URLs are wildcards (`job_1`
-  matches `jobX1`); `existsFromLinkedIn`'s `%/jobs/view/${id}%` also matches
-  longer ids sharing a prefix. False "already stored" answers suppress
-  ingestion.
-- `shared/text/html-text.ts`: `decodeEntities` misses `&#x…;` hex, `&apos;`,
-  `&nbsp;`, uses `fromCharCode` (mangles astral codepoints), and decodes
-  `&amp;` first so `&amp;lt;` double-decodes; `stripTags` leaves
-  `<script>`/`<style>` *contents* and breaks on `>` inside attribute values.
-- `shared/claude-cli/json-reply.ts`: trailing prose after unfenced JSON still
-  reaches `JSON.parse` and throws; a ``` fence inside a JSON string truncates
-  the reply. `claude-cli.ts` `JSON.parse(...) as ClaudeEnvelope` crashes with
-  an unrelated TypeError if the CLI prints `null`.
-- `shared/repository/schema.ts`: `addColumnUnlessAlreadyThere` swallows
-  *every* error, not just duplicate-column — a locked DB surfaces later as
-  a confusing `no such column`.
-- `shared/repository/job-fingerprint.ts`: `new URL(job.url)` fallback still
-  throws on a malformed url. It no longer escapes the pass — the insert loop
-  counts it and goes on — but a company-less posting from a source nobody has
-  written a parser guard for is dropped with a `TypeError` rather than a
-  reason.
-- `shared/telegram/telegram-client.ts`: `callTelegram` never checks `res.ok`
-  before `res.json()` — a 502 HTML page becomes a bare `SyntaxError`, which
-  `alert-policy.ts` then misreads as non-transient and alerts immediately;
-  `text.slice(0, MESSAGE_CHARS)` can split a surrogate pair at the cap.
-- `shared/config/derive-config.ts`: an invalid user regex in `settings.yaml`
-  throws a raw `SyntaxError` at import time with no hint which pattern.
 - `bot/domain/text-route.ts`: the route regexes are case-insensitive but
   `URL_IN_TEXT` is not — `HTTPS://…` routes to AddUrl, `urlIn` returns null,
   and `dispatch.ts`'s `urlIn(text)!` smuggles null into `addJobByUrl`.
@@ -266,7 +247,9 @@ disruptive than the disease.
   `remotive-jobs.ts`/`remoteok-jobs.ts` (`as … []` on API JSON),
   `scoring/score.ts` (`JSON.parse as ScoreResult`, unbounded `score`, can
   serve a stale verdict after a failed re-score), `board/io/board-lists.ts`,
-  `bot/io/chat/flows.ts` (`as Array<{id}>`), telegram/trello envelopes,
+  `bot/io/chat/flows.ts` (`as Array<{id}>`), the Trello envelope and the
+  `result` field of the Telegram one (its `ok`, `description` and `error_code`
+  are coerced now; what `result` holds is the caller's to say),
   `setup/io/project-files.ts` (`yaml.parse("")` → null → TypeError instead of
   the "profile still example" report), `logger.ts` (`as Level` cast).
 - Named-states re-spellings: `scoring/domain/score-routing.ts`

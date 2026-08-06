@@ -1,5 +1,7 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { config } from "#shared/config/config-instance.ts";
+import { asRecord, asWritten } from "#shared/parsing/parsed-values.ts";
+import { cappedTo } from "#shared/text/capped-text.ts";
 
 
 const CLAUDE_TIMEOUT_MS = 5 * 60 * 1000;
@@ -15,12 +17,18 @@ const CLEAN_EXIT = 0;
 const NOTHING_SAID = "no output";
 
 const detailOf = (result: SpawnSyncReturns<string>): string =>
-  (result.stderr?.trim() || result.stdout?.trim() || NOTHING_SAID).slice(0, ERROR_CHARS_IN_MESSAGE);
+  cappedTo(result.stderr?.trim() || result.stdout?.trim() || NOTHING_SAID, ERROR_CHARS_IN_MESSAGE);
 
 interface ClaudeEnvelope {
-  is_error?: boolean;
-  result?: string;
+  is_error: boolean;
+  result: string;
 }
+
+const envelopeIn = (stdout: string): ClaudeEnvelope => {
+  const record = asRecord(JSON.parse(stdout));
+
+  return { is_error: record["is_error"] === true, result: asWritten(record["result"]) };
+};
 
 export function askClaude(prompt: string, model = config.llm.scoringModel): string {
   if (!MODEL_NAME.test(model)) {
@@ -42,10 +50,10 @@ export function askClaude(prompt: string, model = config.llm.scoringModel): stri
     throw new Error(`claude -p exited with ${String(result.status)}: ${detailOf(result)}`);
   }
 
-  const envelope = JSON.parse(result.stdout) as ClaudeEnvelope;
+  const envelope = envelopeIn(result.stdout);
   if (envelope.is_error) {
-    throw new Error(`claude -p error: ${envelope.result?.slice(0, ERROR_CHARS_IN_MESSAGE)}`);
+    throw new Error(`claude -p error: ${cappedTo(envelope.result, ERROR_CHARS_IN_MESSAGE)}`);
   }
 
-  return envelope.result ?? "";
+  return envelope.result;
 }

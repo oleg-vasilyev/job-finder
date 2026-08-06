@@ -16,5 +16,8 @@ export const asWritten = (value: unknown): string => (isUnset(value) ? "" : Stri
 export const asString = (value: unknown, fallback: string): string =>
   typeof value === "string" && value.length > 0 ? value : fallback;
 
+export const asNumeric = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) ? value : undefined;
+
 export const asNumber = (value: unknown, fallback: number): number =>
-  typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  asNumeric(value) ?? fallback;

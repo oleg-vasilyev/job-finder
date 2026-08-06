@@ -28,8 +28,40 @@ describe("decodeEntities()", () => {
     expect(decodeEntities("&#72;&#105;")).toBe("Hi");
   });
 
-  it("should decode an escaped entity twice, because the rules run in sequence", () => {
-    expect(decodeEntities("&amp;lt;")).toBe("<");
+  it("should decode an escaped entity once, so a posting that writes &lt; keeps saying it", () => {
+    expect(decodeEntities("&amp;lt;")).toBe("&lt;");
+  });
+
+  it("should decode a hex entity, which is how a right quote arrives", () => {
+    expect(decodeEntities("we&#x2019;re hiring")).toBe("we’re hiring");
+  });
+
+  it("should decode an uppercase hex entity, since the case is the author's choice", () => {
+    expect(decodeEntities("&#X2019;")).toBe("’");
+  });
+
+  it("should decode an apostrophe by name", () => {
+    expect(decodeEntities("O&apos;Brien")).toBe("O'Brien");
+  });
+
+  it("should decode a non-breaking space into a space the collapser can eat", () => {
+    expect(decodeEntities("Remote&nbsp;first")).toBe("Remote first");
+  });
+
+  it("should decode a codepoint above the basic plane rather than mangling it", () => {
+    expect(decodeEntities("&#128640;")).toBe("\u{1f680}");
+  });
+
+  it("should decode the highest codepoint there is", () => {
+    expect(decodeEntities("&#1114111;")).toBe("\u{10ffff}");
+  });
+
+  it("should leave a codepoint no character can hold as it was written", () => {
+    expect(decodeEntities("&#1114112;")).toBe("&#1114112;");
+  });
+
+  it("should leave an entity it does not know alone", () => {
+    expect(decodeEntities("caf&eacute;")).toBe("caf&eacute;");
   });
 
   it("should leave text with no entities alone", () => {
@@ -56,6 +88,30 @@ describe("stripTags()", () => {
 
   it("should not touch an entity, which is not markup yet", () => {
     expect(stripTags("&lt;b&gt;")).toBe("&lt;b&gt;");
+  });
+
+  it("should keep a greater-than inside an attribute out of the text", () => {
+    expect(stripTags('<a title="pay > market">link</a>')).toBe(" link ");
+  });
+
+  it("should keep a greater-than inside a single-quoted attribute out of the text too", () => {
+    expect(stripTags("<a title='pay > market'>link</a>")).toBe(" link ");
+  });
+
+  it("should remove what a script says, not only its tags", () => {
+    expect(stripTags("<script>var pay = 1;</script>Build")).toBe(" Build");
+  });
+
+  it("should remove a script whose closing tag is padded", () => {
+    expect(stripTags("<script>var pay = 1;</script >Build")).toBe(" Build");
+  });
+
+  it("should remove what a stylesheet says, which is never posting text", () => {
+    expect(stripTags("<style>.a { color: red }</style>Build")).toBe(" Build");
+  });
+
+  it("should remove a comment whole, including a bracket inside it", () => {
+    expect(stripTags("<!-- a > b -->Build")).toBe(" Build");
   });
 });
 

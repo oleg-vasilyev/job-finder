@@ -1,7 +1,12 @@
 import { loadEnv } from "#shared/config/env.ts";
+import { asNumeric, asRecord, asText } from "#shared/parsing/parsed-values.ts";
+import { cappedTo } from "#shared/text/capped-text.ts";
+import { collapseWhitespace, stripTags } from "#shared/text/html-text.ts";
 
 
 const MESSAGE_CHARS = 4000;
+
+const NOT_JSON_CHARS = 200;
 
 const CALL_TIMEOUT_MS = 65000;
 const POLL_TIMEOUT_S = 50;
@@ -40,6 +45,26 @@ export interface TelegramEnvelope<T> {
   error_code?: number;
 }
 
+const envelopeIn = <T>(body: string, method: string, status: number): TelegramEnvelope<T> => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    throw new Error(
+      `telegram ${method} answered HTTP ${String(status)} with no JSON: ${cappedTo(collapseWhitespace(stripTags(body)), NOT_JSON_CHARS)}`
+    );
+  }
+
+  const record = asRecord(parsed);
+
+  return {
+    ok: record["ok"] === true,
+    result: record["result"] as T,
+    description: asText(record["description"]),
+    error_code: asNumeric(record["error_code"]),
+  };
+};
+
 async function callTelegram<T>(
   method: string,
   payload: Record<string, unknown>
@@ -51,7 +76,7 @@ async function callTelegram<T>(
     signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
   });
 
-  return (await res.json()) as TelegramEnvelope<T>;
+  return envelopeIn<T>(await res.text(), method, res.status);
 }
 
 export function getUpdates(offset: number): Promise<TelegramEnvelope<Update[]>> {
@@ -77,7 +102,7 @@ export function editMessageText(
   return callTelegram<TelegramMessage>("editMessageText", {
     chat_id: chatId,
     message_id: messageId,
-    text: text.slice(0, MESSAGE_CHARS),
+    text: cappedTo(text, MESSAGE_CHARS),
     disable_web_page_preview: true,
   });
 }
@@ -91,7 +116,7 @@ export function setBotCommands(
 export async function sendTelegram(text: string, extra?: ReplyMarkup): Promise<void> {
   const data = await callTelegram<TelegramMessage>("sendMessage", {
     chat_id: CHAT_ID,
-    text: text.slice(0, MESSAGE_CHARS),
+    text: cappedTo(text, MESSAGE_CHARS),
     disable_web_page_preview: true,
     ...(extra?.reply_markup ? { reply_markup: extra.reply_markup } : {}),
   });

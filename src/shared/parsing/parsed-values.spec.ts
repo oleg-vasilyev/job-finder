@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   asNumber,
+  asNumeric,
   asRecord,
   asString,
   asStrings,
@@ -143,6 +144,32 @@ describe("asString()", () => {
 
   it("should fall back for a value of the wrong kind", () => {
     expect(asString(42, "Worldwide")).toBe("Worldwide");
+  });
+});
+
+describe("asNumeric()", () => {
+  it("should hand back the value when it is a number", () => {
+    expect(asNumeric(8)).toBe(8);
+  });
+
+  it("should hand back zero rather than mistake it for missing", () => {
+    expect(asNumeric(0)).toBe(0);
+  });
+
+  it("should report nothing for a missing field", () => {
+    expect(asNumeric(undefined)).toBeUndefined();
+  });
+
+  it("should report nothing for a number written as a string", () => {
+    expect(asNumeric("8")).toBeUndefined();
+  });
+
+  it("should report nothing for a value that is not finite", () => {
+    expect(asNumeric(Number.POSITIVE_INFINITY)).toBeUndefined();
+  });
+
+  it("should report nothing for NaN", () => {
+    expect(asNumeric(Number.NaN)).toBeUndefined();
   });
 });
 

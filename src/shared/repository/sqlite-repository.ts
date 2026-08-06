@@ -1,5 +1,6 @@
 import { db } from "#shared/repository/connection.ts";
 import { nullableText, num, text } from "#shared/repository/column-values.ts";
+import { linkedInJobUrlPatterns, startingWith } from "#shared/repository/like-patterns.ts";
 import {
   toActiveApplication,
   toArchivedListing,
@@ -44,8 +45,10 @@ export const sqliteJobsRepository: JobsRepository = {
   findByUrl(url) {
     const found = row(
       db
-        .prepare("SELECT id, title, company, status FROM jobs WHERE url = ? OR url LIKE ?")
-        .get(url, `${url}%`)
+        .prepare(
+          "SELECT id, title, company, status FROM jobs WHERE url = ? OR url LIKE ? ESCAPE '\\'"
+        )
+        .get(url, startingWith(url))
     );
 
     return found && toJobSummary(found);
@@ -60,10 +63,18 @@ export const sqliteJobsRepository: JobsRepository = {
   },
 
   existsFromLinkedIn(linkedInJobId) {
+    const url = linkedInJobUrlPatterns(linkedInJobId);
+
     return (
       db
-        .prepare("SELECT 1 FROM jobs WHERE source_id = ? OR url LIKE ?")
-        .get(linkedInJobId, `%/jobs/view/${linkedInJobId}%`) !== undefined
+        .prepare(
+          `SELECT 1 FROM jobs
+             WHERE source_id = ?
+                OR url LIKE ? ESCAPE '\\'
+                OR url LIKE ? ESCAPE '\\'
+                OR url LIKE ? ESCAPE '\\'`
+        )
+        .get(linkedInJobId, url.atEnd, url.beforePath, url.beforeQuery) !== undefined
     );
   },
 

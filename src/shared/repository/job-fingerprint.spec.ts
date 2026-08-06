@@ -48,6 +48,18 @@ describe("fingerprint()", () => {
     );
   });
 
+  it("should fall back to the url itself when it is not a url the parser accepts", () => {
+    expect(fingerprint(jobWith({ company: "", url: "not a url" }))).toBe(
+      "not a url|frontend engineer"
+    );
+  });
+
+  it("should still tell two such postings apart by their url", () => {
+    expect(fingerprint(jobWith({ company: "", url: "job-a" }))).not.toBe(
+      fingerprint(jobWith({ company: "", url: "job-b" }))
+    );
+  });
+
   it("should separate the two halves, or 'Ac' + 'me…' would collide with 'Acme' + '…'", () => {
     expect(fingerprint(jobWith({ company: "Ac", title: "me x" }))).not.toBe(
       fingerprint(jobWith({ company: "Acme", title: "x" }))
