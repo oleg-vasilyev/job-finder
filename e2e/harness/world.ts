@@ -14,8 +14,10 @@ import {
 } from "../scratch-database.ts";
 import { primeSchema } from "../schema-primer.ts";
 import { databaseForWorker, portForWorker } from "../world-ports.ts";
+import { pace, reportTo } from "../watch/watch-report.ts";
 import { QUIET_MS, throttleFitsQuiet } from "./settling.ts";
 import type { ChatMessage } from "../fake-telegram/chat-log.ts";
+import type { Verdict } from "../watch/watch-snapshot.ts";
 
 // One world per Vitest worker: a port, a fake Telegram, a fake board, a bot
 // process and a database file. The database is created once — by the bot itself,
@@ -65,8 +67,10 @@ export interface SeededCard {
 }
 
 export interface World {
-  open(plan: WorldPlan): Promise<void>;
+  open(name: string, plan: WorldPlan): Promise<void>;
   close(): Promise<void>;
+  step(step: string): void;
+  verdict(verdict: Verdict, detail: string | null): void;
   say(text: string): Promise<void>;
   tap(caption: string): Promise<void>;
   settle(): Promise<void>;
@@ -98,6 +102,32 @@ const DEFAULT_SCORE = 82;
 
 export const createWorld = (): World => {
   let seeded: SeededCard[] = [];
+  let scenarioName = "";
+  let currentStep = "";
+  let currentVerdict: Verdict = "running";
+  let currentDetail: string | null = null;
+
+  const report = (): void => {
+    reportTo({
+      scenario: scenarioName,
+      step: currentStep,
+      verdict: currentVerdict,
+      detail: currentDetail,
+      messages: telegram.messages(),
+      answers: telegram.answers(),
+      commands: telegram.commands(),
+      board: trello.board(),
+      finished: false,
+    });
+  };
+
+  // Every verb ends the same way: the chat is quiet, the page is told, and a
+  // watched run waits long enough for the change to be read.
+  const done = async (step: string): Promise<void> => {
+    currentStep = step;
+    report();
+    await pace();
+  };
 
   // The listener loops poll → due checks → poll, so the second poll is proof the
   // first round of scheduled checks has finished. Waiting for it is what lets a
@@ -173,8 +203,12 @@ export const createWorld = (): World => {
   };
 
   return {
-    open: async (plan) => {
+    open: async (name, plan) => {
       throttleFitsQuiet();
+
+      scenarioName = name;
+      currentVerdict = "running";
+      currentDetail = null;
 
       server ??= await startFakeServer({ telegram, trello }, port);
 
@@ -192,13 +226,26 @@ export const createWorld = (): World => {
       seed(plan);
       await startFresh();
       await settle();
+      await done("the board is set");
     },
 
     close: stopBot,
 
+    step: (step) => {
+      currentStep = step;
+      report();
+    },
+
+    verdict: (verdict, detail) => {
+      currentVerdict = verdict;
+      currentDetail = detail;
+      report();
+    },
+
     say: async (text) => {
       telegram.say(text);
       await settle();
+      await done(`said "${text}"`);
     },
 
     tap: async (caption) => {
@@ -217,6 +264,7 @@ export const createWorld = (): World => {
 
       telegram.tap(message.messageId, data);
       await settle();
+      await done(`tapped "${caption}"`);
     },
 
     settle,

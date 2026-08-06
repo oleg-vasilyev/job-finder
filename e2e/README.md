@@ -9,6 +9,11 @@ and a fake board on the other end.
 Run it with `npm run e2e`. It is **not a gate yet** — it becomes one when the
 scenarios have gone a while without failing for reasons of their own.
 
+`npm run e2e:watch` plays the same scenarios in a browser tab: the chat on the
+left, the board on the right, so a card can be seen leaving Review and arriving
+in Applied. It paces the run so a person can read it — `E2E_PACE_MS=300` to
+hurry it along, `E2E_OPEN=0` to leave the browser alone.
+
 Five scenarios, covering every button the bot puts in a chat and every state a
 job passes through by hand:
 
@@ -81,6 +86,34 @@ run in three.
 Two things came out of that and both stayed: nothing is killed that can be asked
 to exit instead, and `stop()` escalates `SIGTERM` → `SIGKILL` and **throws** if
 the process is still there, rather than carrying on and hoping.
+
+## The watch page, and why there is no hub
+
+FoolProof proxies its worlds through a hub because several of them play at once
+and each dies with its Vitest worker. Here `fileParallelism` is off, so there is
+exactly **one** world and one port — and the only thing the hub was really buying
+is that the page survives the run. So `watch-live.ts` does that directly: it
+starts the watch server *before* the run, spawns Vitest as a child, and keeps
+serving the last snapshot afterwards. The interesting moment is usually the last
+one, and a page served from inside the run goes blank exactly then.
+
+Three things it does on purpose:
+
+- **The world pushes a whole snapshot after every verb**, rather than a stream of
+  changes. A stream needs the page to be right about what it already had, and a
+  page that misses one message is wrong until it is reloaded.
+- **The page is read-only.** FoolProof lets you drive its chat by hand; that is a
+  second way to reach the bot and a second thing to keep honest. This one only
+  shows.
+- **Nothing in the watch may fail a scenario.** `npm run e2e` sets no port, so
+  every report is a no-op, and a page that has been closed must not become a
+  rejected promise inside a verb.
+
+Both ends refuse the browser cache — `cache-control: no-store` on every response
+and `{ cache: "no-store" }` on every poll. And anything that writes into the feed
+writes into `feedShown` too: leaving it empty pins a notice in place, because the
+next good poll computes the same empty string and decides nothing changed. Both
+are FoolProof's scars, inherited rather than re-earned.
 
 ## Settling: how a verb knows the bot has finished
 

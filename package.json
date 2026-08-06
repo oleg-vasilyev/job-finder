@@ -33,6 +33,7 @@
     "test:mutation:all": "node scripts/mutate-all.ts",
     "test:mutation:changed": "node scripts/mutate-changed.ts",
     "e2e": "vitest run --config e2e/vitest.e2e.config.ts",
+    "e2e:watch": "node e2e/watch-live.ts",
     "e2e:typecheck": "tsc -p e2e --noEmit",
     "check": "npm run lint && npm run typecheck && npm run docs:check && npm run test",
     "lint": "eslint src scripts",

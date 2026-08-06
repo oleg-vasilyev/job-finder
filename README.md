@@ -262,6 +262,7 @@ conventions, [PLAN.md](PLAN.md) has what the bot does and why, and
 | `npm run test:mutation:all` | the whole tree, a feature at a time; slow, once before a tag |
 | `npm run test:mutation:changed` | mutation over the current diff only |
 | `npm run e2e` | whole scenarios against a real bot process and a fake Telegram |
+| `npm run e2e:watch` | the same, paced, with the chat and the board in a browser tab |
 | `npm run e2e:typecheck` | `tsc` over `e2e/`, which the root config does not cover |
 
 There is no build step: Node runs the TypeScript directly, which is why every

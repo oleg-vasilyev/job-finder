@@ -36,11 +36,17 @@ interface CardAction {
   readonly text: string;
 }
 
+export interface BoardColumn {
+  readonly column: string;
+  readonly cards: readonly { readonly id: string; readonly name: string }[];
+}
+
 export interface FakeTrello {
   call(method: string, path: string, body: unknown): { status: number; answer: unknown };
   addCard(name: string, column: string): TrelloCard;
   columnOf(cardId: string): string;
   commentsOn(cardId: string): string[];
+  board(): readonly BoardColumn[];
   reset(): void;
 }
 
@@ -158,6 +164,14 @@ export const createFakeTrello = (): FakeTrello => {
 
     commentsOn: (cardId) =>
       actions.filter((action) => action.cardId === cardId).map((action) => action.text),
+
+    board: () =>
+      COLUMN_NAMES.map((column) => ({
+        column,
+        cards: cards
+          .filter((card) => card.idList === listIdFor(column))
+          .map((card) => ({ id: card.id, name: card.name })),
+      })),
 
     reset: () => {
       cards = [];
