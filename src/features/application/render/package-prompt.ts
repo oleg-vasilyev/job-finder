@@ -1,3 +1,4 @@
+import { treatAsData } from "#shared/prompting/untrusted-content.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
@@ -25,6 +26,8 @@ ${JSON.stringify(
     1
   )}
 </job>
+
+${treatAsData("job")}
 
 Task:
 1. Choose positioning by role type: individual contributor (use profile.positioning.ic) or engineering manager (profile.positioning.eng_manager).

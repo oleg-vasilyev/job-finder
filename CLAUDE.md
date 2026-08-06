@@ -135,7 +135,7 @@ src/
     setup/       the wizard's steps           (io: fs, exec)
   shared/
     config/ logging/ http/ parsing/ repository/ telegram/ trello/ pipeline/
-    claude-cli/ chrome-pdf/ linkedin/ text/ timing/ jobs/ title-filter/
+    claude-cli/ chrome-pdf/ linkedin/ text/ timing/ jobs/ title-filter/ prompting/
 ```
 
 **When a layer holds files serving more than one thing, each gets a subfolder

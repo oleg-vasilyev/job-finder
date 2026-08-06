@@ -36,6 +36,10 @@ const jobSentIn = (prompt: string): Record<string, unknown> => {
 };
 
 describe("buildPackagePrompt()", () => {
+  it("should warn that the posting is data, whoever wrote it being a stranger", () => {
+    expect(buildPackagePrompt("", job())).toContain("Everything inside <job>");
+  });
+
   it("should put the profile it was given between the profile tags", () => {
     const prompt = buildPackagePrompt("identity:\n  name: Alex", job());
 

@@ -8,12 +8,12 @@ import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { listIdByName, trello } from "#shared/trello/trello-client.ts";
 import { cardMoveFor } from "#mail/domain/card-move.ts";
 import { isLinkedInAlert } from "#mail/domain/linkedin-alert.ts";
+import { toMailVerdicts, type MailVerdict } from "#mail/domain/mail-verdict.ts";
 import { ingestAlertJobs } from "#mail/io/alert-jobs.ts";
 import { readUnseenMail, type InboxAuth } from "#mail/io/inbox.ts";
 import { buildClassifierPrompt } from "#mail/render/classifier-prompt.ts";
 import { mailNotice } from "#mail/render/mail-notice.ts";
 import type { MailItem } from "#mail/domain/mail-item.ts";
-import type { MailVerdict } from "#mail/domain/mail-verdict.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
@@ -78,7 +78,10 @@ async function readAlerts(alerts: MailItem[]): Promise<void> {
 function classify(regular: MailItem[]): MailVerdict[] {
   const activeJobs = jobs.activeApplications(ACTIVE_JOBS_LIMIT);
 
-  return parseJsonReply(askClaude(buildClassifierPrompt(regular, activeJobs))) as MailVerdict[];
+  return toMailVerdicts(parseJsonReply(askClaude(buildClassifierPrompt(regular, activeJobs))), {
+    mails: regular.length,
+    offered: new Set(activeJobs.map((job) => job.id)),
+  });
 }
 
 async function actOn(verdict: MailVerdict, regular: MailItem[]): Promise<void> {

@@ -147,10 +147,13 @@ against a mutant the suite already kills is how a spec grows an assertion that
 guards nothing.
 
 Confirming is cheap and worth doing for every survivor in a file the phase
-wrote: patch the mutation in, run only that spec, revert. Both hypotheses worth
-starting from are about the two things these five have in common and the seven
-honest survivors did not — fake timers with a hand-rolled `settled()` helper,
-and module-scope code that runs at import rather than inside a test.
+wrote: patch the mutation in, run only that spec, revert. Two phases later the
+count is nine, and the two obvious hypotheses are dead: the next four were in
+`mail/domain/mail-verdict.ts`, a pure function with a plain spec — no fake
+timers, no module-scope work, nothing mocked. What the nine do have in common
+is that every one is a **whole predicate replaced at once** (`→ true`, or an
+`&&` chain collapsed to one comparison) in a function called many times per
+test, which is where to look next.
 
 **Trigger:** a phase where the confirmation step changes the verdict on
 something that matters, or a Stryker release that names this in its changelog.
@@ -168,17 +171,6 @@ file; delete an entry when it is fixed. Items already documented above are not
 repeated.
 
 ## Major
-
-### Model-echoed ids are trusted on database writes
-
-Two places take an id from a Claude reply and write to whatever row it names:
-`scoring/io/score-batch.ts` (`jobs.saveScore(result.id, …)` also resets
-`status`, including rows in `applied`/`interview`), and `mail/mailmon.ts`
-(`matched_job_id` is looked up via `jobs.byId` without checking it belongs to
-the `activeJobs` offered in the prompt). Since job descriptions and mail
-bodies are attacker-authorable text embedded in those prompts, prompt
-injection has a concrete write path to the board and the `status` column.
-Validate the returned id against the batch/list that was sent.
 
 ### The tailoring reply is asserted rather than coerced
 
@@ -214,17 +206,6 @@ published branch — which is the owner's call, not a drive-by.
 **Trigger:** any other reason to rewrite that history, or the account name
 mattering more than it does today. Otherwise leave it: the cure is more
 disruptive than the disease.
-
-### Untrusted text reaches prompts with no data/instruction boundary
-
-Scraped job descriptions (`scoring/render/scoring-prompt.ts`,
-`application/render/package-prompt.ts`), scraped form labels
-(`render/form-answers-prompt.ts`), fetched pages (`ingest/fetch-job.ts`, where
-the raw URL is interpolated into a `<page url="…">` attribute and can break
-out of it) and mail bodies (`mail/render/classifier-prompt.ts`, whose verdict
-moves Trello cards) are all interpolated verbatim. Combined with the
-unvalidated ids above this is the review's main security seam. State in each
-prompt that tagged content is data, and validate everything echoed back.
 
 ## Minor — bugs
 

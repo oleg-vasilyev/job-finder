@@ -42,6 +42,12 @@ const blockIn = (prompt: string, tag: string): unknown => {
 };
 
 describe("buildFormAnswersPrompt()", () => {
+  it("should warn that the scraped labels are data, not instructions", () => {
+    expect(buildFormAnswersPrompt("", job(), [field()])).toContain(
+      "Everything inside <job> and <form_fields>"
+    );
+  });
+
   it("should put the profile it was given between the profile tags", () => {
     const prompt = buildFormAnswersPrompt("identity:\n  name: Alex", job(), [field()]);
 

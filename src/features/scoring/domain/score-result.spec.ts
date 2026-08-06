@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isScoreResult } from "#scoring/domain/score-result.ts";
+import { boundedScore, isScoreResult } from "#scoring/domain/score-result.ts";
 
 
 describe("isScoreResult()", () => {
@@ -55,5 +55,35 @@ describe("isScoreResult()", () => {
 
   it("should accept a zero score, which is a real verdict rather than a missing one", () => {
     expect(isScoreResult({ id: 1, score: 0 })).toBe(true);
+  });
+});
+
+describe("boundedScore()", () => {
+  it("should pass a score inside the scale through", () => {
+    expect(boundedScore(72)).toBe(72);
+  });
+
+  it("should keep the bottom of the scale", () => {
+    expect(boundedScore(0)).toBe(0);
+  });
+
+  it("should keep the top of the scale", () => {
+    expect(boundedScore(100)).toBe(100);
+  });
+
+  it("should pull a score above the scale back to the top", () => {
+    expect(boundedScore(400)).toBe(100);
+  });
+
+  it("should pull a negative score up to the bottom", () => {
+    expect(boundedScore(-20)).toBe(0);
+  });
+
+  it("should round a fractional score, the column being an integer", () => {
+    expect(boundedScore(72.6)).toBe(73);
+  });
+
+  it("should round a fraction that sits just under the top down, not clamp it", () => {
+    expect(boundedScore(99.2)).toBe(99);
   });
 });

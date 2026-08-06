@@ -1,3 +1,4 @@
+import { treatAsData } from "#shared/prompting/untrusted-content.ts";
 import type { ScorableJob } from "#shared/repository/repository-contract.ts";
 
 
@@ -34,6 +35,8 @@ ${profileText}
 <jobs>
 ${JSON.stringify(scoringBatch(jobs), null, 1)}
 </jobs>
+
+${treatAsData("jobs")}
 
 CORE PRINCIPLE: if a job has even ONE hard dealbreaker, its score MUST be <= 35 and the dealbreaker goes in red_flags. The candidate physically cannot or will not apply to these. Never score a job 60 while noting in the summary that it is inaccessible — that is the worst failure mode, it pushes junk to the candidate. A dealbreaker outweighs any stack match.
 

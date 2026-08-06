@@ -1,4 +1,6 @@
-import { asRecord, asText } from "#shared/parsing/parsed-values.ts";
+import { asRecord, asText, asWritten } from "#shared/parsing/parsed-values.ts";
+import { escapeHtml } from "#shared/text/html-escape.ts";
+import { treatAsData } from "#shared/prompting/untrusted-content.ts";
 import { fetchJson, fetchText } from "#shared/http/fetch-retry.ts";
 import { fetchLinkedInJob } from "#shared/linkedin/linkedin-job-fetch.ts";
 import { askClaude } from "#shared/claude-cli/claude-cli.ts";
@@ -137,18 +139,20 @@ async function fromGenericPage(url: string): Promise<RawJob> {
 
 Invent nothing: if a field is not on the page, use an empty string. "description" must contain the actual posting text, not a summary.
 
-<page url="${url}">
+<page url="${escapeHtml(url)}">
 ${text}
-</page>`
+</page>
+
+${treatAsData("page")}`
   );
-  const parsed = parseJsonReply(reply) as Record<string, string>;
+  const parsed = asRecord(parseJsonReply(reply));
   return {
     source: "manual:web",
-    title: parsed.title ?? "",
-    company: parsed.company ?? "",
-    location: parsed.location ?? "",
+    title: asWritten(parsed["title"]),
+    company: asWritten(parsed["company"]),
+    location: asWritten(parsed["location"]),
     url,
-    description: (parsed.description ?? "").slice(0, DESCRIPTION_CHARS),
+    description: asWritten(parsed["description"]).slice(0, DESCRIPTION_CHARS),
   };
 }
 

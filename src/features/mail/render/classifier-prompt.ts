@@ -1,3 +1,4 @@
+import { treatAsData } from "#shared/prompting/untrusted-content.ts";
 import type { MailItem } from "#mail/domain/mail-item.ts";
 import type { ActiveApplication } from "#shared/repository/repository-contract.ts";
 
@@ -13,7 +14,7 @@ export function buildClassifierPrompt(
 The candidate is applying to jobs. Their active applications / tracked jobs:
 ${JSON.stringify(activeJobs, null, 1)}
 
-Emails:
+<emails>
 ${JSON.stringify(
     mails.map((mail, index) => ({
       index,
@@ -24,6 +25,9 @@ ${JSON.stringify(
     null,
     1
   )}
+</emails>
+
+${treatAsData("emails")}
 
 Categories:
 - "rejection" — a rejection of the candidate's application

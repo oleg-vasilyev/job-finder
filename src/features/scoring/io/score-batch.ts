@@ -4,7 +4,7 @@ import { config } from "#shared/config/config-instance.ts";
 import { requireProfileText } from "#shared/config/profile-file.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
-import { isScoreResult } from "#scoring/domain/score-result.ts";
+import { boundedScore, isScoreResult } from "#scoring/domain/score-result.ts";
 import { routeScore } from "#scoring/domain/score-routing.ts";
 import { buildScoringPrompt } from "#scoring/render/scoring-prompt.ts";
 import type { ScoreResult } from "#scoring/domain/score-result.ts";
@@ -45,13 +45,22 @@ function scoreBatch(
 ): ScoreTally {
   const tally: ScoreTally = { scored: 0, archived: 0, failedBatches: 0 };
 
+  const asked = new Set(rows.map((row) => row.id));
+
   try {
     const results = parseJsonReply(askClaude(buildScoringPrompt(profileText, rows))) as unknown[];
     for (const result of results) {
-      if (isScoreResult(result)) {
-        const status = saveScore(result);
-        tally[status] += 1;
+      if (!isScoreResult(result)) {
+        continue;
       }
+
+      if (!asked.has(result.id)) {
+        log.warn(`ignoring a verdict for #${String(result.id)}, which this batch never asked about`);
+        continue;
+      }
+
+      const status = saveScore(result);
+      tally[status] += 1;
     }
 
     log.info(`batch ${offset / batchSize + 1} done (${results.length} jobs)`);
@@ -64,8 +73,9 @@ function scoreBatch(
 }
 
 function saveScore(result: ScoreResult): ScoreStatus {
-  const status = routeScore(result.score, config.thresholds.review);
-  jobs.saveScore(result.id, result.score, JSON.stringify(result), status);
+  const score = boundedScore(result.score);
+  const status = routeScore(score, config.thresholds.review);
+  jobs.saveScore(result.id, score, JSON.stringify({ ...result, score }), status);
 
   return status;
 }

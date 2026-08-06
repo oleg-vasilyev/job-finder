@@ -1,3 +1,4 @@
+import { treatAsData } from "#shared/prompting/untrusted-content.ts";
 import type { FormField } from "#application/domain/form-fields.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
@@ -22,6 +23,8 @@ ${JSON.stringify({ title: job.title, company: job.company, location: job.locatio
 <form_fields>
 ${JSON.stringify(fields, null, 1)}
 </form_fields>
+
+${treatAsData("job", "form_fields")}
 
 Return one object per field: [{"label":"...","answer":"...","note":""}]`;
 }

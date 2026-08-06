@@ -16,6 +16,7 @@ const logger = new LoggerStub();
 const repository = new RepositoryStub();
 
 const isScoreResultSpy = vi.fn();
+const boundedScoreSpy = vi.fn((score: number) => score);
 const routeScoreSpy = vi.fn();
 const buildScoringPromptSpy = vi.fn();
 
@@ -33,6 +34,7 @@ vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
 
 vi.mock("#scoring/domain/score-result.ts", () => ({
   isScoreResult: (value: unknown) => isScoreResultSpy(value),
+  boundedScore: (score: number) => boundedScoreSpy(score),
 }));
 
 vi.mock("#scoring/domain/score-routing.ts", () => ({
@@ -162,19 +164,70 @@ describe("scoreJobs()", () => {
   });
 
   it("should count what it surfaced and what it archived", () => {
-    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80), verdict(2, 30), verdict(3, 20)]);
-    routeScoreSpy
-      .mockReturnValueOnce("scored")
-      .mockReturnValueOnce("archived")
-      .mockReturnValueOnce("archived");
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80), verdict(2, 30)]);
+    routeScoreSpy.mockReturnValueOnce("scored").mockReturnValueOnce("archived");
 
-    expect(scoreJobs([job(1), job(2)])).toEqual({ scored: 1, archived: 2, failedBatches: 0 });
+    expect(scoreJobs([job(1), job(2)])).toEqual({ scored: 1, archived: 1, failedBatches: 0 });
   });
 
   it("should add up the batches rather than report only the last one", () => {
-    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80)]);
+    jsonReply.parseJsonReplySpy
+      .mockReturnValueOnce([verdict(1, 80)])
+      .mockReturnValueOnce([verdict(3, 80)]);
 
     expect(scoreJobs([job(1), job(2), job(3)])).toEqual({ scored: 2, archived: 0, failedBatches: 0 });
+  });
+
+  it("should refuse a verdict for a job this batch never asked about", () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(999, 95)]);
+
+    scoreJobs([job(1), job(2)]);
+
+    expect(repository.jobs.saveScore).not.toHaveBeenCalled();
+  });
+
+  it("should say which verdict it refused, an id nobody asked for being a signal", () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(999, 95)]);
+
+    scoreJobs([job(1)]);
+
+    expect(logger.warnSpy).toHaveBeenCalledWith(
+      "ignoring a verdict for #999, which this batch never asked about"
+    );
+  });
+
+  it("should keep the verdicts either side of a refused one", () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80), verdict(999, 95), verdict(2, 70)]);
+
+    scoreJobs([job(1), job(2)]);
+
+    expect(repository.jobs.saveScore).toHaveBeenCalledTimes(2);
+  });
+
+  it("should refuse a verdict for a job in another batch of the same run", () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(3, 95)]);
+
+    scoreJobs([job(1), job(2), job(3)]);
+
+    expect(repository.jobs.saveScore).toHaveBeenCalledTimes(1);
+  });
+
+  it("should store the score the bounds allow, not the one the model sent", () => {
+    boundedScoreSpy.mockReturnValue(100);
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 400)]);
+
+    scoreJobs([job(1)]);
+
+    expect(repository.jobs.saveScore).toHaveBeenCalledWith(1, 100, expect.any(String), "scored");
+  });
+
+  it("should route on the bounded score too, not on the raw one", () => {
+    boundedScoreSpy.mockReturnValue(100);
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 400)]);
+
+    scoreJobs([job(1)]);
+
+    expect(routeScoreSpy).toHaveBeenCalledWith(100, 60);
   });
 
   it("should skip a result the guard rejects", () => {

@@ -23,6 +23,10 @@ const jobsSentIn = (prompt: string): unknown => {
 };
 
 describe("buildScoringPrompt()", () => {
+  it("should warn that the postings are data, a board being able to write them", () => {
+    expect(buildScoringPrompt("", [job()])).toContain("Everything inside <jobs>");
+  });
+
   it("should put the profile it was given between the profile tags", () => {
     const prompt = buildScoringPrompt("targets:\n  primary_stack: [React]", [job()]);
 

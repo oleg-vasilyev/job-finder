@@ -290,12 +290,33 @@ describe("checkMail()", () => {
   });
 
   it("should look up the application the classifier matched", async () => {
+    repository.jobs.activeApplications.mockReturnValue([{ id: 7, title: "T", company: "Acme" }]);
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ matched_job_id: 7 })]);
 
     const { checkMail } = await loadMailmon();
     await checkMail();
 
     expect(repository.jobs.byId).toHaveBeenCalledWith(7);
+  });
+
+  it("should ignore a job id the classifier was never offered", async () => {
+    repository.jobs.activeApplications.mockReturnValue([{ id: 7, title: "T", company: "Acme" }]);
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ matched_job_id: 999 })]);
+
+    const { checkMail } = await loadMailmon();
+    await checkMail();
+
+    expect(repository.jobs.byId).not.toHaveBeenCalled();
+  });
+
+  it("should still process a mail whose match it refused, rather than see it again", async () => {
+    repository.jobs.activeApplications.mockReturnValue([{ id: 7, title: "T", company: "Acme" }]);
+    jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ matched_job_id: 999 })]);
+
+    const { checkMail } = await loadMailmon();
+    await checkMail();
+
+    expect(repository.mail.markProcessed).toHaveBeenCalled();
   });
 
   it("should not look up an application the classifier could not match", async () => {
@@ -318,6 +339,7 @@ describe("checkMail()", () => {
 
   it("should move the matched card into the column the domain chose", async () => {
     cardMoveForSpy.mockReturnValue({ column: "Interview", status: "interview" });
+    repository.jobs.activeApplications.mockReturnValue([{ id: 7, title: "T", company: "Acme" }]);
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ matched_job_id: 7 })]);
 
     const { checkMail } = await loadMailmon();
@@ -330,6 +352,7 @@ describe("checkMail()", () => {
 
   it("should resolve the column by the name the domain gave", async () => {
     cardMoveForSpy.mockReturnValue({ column: "Interview", status: "interview" });
+    repository.jobs.activeApplications.mockReturnValue([{ id: 7, title: "T", company: "Acme" }]);
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ matched_job_id: 7 })]);
 
     const { checkMail } = await loadMailmon();
@@ -340,6 +363,7 @@ describe("checkMail()", () => {
 
   it("should record the application's new status", async () => {
     cardMoveForSpy.mockReturnValue({ column: "Interview", status: "interview" });
+    repository.jobs.activeApplications.mockReturnValue([{ id: 7, title: "T", company: "Acme" }]);
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ matched_job_id: 7 })]);
 
     const { checkMail } = await loadMailmon();
@@ -349,6 +373,7 @@ describe("checkMail()", () => {
   });
 
   it("should move nothing when the category moves nothing", async () => {
+    repository.jobs.activeApplications.mockReturnValue([{ id: 7, title: "T", company: "Acme" }]);
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ matched_job_id: 7 })]);
 
     const { checkMail } = await loadMailmon();
@@ -378,6 +403,7 @@ describe("checkMail()", () => {
   it("should move nothing when the matched application has no card", async () => {
     cardMoveForSpy.mockReturnValue({ column: "Interview", status: "interview" });
     repository.jobs.byId.mockReturnValue(job({ trello_card_id: null }));
+    repository.jobs.activeApplications.mockReturnValue([{ id: 7, title: "T", company: "Acme" }]);
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ matched_job_id: 7 })]);
 
     const { checkMail } = await loadMailmon();
