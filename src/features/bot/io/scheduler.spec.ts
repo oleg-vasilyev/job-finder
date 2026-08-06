@@ -141,6 +141,52 @@ describe("createScheduler()", () => {
       expect(alerts.noteSuccess).toHaveBeenCalledWith("telegram");
     });
 
+    it("should treat a refusal as a failure, not as an empty poll", async () => {
+      telegram.getUpdatesSpy.mockResolvedValue({ ok: false, error_code: 401, description: "Unauthorized" });
+
+      await scheduler().pollOnce();
+
+      expect(alerts.noteSuccess).not.toHaveBeenCalled();
+    });
+
+    it("should name the code and the reason Telegram refused with", async () => {
+      telegram.getUpdatesSpy.mockResolvedValue({ ok: false, error_code: 401, description: "Unauthorized" });
+
+      await scheduler().pollOnce();
+
+      expect(logger.errorSpy).toHaveBeenCalledWith(
+        "poll error — getUpdates refused with 401: Unauthorized"
+      );
+    });
+
+    it("should back off after a refusal, which otherwise spins against the API", async () => {
+      telegram.getUpdatesSpy.mockResolvedValue({ ok: false, error_code: 409, description: "Conflict" });
+
+      await scheduler().pollOnce();
+
+      expect(sleeping.waits()).toEqual([POLL_RETRY_MS]);
+    });
+
+    it("should report a refusal so a revoked token reaches the user", async () => {
+      telegram.getUpdatesSpy.mockResolvedValue({ ok: false, error_code: 401, description: "Unauthorized" });
+
+      await scheduler().pollOnce();
+
+      expect(alerts.noteFailure).toHaveBeenCalledWith("telegram", expect.any(Error));
+    });
+
+    it("should dispatch nothing out of a refused poll", async () => {
+      telegram.getUpdatesSpy.mockResolvedValue({
+        ok: false,
+        error_code: 401,
+        result: [update(5)],
+      });
+
+      await scheduler().pollOnce();
+
+      expect(dispatcher.handle).not.toHaveBeenCalled();
+    });
+
     it("should not throw when the poll fails", async () => {
       telegram.getUpdatesSpy.mockRejectedValue(new Error("fetch failed"));
 

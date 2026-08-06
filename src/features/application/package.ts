@@ -29,8 +29,8 @@ export async function makePackage(job: JobRecord): Promise<string> {
   const tailoring = requestTailoring(job);
   const dir = writePackageFolder(job, profile, tailoring);
 
-  jobs.savePackageDir(job.id, dir);
   await attachPackageToCard({ ...job, package_dir: dir });
+  jobs.savePackageDir(job.id, dir);
 
   log.info(`done → ${dir}`);
 
@@ -38,14 +38,11 @@ export async function makePackage(job: JobRecord): Promise<string> {
 }
 
 export async function presentForApproval(job: JobRecord): Promise<void> {
-  if (!job.package_dir) {
-    await makePackage(job);
-    job = jobs.byId(job.id)!;
-  }
+  const prepared = job.package_dir ? job : { ...job, package_dir: await makePackage(job) };
 
-  await scanAndCommentForm(job);
-  await sendApprovalCard(job);
-  jobs.markApprovalNotified(job.id);
+  await scanAndCommentForm(prepared);
+  await sendApprovalCard(prepared);
+  jobs.markApprovalNotified(prepared.id);
 }
 
 export async function makePackages(): Promise<PackageTally> {

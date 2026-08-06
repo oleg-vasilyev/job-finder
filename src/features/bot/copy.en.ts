@@ -64,7 +64,12 @@ export const copy = {
 
   dragged: (column: string, title: string, company: string) =>
     `Dragged into "${column}": ${title} — ${company}. Preparing…`,
-  couldNotPrepare: (id: string, reason: string) => `Couldn't prepare #${id}: ${reason}`,
+  couldNotPrepare: (id: string, reason: string, column: string) =>
+    [
+      `Couldn't prepare #${id}: ${reason}`,
+      "",
+      `Drag the card out of "${column}" and back in to try again.`,
+    ].join("\n"),
 
   checkNeedsYou: (name: string, reason: string) =>
     `${name} is failing:\n${reason}\n\nThis one needs you — the bot can't fix it by retrying.`,

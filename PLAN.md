@@ -252,7 +252,16 @@ take the rest with it.
 - **A form scan that fails is reported inside the card comment, not thrown.**
   The reason belongs where the candidate will look for it, and a form that could
   not be read must not stop the approval card from going out — the package is
-  still worth approving.
+  still worth approving. That only holds if the model's reply is *coerced*: a
+  reply that is not a list parsed cleanly, and then broke the comment builder
+  outside the try that exists to catch exactly this, so no comment was posted
+  and no approval card was sent.
+- **The package is attached to the card before the folder is recorded.** The
+  other order looks harmless and is not: `presentForApproval` rebuilds nothing
+  once `package_dir` is set, so one failed attach meant the card never got its
+  PDF on any later pass while the approval message still said the materials
+  were on it. Recording last costs a second model call if the attach fails, and
+  buys a state that cannot silently disagree with the card.
 - **Sending an alert never throws.** An alert reports that something is broken;
   if it could take down the loop it is reporting on, the first failure would
   cost every subsequent report.
@@ -269,6 +278,25 @@ take the rest with it.
   will not answer costs its own postings, and a posting the database refuses
   costs only itself, which is what a url-less record from Remotive used to cost
   the whole pass.
+- **A card that could not be prepared is reported once, and re-dragging is how
+  you retry.** The Ready-to-approve column is read every minute, and
+  `approval_notified_at` is what stops the same card being announced twice — so
+  a package that fails before that flag is set announces itself again a minute
+  later, and a Chrome that is missing rather than merely busy does it until
+  somebody looks at the phone. The flag is now set before the bot speaks, not
+  after, which costs one thing and buys another: a transient failure is no
+  longer retried on its own, so the message says to drag the card out of the
+  column and back in. That already clears the flag —
+  `clearApprovalFlagExcept` runs on every board check — so the retry path is
+  the one the player was using anyway.
+- **A refusal from Telegram is a failure, not an empty poll.** `getUpdates`
+  resolves `{ ok: false }` rather than throwing, and the poll loop read
+  `result` straight out of the envelope: a revoked token or a second running
+  instance produced no updates, no error, and a `noteSuccess` that cleared the
+  failure record — so the `while (true)` hammered the API with no backoff and
+  nothing ever reached the user. This is the hazard named at the end of [What
+  retries](#what-retries-and-what-deliberately-does-not), in the one caller
+  that had to get it right.
 - **A stage that swallows a failure still ends the pass non-zero.** Collecting,
   scoring and packaging each carry on past one — a dead source must not cost the
   other three, and a scoring batch that was lost is picked up by the next pass,

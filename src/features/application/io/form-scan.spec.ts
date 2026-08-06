@@ -207,6 +207,45 @@ describe("scanAndCommentForm()", () => {
     expect((outcomeRendered() as { fieldCount: number }).fieldCount).toBe(3);
   });
 
+  it("should report a reply that is not a list as a failed scan, not crash the comment", async () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue({ label: "Full name", answer: "Alex Doe" });
+
+    await scanAndCommentForm(job());
+
+    expect((outcomeRendered() as { kind: string }).kind).toBe("failed");
+  });
+
+  it("should say how many fields went unanswered when the reply was unusable", async () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue("I could not read that form.");
+
+    await scanAndCommentForm(job());
+
+    expect((outcomeRendered() as { reason: string }).reason).toBe(
+      "no usable answers came back for 1 fields"
+    );
+  });
+
+  it("should still comment on the card when the reply was unusable", async () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue(null);
+
+    await scanAndCommentForm(job());
+
+    expect(postCardCommentSpy).toHaveBeenCalled();
+  });
+
+  it("should drop an answer with no label rather than pass it to the comment", async () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue([
+      { answer: "no label" },
+      { label: "Email", answer: "a@b.c" },
+    ]);
+
+    await scanAndCommentForm(job());
+
+    expect((outcomeRendered() as { answers: unknown[] }).answers).toEqual([
+      { label: "Email", answer: "a@b.c" },
+    ]);
+  });
+
   it("should report a browser failure as a failed scan rather than throw", async () => {
     extractFormFieldsSpy.mockRejectedValue(new Error("Timeout 45000ms exceeded"));
 

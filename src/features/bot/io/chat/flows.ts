@@ -112,12 +112,18 @@ export async function watchReadyToApprove(): Promise<void> {
       continue;
     }
 
+    jobs.markApprovalNotified(job.id);
+
     try {
       await sendTelegram(copy.dragged(COLUMNS.readyToApprove, job.title, job.company));
       await presentForApproval(job);
     } catch (e) {
       await sendTelegram(
-        copy.couldNotPrepare(String(job.id), (e as Error).message.slice(NOTHING, ERROR_CHARS_IN_CHAT))
+        copy.couldNotPrepare(
+          String(job.id),
+          (e as Error).message.slice(NOTHING, ERROR_CHARS_IN_CHAT),
+          COLUMNS.readyToApprove
+        )
       );
     }
   }

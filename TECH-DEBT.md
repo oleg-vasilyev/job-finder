@@ -180,41 +180,12 @@ bodies are attacker-authorable text embedded in those prompts, prompt
 injection has a concrete write path to the board and the `status` column.
 Validate the returned id against the batch/list that was sent.
 
-### A failed Trello attach is skipped forever, and the user is told all is well
+### The tailoring reply is asserted rather than coerced
 
-`application/package.ts` persists `savePackageDir` *before*
-`attachPackageToCard`; `presentForApproval` skips `makePackage` whenever
-`package_dir` is set. One failed attach (any Trello error, or the "no PDF"
-throw) means the card never gets the PDF/comment/column move on any retry,
-while the approval card still says the materials are on the card. Persist the
-dir only after the attach, or track the attach separately.
-
-### The poll loop spins hot when Telegram answers `ok:false`
-
-`bot/io/scheduler.ts` destructures `result` from `getUpdates` without checking
-the envelope, notes success, and returns without sleeping. On a 401 (revoked
-token) or 409 (second instance) the `while (true)` in `telegram-listener.ts`
-hammers the API with no backoff and no alert — `noteSuccess` actively clears
-the failure record. The 10 s backoff covers only thrown network errors, and
-the spec never mocks a refusal.
-
-### A stuck package spams two messages per minute, forever
-
-`bot/io/chat/flows.ts` (`watchReadyToApprove`) sends `copy.dragged` and runs
-`presentForApproval` for every not-yet-notified card each board check
-(60 s interval). A persistent packaging failure (Chrome missing, CLI failing)
-re-sends "Dragged into…" plus "could not prepare" every minute indefinitely.
-The `alerts` dedup machinery exists in the same feature and is unused here.
-
-### `form-scan` asserts the model's JSON, bypassing its own failure path
-
-`application/io/form-scan.ts` does `parseJsonReply(...) as FormAnswer[]`. A
-non-array reply parses fine and crashes later in `formScanComment` — outside
-the try/catch that exists to turn failures into the "fill manually" comment.
-No comment is posted, the approval card is never sent, and the job re-spends a
-browser launch and a model call every pass. Same class: `as Tailoring` in
-`package.ts` and `io/card-attachment.ts` — a reply missing a field crashes
-mid-package leaving a half-written folder. Coerce like `toCvProfile` does.
+`package.ts` does `parseJsonReply(...) as Tailoring` and
+`io/card-attachment.ts` does the same reading `tailoring.json` back off disk. A
+reply missing a field crashes mid-package and leaves a half-written folder.
+Coerce like `toCvProfile` and `toFormAnswers` do.
 
 ### The setup wizard can destroy working credentials
 
@@ -298,8 +269,7 @@ prompt that tagged content is data, and validate everything echoed back.
   `CSS.escape` — one exotic field id throws and degrades the whole scan.
 - `application/package.ts` + `flows.ts`: on retry after a failed approval
   send, the form-answers comment is posted again (no dedupe, unlike the
-  package comment), plus another Chrome launch and model call per pass;
-  `jobs.byId(job.id)!` non-null assertion.
+  package comment), plus another Chrome launch and model call per pass.
 - `sources/domain/ats-jobs.ts`: `new Date(createdAt as number).toISOString()`
   throws on garbage, and the catch discards the entire board's postings.
 - `sources/domain/linkedin-description.ts`: lazy capture stops at the first
@@ -335,7 +305,7 @@ prompt that tagged content is data, and validate everything echoed back.
   (`"scored"`, `"skipped"`; `JobStatus.Declined` is used nowhere — drift),
   `scripts/close-job.ts` (`"closed"`, unlinted because named-states covers
   only `src/`), `application/domain/tailoring.ts` (`"en" | "ru"` vs
-  `CvLanguage`), `form-scan.ts` (re-spells every `FormScan` literal), and the
+  `CvLanguage`), and the
   callback action names `approve/decline/done/cancel` spelled in three files
   across two features with no shared table.
 - Source names (`"linkedin-guest"`, `"remotive"`, `"remoteok"`) are spelled in

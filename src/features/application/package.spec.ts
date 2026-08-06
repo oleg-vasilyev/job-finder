@@ -221,6 +221,32 @@ describe("makePackage()", () => {
 
     expect(sendApprovalCardSpy).not.toHaveBeenCalled();
   });
+
+  it("should not record the folder when the card refused the attachment", async () => {
+    attachPackageToCardSpy.mockRejectedValue(new Error("HTTP 413 for Trello attach cv.pdf"));
+
+    const { makePackage } = await loadPackage();
+    await expect(makePackage(job())).rejects.toThrow("413");
+
+    expect(repository.jobs.savePackageDir).not.toHaveBeenCalled();
+  });
+
+  it("should attach before recording, so a refused attach is retried whole", async () => {
+    const order: string[] = [];
+    attachPackageToCardSpy.mockImplementation(() => {
+      order.push("attach");
+
+      return Promise.resolve(undefined);
+    });
+    repository.jobs.savePackageDir.mockImplementation(() => {
+      order.push("record");
+    });
+
+    const { makePackage } = await loadPackage();
+    await makePackage(job());
+
+    expect(order).toEqual(["attach", "record"]);
+  });
 });
 
 describe("presentForApproval()", () => {

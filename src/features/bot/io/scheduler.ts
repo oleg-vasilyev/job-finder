@@ -1,5 +1,5 @@
 import { createLogger } from "#shared/logging/logger.ts";
-import { getUpdates } from "#shared/telegram/telegram-client.ts";
+import { getUpdates, type TelegramEnvelope, type Update } from "#shared/telegram/telegram-client.ts";
 import { sleep } from "#shared/timing/sleep.ts";
 import { sendDailyReportIfDue } from "#digest/daily.ts";
 import { checkMail } from "#mail/mailmon.ts";
@@ -15,6 +15,9 @@ const log = createLogger("listener");
 const POLL_RETRY_MS = 10000;
 
 const FIRST_OFFSET = 0;
+
+const refusalOf = (envelope: TelegramEnvelope<Update[]>): string =>
+  `getUpdates refused with ${String(envelope.error_code)}: ${String(envelope.description)}`;
 
 export interface Scheduler {
   pollOnce(): Promise<void>;
@@ -48,8 +51,12 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
   return {
     async pollOnce(): Promise<void> {
       try {
-        const { result } = await getUpdates(offset);
-        for (const update of result ?? []) {
+        const envelope = await getUpdates(offset);
+        if (!envelope.ok) {
+          throw new Error(refusalOf(envelope));
+        }
+
+        for (const update of envelope.result ?? []) {
           offset = update.update_id + 1;
           await dispatcher.handle(update);
         }

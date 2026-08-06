@@ -459,7 +459,7 @@ describe("watchReadyToApprove()", () => {
 
     await watchReadyToApprove();
 
-    expect(textsSent()).toContain("Couldn't prepare #7: chrome is missing");
+    expect(textsSent()[1]).toContain("Couldn't prepare #7: chrome is missing");
   });
 
   it("should cut a runaway failure message", async () => {
@@ -469,7 +469,29 @@ describe("watchReadyToApprove()", () => {
 
     await watchReadyToApprove();
 
-    expect(textsSent()[1]).toHaveLength("Couldn't prepare #7: ".length + ERROR_TRUNC);
+    const [firstLine] = (textsSent()[1] ?? "").split("\n");
+
+    expect(firstLine).toHaveLength("Couldn't prepare #7: ".length + ERROR_TRUNC);
+  });
+
+  it("should say how to try again, the card being the only way back in", async () => {
+    trello.trelloSpy.mockResolvedValue([{ id: "card-1" }]);
+    repository.jobs.awaitingApprovalByCard.mockReturnValue(job());
+    presentForApprovalSpy.mockRejectedValue(new Error("chrome is missing"));
+
+    await watchReadyToApprove();
+
+    expect(textsSent()[1]).toContain('Drag the card out of "Ready to approve" and back in');
+  });
+
+  it("should mark the card spoken for before speaking, not after", async () => {
+    trello.trelloSpy.mockResolvedValue([{ id: "card-1" }]);
+    repository.jobs.awaitingApprovalByCard.mockReturnValue(job());
+    presentForApprovalSpy.mockRejectedValue(new Error("chrome is missing"));
+
+    await watchReadyToApprove();
+
+    expect(repository.jobs.markApprovalNotified).toHaveBeenCalledWith(7);
   });
 
   it("should carry on to the next card after one fails", async () => {
