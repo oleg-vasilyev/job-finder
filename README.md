@@ -255,7 +255,7 @@ conventions, [PLAN.md](PLAN.md) has what the bot does and why, and
 | `npm run typecheck` | `tsc --noEmit` — there is no build step |
 | `npm run docs:check` | resolves every link between these documents |
 | `npm test` | every spec once |
-| `npm run test:unit` | the same, without the one integration spec |
+| `npm run test:unit` | the same, without the integration specs |
 | `npm run test:watch` | re-runs as you edit |
 | `npm run test:coverage` | coverage, written to `reports/` |
 | `npm run test:mutation` | raw Stryker; give it a `-- --mutate <slice>` or it times out |

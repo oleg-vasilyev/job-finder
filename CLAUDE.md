@@ -215,8 +215,8 @@ Three facts shape the source tree; the rest is the `write-a-spec` skill.
   the real module in silence — `{id: 1}` stood in for a `BoardedJob` for months.
 - **A spec tests one file, and everything that file imports is mocked.**
   Third-party code is never exercised in a unit — the one rule with no
-  exceptions. An integration spec is written only when the seam between systems
-  is itself under test, and is named `*.integration.spec.ts`. There is one.
+  exceptions. So a fact belonging to the dependency can only live in an
+  `*.integration.spec.ts`; the `write-a-spec` skill has the four and the bar.
 
 ## Checks
 

@@ -107,7 +107,31 @@ Only if none of those apply is it a missing test.
 
 ## Integration specs
 
-Written only when the seam between systems is itself under test, named
-`*.integration.spec.ts`. There is one — `sqlite-repository.integration.spec.ts`,
-which runs against a real temporary SQLite because its whole job is the SQL. The
-bar for a second is a bug that got through the units.
+Named `*.integration.spec.ts`, and excluded by `npm run test:unit`. There are
+four:
+
+| Spec | The seam |
+|---|---|
+| `sqlite-repository.integration.spec.ts` | the SQL itself, against a temporary database |
+| `schema.integration.spec.ts` | migrating a database that already exists |
+| `config-examples.integration.spec.ts` | the settings and profile a new user is handed |
+| `claude-cli.integration.spec.ts` | `spawnSync` with `shell: true`, against a shim on `PATH` |
+
+**The bar is not "a bug got through the units" — it is that a unit cannot state
+the fact at all.** Because everything a unit imports is mocked, a unit can only
+assert *our guess* about a dependency, and a wrong guess stays green forever.
+Proved deliberately: `schema.ts` decides a column already exists by matching
+`/duplicate column name/i` against SQLite's own wording. Change that regex and
+the faked message in `schema.spec.ts` together, and the unit passes while every
+restart after the first would throw. Only the integration spec notices.
+
+So the question to ask is **whose fact is this?** Ours — a unit. The
+dependency's, the operating system's, or a file we ship — an integration spec,
+and only for that fact. Three shapes are already worked out and worth copying:
+a real temporary file cleaned up in `afterEach` (SQLite, including the `-wal`
+and `-shm` companions), reading a **tracked** file rather than a gitignored one
+so a fresh clone behaves the same, and putting a shim first on `PATH` to make a
+subprocess answerable.
+
+A seam needing a live account or a downloaded browser is **not** one of these —
+IMAP, Trello and Chrome stay mocked. `TECH-DEBT.md` records why.
