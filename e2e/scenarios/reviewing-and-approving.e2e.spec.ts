@@ -69,3 +69,40 @@ describeScenario(
     });
   }
 );
+
+describeScenario(
+  "a job waiting in Review is declined",
+  {
+    jobs: [{ title: "WordPress Developer", company: "Globex", score: 41, column: "Review" }],
+  },
+  (world) => {
+    it("should list it whatever the score says, because the column is the queue", async () => {
+      await world.say("/review");
+
+      expect(world.lastText()).toContain("WordPress Developer");
+    });
+
+    it("should say it took the decline, without making the operator wait", async () => {
+      await world.tap("🚫 Decline");
+
+      expect(world.lastAnswer()).toBe("Declined");
+    });
+
+    it("should archive the card rather than leave it in the queue", () => {
+      expect(world.columnOf(world.seeded()[0]!.cardId)).toBe("Rejected / Archived");
+    });
+
+    it("should record the job as skipped, so nothing picks it up again", () => {
+      expect(world.stored(world.seeded()[0]!.jobId).status).toBe("skipped");
+    });
+
+    it("should rewrite the message it was tapped on, leaving no button behind", () => {
+      expect(world.messages().some((message) => message.text.includes("🚫 Declined"))).toBe(true);
+      expect(world.captionsOn("🚫 Decline")).toEqual([]);
+    });
+
+    it("should never have built a package for a job nobody wanted", () => {
+      expect(world.commentsOn(world.seeded()[0]!.cardId)).toEqual([]);
+    });
+  }
+);

@@ -167,6 +167,14 @@ prose about a change that has nothing new to say.
 The judgement call is honest sizing, so name the size **before** starting, in one
 line, and let the user shrink it.
 
+**A plan agreed is a plan authorised.** When a multi-phase plan has been approved,
+run every phase of it — including the ones the plan called "next" — without
+stopping to ask whether to continue. A phase boundary is a place to *report*, not
+a place to seek permission that was already given. What still justifies stopping
+is short and does not grow: an irreversible or outward-facing action, a product
+decision with two defensible answers (which belonged in the planning round), or a
+real blocker. "Shall I do the next phase?" is none of those.
+
 ## A new gate is not finished until it has been shown to fail
 
 Whatever the gate is — a lint zone, a docs check, a coverage floor — break

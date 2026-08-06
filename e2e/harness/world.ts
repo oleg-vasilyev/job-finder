@@ -33,6 +33,8 @@ const LOG_LEVEL = "warn";
 
 const NOTHING = 0;
 
+const POLLS_BEFORE_CHECKS_ARE_DONE = 2;
+
 const worker = process.env["VITEST_WORKER_ID"];
 
 const port = portForWorker(worker);
@@ -97,18 +99,22 @@ const DEFAULT_SCORE = 82;
 export const createWorld = (): World => {
   let seeded: SeededCard[] = [];
 
-  const waitUntilPolling = async (): Promise<void> => {
+  // The listener loops poll → due checks → poll, so the second poll is proof the
+  // first round of scheduled checks has finished. Waiting for it is what lets a
+  // scenario seed a card into "Ready to approve" and find that the bot has
+  // already noticed by the time the first case runs.
+  const waitUntilChecked = async (): Promise<void> => {
     const start = Date.now();
 
     while (Date.now() - start < READY_TIMEOUT_MS) {
-      if (telegram.polling()) {
+      if (telegram.polls() >= POLLS_BEFORE_CHECKS_ARE_DONE) {
         return;
       }
 
       await sleep(POLL_MS);
     }
 
-    throw new Error(`the bot never asked for updates\n${bot?.output() ?? ""}`);
+    throw new Error(`the bot never got through a poll\n${bot?.output() ?? ""}`);
   };
 
   const settle = async (): Promise<void> => {
@@ -138,7 +144,7 @@ export const createWorld = (): World => {
 
   const startFresh = async (): Promise<void> => {
     bot = startBot({ origin, dbPath, logLevel: LOG_LEVEL, echo: false });
-    await waitUntilPolling();
+    await waitUntilChecked();
   };
 
   const stopBot = async (): Promise<void> => {

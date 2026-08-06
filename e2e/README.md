@@ -9,6 +9,17 @@ and a fake board on the other end.
 Run it with `npm run e2e`. It is **not a gate yet** — it becomes one when the
 scenarios have gone a while without failing for reasons of their own.
 
+Five scenarios, covering every button the bot puts in a chat and every state a
+job passes through by hand:
+
+| Scenario | What it plays |
+|---|---|
+| a job waiting in Review is approved | `/review`, Approve, the card moves, the approval card arrives |
+| …is declined | Decline, the card is archived, the job is skipped, no package is built |
+| a card dragged into Ready to approve is applied for | the board check notices unprompted, then Applied |
+| an approval is cancelled with a reason | Cancel, the bot asks, a plain message answers, the reason lands on the card |
+| the bot with nothing on the board | the empty column, `/help`, `/start`, a message that asks for nothing |
+
 ## The separation is structural, not a convention to remember
 
 - It lives at the repository root — not in `src/`, not in `scripts/`. It has its

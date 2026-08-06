@@ -16,6 +16,12 @@ const FIRST_CARD = 1;
 
 const FIRST_ACTION = 1;
 
+// How many path segments each shape has: /cards is the collection, /cards/<id> is
+// one card. Named because `parts.length === 2` reads as arithmetic, not as a route.
+const THE_COLLECTION = 1;
+
+const ONE_CARD = 2;
+
 export interface TrelloCard {
   readonly id: string;
   name: string;
@@ -54,11 +60,12 @@ export const createFakeTrello = (): FakeTrello => {
     cards.find((card) => card.id === id);
 
   const addCard = (name: string, column: string): TrelloCard => {
+    const id = `card-${String(nextCard++)}`;
     const card = {
-      id: `card-${String(nextCard++)}`,
+      id,
       name,
       idList: listIdFor(column),
-      shortUrl: `https://trello.test/c/card-${String(nextCard - FIRST_CARD)}`,
+      shortUrl: `https://trello.test/c/${id}`,
     };
 
     cards = [...cards, card];
@@ -98,7 +105,7 @@ export const createFakeTrello = (): FakeTrello => {
       return undefined;
     }
 
-    if (parts.length === FIRST_CARD && method === "POST") {
+    if (parts.length === THE_COLLECTION && method === "POST") {
       return addCard(String(payload["name"] ?? ""), String(payload["idList"] ?? ""));
     }
 
@@ -123,13 +130,13 @@ export const createFakeTrello = (): FakeTrello => {
       return method === "GET" ? [] : {};
     }
 
-    if (parts.length === 2 && method === "PUT") {
+    if (parts.length === ONE_CARD && method === "PUT") {
       card.idList = String(payload["idList"] ?? card.idList);
 
       return card;
     }
 
-    return parts.length === 2 ? card : undefined;
+    return parts.length === ONE_CARD ? card : undefined;
   };
 
   return {

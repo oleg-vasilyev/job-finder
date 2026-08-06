@@ -23,7 +23,7 @@ const CHAT_ID = -100777;
 
 const OPERATOR = { id: 777, first_name: "Oleg" };
 
-const LONGEST_POLL_MS = 2000;
+const LONGEST_POLL_MS = 500;
 
 const LONGEST_TEXT = 4096;
 
@@ -56,6 +56,7 @@ export interface FakeTelegram {
   pendingUpdates(): number;
   msSinceLastEffect(): number;
   polling(): boolean;
+  polls(): number;
 }
 
 const botInfo = { id: BOT_ID, is_bot: true, first_name: "JobFinder", username: "job_finder_e2e" };
@@ -118,6 +119,7 @@ export const createFakeTelegram = (): FakeTelegram => {
   let scenario = NOTHING;
   let lastEffectAt = Date.now();
   let everPolled = false;
+  let pollCount = NOTHING;
 
   const effect = (): void => {
     lastEffectAt = Date.now();
@@ -133,6 +135,7 @@ export const createFakeTelegram = (): FakeTelegram => {
     switch (method) {
       case "getUpdates":
         everPolled = true;
+        pollCount += 1;
 
         return good(await updates.take(LONGEST_POLL_MS));
 
@@ -225,6 +228,7 @@ export const createFakeTelegram = (): FakeTelegram => {
       scenario += 1;
       answered = [];
       everPolled = false;
+      pollCount = NOTHING;
     },
 
     messages: () => messagesIn(log, scenario),
@@ -240,6 +244,8 @@ export const createFakeTelegram = (): FakeTelegram => {
     msSinceLastEffect: () => Date.now() - lastEffectAt,
 
     polling: () => everPolled,
+
+    polls: () => pollCount,
   };
 };
 
