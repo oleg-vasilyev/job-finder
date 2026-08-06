@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { htmlToPdf } from "#shared/chrome-pdf/chrome-pdf.ts";
 import { config } from "#shared/config/config-instance.ts";
-import { rootDir } from "#shared/config/env.ts";
+import { homeDir } from "#shared/config/env.ts";
 import { packageSlug } from "#application/domain/package-slug.ts";
 import { renderCvHtml } from "#application/render/cv-html.ts";
 import { formAnswersFile } from "#application/render/package-comment.ts";
@@ -19,7 +19,7 @@ export function writePackageFolder(
   tailoring: Tailoring
 ): string {
   const companySlug = packageSlug(job.company);
-  const dir = resolve(rootDir, config.packages.outDir, `${job.id}-${companySlug}`);
+  const dir = resolve(homeDir, config.packages.outDir, `${job.id}-${companySlug}`);
   mkdirSync(dir, { recursive: true });
 
   writeFileSync(

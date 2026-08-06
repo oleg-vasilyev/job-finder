@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { uploadedFileIn } from "./fake-trello/uploaded-file.ts";
 import type { FakeTelegram } from "./fake-telegram/fake-telegram.ts";
 import type { FakeTrello } from "./fake-trello/fake-trello.ts";
 
@@ -18,6 +19,11 @@ const BOT_API_PATH = /^\/bot[^/]+\/([A-Za-z]+)$/;
 
 const TRELLO_PREFIX = "/trello";
 
+const MULTIPART = "multipart/form-data";
+
+// A file upload is the one body that is not JSON. It is read back into what a
+// board would know about it — a name, a type and a size — so the multipart the
+// bot builds has to be well formed for the attachment to arrive at all.
 const readBody = async (request: IncomingMessage): Promise<unknown> => {
   const chunks: Buffer[] = [];
 
@@ -29,6 +35,12 @@ const readBody = async (request: IncomingMessage): Promise<unknown> => {
 
   if (body.length === NOTHING) {
     return {};
+  }
+
+  const contentType = request.headers["content-type"] ?? "";
+
+  if (contentType.startsWith(MULTIPART)) {
+    return uploadedFileIn(body, contentType) ?? {};
   }
 
   try {
@@ -48,7 +60,18 @@ export interface Fakes {
   readonly trello: FakeTrello;
 }
 
-export const startFakeServer = (fakes: Fakes, port: number): Promise<Server> => {
+const POLLING = "getUpdates";
+
+// Every request except the long poll is the bot doing something, and that is what
+// a verb waits to stop. Noticing it here rather than inside the Telegram fake is
+// what lets a scenario survive the packaging path: building a package is a long
+// stretch of Trello calls and two blocking subprocesses, with not one message
+// sent — silence that would otherwise read as "the bot has finished".
+export const startFakeServer = (
+  fakes: Fakes,
+  port: number,
+  onWork: () => void
+): Promise<Server> => {
   const server = createServer((request, response) => {
     void (async () => {
       const url = request.url ?? "";
@@ -57,10 +80,16 @@ export const startFakeServer = (fakes: Fakes, port: number): Promise<Server> => 
 
       const botMethod = BOT_API_PATH.exec(url.split("?")[0] ?? "")?.[1];
       if (botMethod !== undefined) {
+        if (botMethod !== POLLING) {
+          onWork();
+        }
+
         send(response, OK, await fakes.telegram.call(botMethod, body as Record<string, unknown>));
 
         return;
       }
+
+      onWork();
 
       if (url.startsWith(TRELLO_PREFIX)) {
         const answered = fakes.trello.call(method, url.slice(TRELLO_PREFIX.length), body);

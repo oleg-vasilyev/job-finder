@@ -2,12 +2,12 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { loadEnv } from "#shared/config/env.ts";
-import { rootDir } from "#shared/config/env.ts";
+import { homeDir } from "#shared/config/env.ts";
 import { config } from "#shared/config/config-instance.ts";
 import { applySchema } from "#shared/repository/schema.ts";
 
 
-const dbFile = resolve(rootDir, loadEnv()["DB_PATH"] ?? config.dbPath);
+const dbFile = resolve(homeDir, loadEnv()["DB_PATH"] ?? config.dbPath);
 
 mkdirSync(dirname(dbFile), { recursive: true });
 

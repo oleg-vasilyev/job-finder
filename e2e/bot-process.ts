@@ -1,9 +1,15 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { resolve } from "node:path";
+import { delimiter, resolve } from "node:path";
+import { DATABASE_IN_HOME } from "./scratch-home.ts";
 
 // The real listener, started the way the scheduled task starts it, with every
 // outside world pointed at the world's own port. GMAIL_* is left unset on
 // purpose: the mail check then logs "skipping" and never opens a socket.
+//
+// Two of those worlds are subprocesses rather than sockets, and each is reached
+// its own way. Claude is looked up on PATH, so the scenario's shim goes first on
+// it. Chrome is named by an absolute path in settings.yaml, so the scratch home's
+// settings name the shim outright.
 
 const projectRoot = resolve(import.meta.dirname, "..");
 
@@ -15,7 +21,8 @@ const STOP_GRACE_MS = 3000;
 
 export interface BotOptions {
   readonly origin: string;
-  readonly dbPath: string;
+  readonly home: string;
+  readonly binDir: string;
   readonly logLevel: string;
   readonly echo: boolean;
 }
@@ -60,7 +67,9 @@ export const startBot = (options: BotOptions): BotProcess => {
       TRELLO_API_KEY: "e2e-key",
       TRELLO_TOKEN: "e2e-token",
       TRELLO_BOARD_ID: "e2e-board",
-      DB_PATH: options.dbPath,
+      JOB_FINDER_HOME: options.home,
+      DB_PATH: DATABASE_IN_HOME,
+      PATH: `${options.binDir}${delimiter}${process.env["PATH"] ?? ""}`,
       LOG_LEVEL: options.logLevel,
       GMAIL_USER: "",
       GMAIL_APP_PASSWORD: "",

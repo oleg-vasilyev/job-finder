@@ -54,7 +54,6 @@ export interface FakeTelegram {
   answers(): readonly string[];
   commands(): readonly PublishedCommand[];
   pendingUpdates(): number;
-  msSinceLastEffect(): number;
   polling(): boolean;
   polls(): number;
 }
@@ -117,13 +116,8 @@ export const createFakeTelegram = (): FakeTelegram => {
   let answered: readonly string[] = [];
   let commands: readonly PublishedCommand[] = [];
   let scenario = NOTHING;
-  let lastEffectAt = Date.now();
   let everPolled = false;
   let pollCount = NOTHING;
-
-  const effect = (): void => {
-    lastEffectAt = Date.now();
-  };
 
   const post = (text: string, buttons: ButtonRows): Record<string, unknown> => {
     log = withMessage(log, { scenario, author: botInfo.first_name, fromBot: true, text, buttons });
@@ -145,8 +139,6 @@ export const createFakeTelegram = (): FakeTelegram => {
         return good(true);
 
       case "sendMessage": {
-        effect();
-
         const text = String(payload["text"]);
         const buttons = buttonRowsOf(payload["reply_markup"]);
 
@@ -154,8 +146,6 @@ export const createFakeTelegram = (): FakeTelegram => {
       }
 
       case "editMessageText": {
-        effect();
-
         const messageId = Number(payload["message_id"]);
         const target = messageWithId(log, messageId);
         const text = String(payload["text"]);
@@ -240,8 +230,6 @@ export const createFakeTelegram = (): FakeTelegram => {
     commands: () => commands,
 
     pendingUpdates: () => updates.pending(),
-
-    msSinceLastEffect: () => Date.now() - lastEffectAt,
 
     polling: () => everPolled,
 

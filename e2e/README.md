@@ -14,13 +14,14 @@ left, the board on the right, so a card can be seen leaving Review and arriving
 in Applied. It paces the run so a person can read it — `E2E_PACE_MS=300` to
 hurry it along, `E2E_OPEN=0` to leave the browser alone.
 
-Five scenarios, covering every button the bot puts in a chat and every state a
+Six scenarios, covering every button the bot puts in a chat and every state a
 job passes through by hand:
 
 | Scenario | What it plays |
 |---|---|
 | a job waiting in Review is approved | `/review`, Approve, the card moves, the approval card arrives |
 | …is declined | Decline, the card is archived, the job is skipped, no package is built |
+| a job with no package yet is approved | the whole build: the prompt, the folder, the PDF, the upload, the comments |
 | a card dragged into Ready to approve is applied for | the board check notices unprompted, then Applied |
 | an approval is cancelled with a reason | Cancel, the bot asks, a plain message answers, the reason lands on the card |
 | the bot with nothing on the board | the empty column, `/help`, `/start`, a message that asks for nothing |
@@ -41,24 +42,46 @@ job passes through by hand:
 
 ## What the bot talks to, and how each one is controlled
 
-Five outside worlds, and a scenario has to be able to predict all of them:
+Six outside worlds, and a scenario has to be able to predict all of them:
 
 | World | How the scenario controls it |
 |---|---|
 | Telegram | `TELEGRAM_API_ROOT` → the world's own port |
 | Trello | `TRELLO_API_ROOT` → the same port, under `/trello` |
-| The database | `DB_PATH` → a scratch file per Vitest worker |
+| Claude | a shim first on `PATH`, which is how `askClaude` finds the CLI |
+| Chrome | a shim named outright by the scratch home's `chromePath` |
 | Mail | `GMAIL_*` left empty, so the mail check logs "skipping" |
-| Claude, Chrome, playwright | not reached: a seeded job already carries a
-  `package_dir`, and `presentForApproval` skips the whole packaging path for one |
+| playwright | not reached: no scenario yet uses a url a form scan recognises |
 
-The last row is why round one needs only two fakes. A scenario that wants the
-packaging path will have to put a shim first on `PATH` — the same technique
-`claude-cli.integration.spec.ts` uses — and point `chromePath` at a stub.
+The two shims are reached differently because the bot reaches them differently,
+and that is worth keeping straight: Claude is *looked up* (`spawnSync` with
+`shell: true` and a bare `claude`), Chrome is *named* by a settings value. Only
+the first can be shimmed through `PATH`.
+
+Neither shim invents behaviour it was not asked for. The Claude one recognises
+the prompts the scenarios send and **exits non-zero on any other** — a fake that
+answers `{}` to anything turns a call nobody meant to make into a silently empty
+package. Both append what they were given to a `.jsonl` in the home, so a
+scenario can assert what the bot *asked* and not only what it did with the answer.
+
+## The scratch home
+
+`JOB_FINDER_HOME` points the bot at `data/e2e-home-<worker>/`: its settings, its
+profile, its database, its `out/` and the two shims. It is inside the checkout —
+under gitignored `data/` — but nothing outside it is written. The folder is
+deleted whole before the first scenario, and `out/` and the shim logs are deleted
+again before each one, so a scenario that asserts "one package folder" is not
+counting the last scenario's.
+
+That is not only tidiness. Before it existed the bot under test read the real
+`config/settings.yaml` and `profile/profile.yaml`, so the score thresholds and CV
+facts of whoever ran the gate were quietly part of every assertion. The profile in
+here is deliberately *not* the shipped example: a scenario that finds "Nova" in a
+cover letter has proof the bot read this file.
 
 ## One world per worker, and it outlives the file
 
-A world is a port, a bot process and a database file, all three named by
+A world is a port, a bot process and a home folder, all three named by
 `VITEST_WORKER_ID`. `isolate: false` in the Vitest config is load-bearing: with
 isolation the module registry is rebuilt per file, so the world would be created
 again per scenario file and race itself for the port.
@@ -117,8 +140,22 @@ are FoolProof's scars, inherited rather than re-earned.
 
 ## Settling: how a verb knows the bot has finished
 
-Each verb waits until the fake has no pending updates *and* has seen no Bot API
-call for `QUIET_MS`. That belief holds only while the longest pause the bot takes
-inside one piece of work is shorter than `QUIET_MS` — `/review` sleeps between
-cards — so `settling.ts` reads `REVIEW_THROTTLE_MS` out of the source as text and
-refuses to run if it has grown past the window. A silent coupling made loud.
+Each verb waits until there are no pending updates *and* nothing has reached the
+fake server for `QUIET_MS`. **Any** call counts, Trello's as much as Telegram's:
+"quiet" has to mean the bot reached nothing at all, because it spends whole
+stretches talking to the board with not one message sent. The Telegram-only
+definition this replaced was an accident of Telegram having been the first fake,
+and it would not survive a scenario that runs the search.
+
+That belief holds only while the longest pause the bot takes inside one piece of
+work is shorter than `QUIET_MS`. Two of those pauses are known and both were
+measured rather than guessed:
+
+- `/review` sleeps between cards, so `settling.ts` reads `REVIEW_THROTTLE_MS` out
+  of the source as text and refuses to run if it has grown past the window. A
+  silent coupling made loud.
+- Building a package blocks on two subprocesses — `spawnSync` for Claude, then
+  for Chrome — between moving the card and uploading the PDF. Measured at 213ms
+  against a 600ms window. Real subprocesses, so it is the one number here that
+  moves with the machine; if this folder ever starts flaking on a slow one, that
+  gap is the first place to look.

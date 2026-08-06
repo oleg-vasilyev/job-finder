@@ -5,25 +5,26 @@ import { createFakeTrello, type FakeTrello } from "../fake-trello/fake-trello.ts
 import { startFakeServer } from "../fake-server.ts";
 import {
   emptyTables,
-  forgetScratchDatabases,
-  resetDatabase,
   seedReportAlreadySent,
   seedScoredJob,
   storedJob,
   type StoredJob,
 } from "../scratch-database.ts";
+import { buildScratchHome } from "../scratch-home.ts";
 import { primeSchema } from "../schema-primer.ts";
-import { databaseForWorker, portForWorker } from "../world-ports.ts";
+import { homeForWorker, portForWorker } from "../world-ports.ts";
 import { pace, reportTo } from "../watch/watch-report.ts";
 import { QUIET_MS, throttleFitsQuiet } from "./settling.ts";
+import type { CardAttachment } from "../fake-trello/fake-trello.ts";
 import type { ChatMessage } from "../fake-telegram/chat-log.ts";
 import type { Verdict } from "../watch/watch-snapshot.ts";
 
 // One world per Vitest worker: a port, a fake Telegram, a fake board, a bot
-// process and a database file. The database is created once — by the bot itself,
-// applying its own schema — and only its rows are wiped between scenarios, so a
-// scenario can be seeded *before* the bot ever ticks. That ordering is what keeps
-// the daily digest from firing into a scenario that never asked for it.
+// process and a scratch home holding the bot's config, profile, database and
+// packages. The database is created once — by the bot itself, applying its own
+// schema — and only its rows are wiped between scenarios, so a scenario can be
+// seeded *before* the bot ever ticks. That ordering is what keeps the daily
+// digest from firing into a scenario that never asked for it.
 
 const POLL_MS = 25;
 
@@ -43,7 +44,11 @@ const port = portForWorker(worker);
 
 const origin = `http://127.0.0.1:${String(port)}`;
 
-const dbPath = databaseForWorker(worker);
+// Built and primed once per worker: the folder is deleted whole, the shims are
+// laid out in it, and the bot's own connection module writes the schema.
+const home = buildScratchHome(homeForWorker(worker));
+
+primeSchema(home.relative);
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
@@ -84,7 +89,14 @@ export interface World {
   commands(): readonly string[];
   columnOf(cardId: string): string;
   commentsOn(cardId: string): readonly string[];
+  attachmentsOn(cardId: string): readonly CardAttachment[];
   stored(jobId: number): StoredJob;
+  packageFolders(): readonly string[];
+  packagedFiles(): readonly string[];
+  packagedFile(name: string): string;
+  packagedBytes(name: string): number;
+  claudePrompts(): readonly string[];
+  chromeRenders(): readonly string[];
   botOutput(): string;
 }
 
@@ -96,7 +108,11 @@ let server: Server | null = null;
 
 let bot: BotProcess | null = null;
 
-let schemaReady = false;
+let lastWorkAt = Date.now();
+
+const noteWork = (): void => {
+  lastWorkAt = Date.now();
+};
 
 const DEFAULT_SCORE = 82;
 
@@ -160,9 +176,7 @@ export const createWorld = (): World => {
 
       drainedAt ??= Date.now();
 
-      const lastEffectAt = Date.now() - telegram.msSinceLastEffect();
-
-      if (Date.now() - Math.max(drainedAt, lastEffectAt) >= QUIET_MS) {
+      if (Date.now() - Math.max(drainedAt, lastWorkAt) >= QUIET_MS) {
         return;
       }
 
@@ -173,7 +187,13 @@ export const createWorld = (): World => {
   };
 
   const startFresh = async (): Promise<void> => {
-    bot = startBot({ origin, dbPath, logLevel: LOG_LEVEL, echo: false });
+    bot = startBot({
+      origin,
+      home: home.relative,
+      binDir: home.binDir,
+      logLevel: LOG_LEVEL,
+      echo: false,
+    });
     await waitUntilChecked();
   };
 
@@ -183,12 +203,12 @@ export const createWorld = (): World => {
   };
 
   const seed = (plan: WorldPlan): void => {
-    seedReportAlreadySent(dbPath);
+    seedReportAlreadySent(home.databasePath);
 
     seeded = plan.jobs.map((job) => {
       const card = trello.addCard(`${job.title} — ${job.company}`, job.column);
 
-      const jobId = seedScoredJob(dbPath, {
+      const jobId = seedScoredJob(home.databasePath, {
         title: job.title,
         company: job.company,
         url: job.url ?? `https://boards.example/${card.id}`,
@@ -210,19 +230,13 @@ export const createWorld = (): World => {
       currentVerdict = "running";
       currentDetail = null;
 
-      server ??= await startFakeServer({ telegram, trello }, port);
-
-      if (!schemaReady) {
-        forgetScratchDatabases();
-        resetDatabase(dbPath);
-        primeSchema(dbPath);
-        schemaReady = true;
-      }
+      server ??= await startFakeServer({ telegram, trello }, port, noteWork);
 
       await stopBot();
       trello.reset();
       telegram.beginScenario();
-      emptyTables(dbPath);
+      home.forgetLastScenario();
+      emptyTables(home.databasePath);
       seed(plan);
       await startFresh();
       await settle();
@@ -293,7 +307,21 @@ export const createWorld = (): World => {
 
     commentsOn: (cardId) => trello.commentsOn(cardId),
 
-    stored: (jobId) => storedJob(dbPath, jobId),
+    stored: (jobId) => storedJob(home.databasePath, jobId),
+
+    attachmentsOn: (cardId) => trello.attachmentsOn(cardId),
+
+    packageFolders: () => home.packageFolders(),
+
+    packagedFiles: () => home.packagedFiles(),
+
+    packagedFile: (name) => home.packagedFile(name),
+
+    packagedBytes: (name) => home.packagedBytes(name),
+
+    claudePrompts: () => home.claudePrompts(),
+
+    chromeRenders: () => home.chromeRenders(),
 
     botOutput: () => bot?.output() ?? "",
   };

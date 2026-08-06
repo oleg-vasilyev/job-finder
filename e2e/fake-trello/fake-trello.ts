@@ -1,6 +1,9 @@
-// A board that records. It holds lists, cards and comments, moves a card when
-// the bot asks, and answers where things are. It knows nothing about jobs — the
-// moment it does, a scenario is asserting against a second implementation.
+import { isUploadedFile, type UploadedFile } from "./uploaded-file.ts";
+
+// A board that records. It holds lists, cards, comments and attachments, moves a
+// card when the bot asks, and answers where things are. It knows nothing about
+// jobs — the moment it does, a scenario is asserting against a second
+// implementation.
 
 const COLUMN_NAMES = [
   "Inbox",
@@ -16,11 +19,15 @@ const FIRST_CARD = 1;
 
 const FIRST_ACTION = 1;
 
+const FIRST_ATTACHMENT = 1;
+
 // How many path segments each shape has: /cards is the collection, /cards/<id> is
 // one card. Named because `parts.length === 2` reads as arithmetic, not as a route.
 const THE_COLLECTION = 1;
 
 const ONE_CARD = 2;
+
+const ONE_ATTACHMENT = 4;
 
 export interface TrelloCard {
   readonly id: string;
@@ -36,6 +43,11 @@ interface CardAction {
   readonly text: string;
 }
 
+export interface CardAttachment extends UploadedFile {
+  readonly id: string;
+  readonly cardId: string;
+}
+
 export interface BoardColumn {
   readonly column: string;
   readonly cards: readonly { readonly id: string; readonly name: string }[];
@@ -46,6 +58,7 @@ export interface FakeTrello {
   addCard(name: string, column: string): TrelloCard;
   columnOf(cardId: string): string;
   commentsOn(cardId: string): string[];
+  attachmentsOn(cardId: string): CardAttachment[];
   board(): readonly BoardColumn[];
   reset(): void;
 }
@@ -59,8 +72,10 @@ const OK = 200;
 export const createFakeTrello = (): FakeTrello => {
   let cards: TrelloCard[] = [];
   let actions: CardAction[] = [];
+  let attachments: CardAttachment[] = [];
   let nextCard = FIRST_CARD;
   let nextAction = FIRST_ACTION;
+  let nextAttachment = FIRST_ATTACHMENT;
 
   const cardWithId = (id: string): TrelloCard | undefined =>
     cards.find((card) => card.id === id);
@@ -132,8 +147,29 @@ export const createFakeTrello = (): FakeTrello => {
         .map((action) => ({ id: action.id, type: action.type, data: { text: action.text } }));
     }
 
+    if (parts[2] === "attachments" && parts.length === ONE_ATTACHMENT && method === "DELETE") {
+      attachments = attachments.filter((attachment) => attachment.id !== parts[3]);
+
+      return {};
+    }
+
+    if (parts[2] === "attachments" && method === "POST") {
+      if (!isUploadedFile(body)) {
+        return undefined;
+      }
+
+      const stored = {
+        ...body,
+        id: `attachment-${String(nextAttachment++)}`,
+        cardId: card.id,
+      };
+      attachments = [...attachments, stored];
+
+      return stored;
+    }
+
     if (parts[2] === "attachments") {
-      return method === "GET" ? [] : {};
+      return attachments.filter((attachment) => attachment.cardId === card.id);
     }
 
     if (parts.length === ONE_CARD && method === "PUT") {
@@ -165,6 +201,8 @@ export const createFakeTrello = (): FakeTrello => {
     commentsOn: (cardId) =>
       actions.filter((action) => action.cardId === cardId).map((action) => action.text),
 
+    attachmentsOn: (cardId) => attachments.filter((attachment) => attachment.cardId === cardId),
+
     board: () =>
       COLUMN_NAMES.map((column) => ({
         column,
@@ -176,8 +214,10 @@ export const createFakeTrello = (): FakeTrello => {
     reset: () => {
       cards = [];
       actions = [];
+      attachments = [];
       nextCard = FIRST_CARD;
       nextAction = FIRST_ACTION;
+      nextAttachment = FIRST_ATTACHMENT;
     },
   };
 };

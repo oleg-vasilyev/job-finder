@@ -91,10 +91,11 @@ describe("writePackageFolder()", () => {
     expect(mkdirSyncSpy.mock.calls[0]?.[0]).toMatch(/out[\\/]packages[\\/]/);
   });
 
-  it("should build the path from the project root, not from the working directory", () => {
+  it("should write into the installation's home, not into the folder the code is in", () => {
     writePackageFolder(job(), profile, tailoring);
 
-    expect(mkdirSyncSpy.mock.calls[0]?.[0]).toMatch(/project[\\/]out/);
+    expect(mkdirSyncSpy.mock.calls[0]?.[0]).toMatch(/home[\\/]out/);
+    expect(mkdirSyncSpy.mock.calls[0]?.[0]).not.toMatch(/project[\\/]out/);
   });
 
   it("should name the folder after the job and its company", () => {

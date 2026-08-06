@@ -1,35 +1,12 @@
-import { readdirSync, rmSync } from "node:fs";
-import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 // The database the bot runs on, wiped between scenarios and seeded to look like
-// a search that already happened.
+// a search that already happened. It lives inside the scratch home, which is
+// deleted whole before the first scenario — so there is nothing to clean up here.
 //
 // The schema is never written here. The bot applies it at startup, so seeding
 // runs *after* the process is up — which costs a second of ordering and keeps
 // `e2e/` from carrying a copy of the schema that could drift from the real one.
-
-const projectRoot = resolve(import.meta.dirname, "..");
-
-const SIDECARS = ["", "-wal", "-shm"];
-
-const SCRATCH_FILES = /^job-finder\.e2e-.*\.db(-wal|-shm)?$/;
-
-export const resetDatabase = (dbPath: string): void => {
-  for (const sidecar of SIDECARS) {
-    rmSync(resolve(projectRoot, `${dbPath}${sidecar}`), { force: true });
-  }
-};
-
-export const forgetScratchDatabases = (): void => {
-  const dataDir = resolve(projectRoot, "data");
-
-  for (const file of readdirSync(dataDir)) {
-    if (SCRATCH_FILES.test(file)) {
-      rmSync(resolve(dataDir, file), { force: true });
-    }
-  }
-};
 
 export interface SeededJob {
   readonly title: string;
@@ -53,7 +30,7 @@ const scoreJson = (job: SeededJob): string =>
   });
 
 const withDatabase = <T>(dbPath: string, use: (db: DatabaseSync) => T): T => {
-  const db = new DatabaseSync(resolve(projectRoot, dbPath));
+  const db = new DatabaseSync(dbPath);
 
   try {
     return use(db);
@@ -114,18 +91,23 @@ export interface StoredJob {
   readonly status: string;
   readonly applied_at: string | null;
   readonly approval_notified_at: string | null;
+  readonly package_dir: string | null;
 }
+
+const textOrNothing = (value: unknown): string | null => (value === null ? null : String(value));
 
 export const storedJob = (dbPath: string, jobId: number): StoredJob =>
   withDatabase(dbPath, (db) => {
     const found = db
-      .prepare("SELECT status, applied_at, approval_notified_at FROM jobs WHERE id = ?")
+      .prepare(
+        "SELECT status, applied_at, approval_notified_at, package_dir FROM jobs WHERE id = ?"
+      )
       .get(jobId) as Record<string, unknown>;
 
     return {
       status: String(found["status"]),
-      applied_at: found["applied_at"] === null ? null : String(found["applied_at"]),
-      approval_notified_at:
-        found["approval_notified_at"] === null ? null : String(found["approval_notified_at"]),
+      applied_at: textOrNothing(found["applied_at"]),
+      approval_notified_at: textOrNothing(found["approval_notified_at"]),
+      package_dir: textOrNothing(found["package_dir"]),
     };
   });

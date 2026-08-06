@@ -66,9 +66,29 @@ describe("copyMissingTemplates()", () => {
 
     expect(copyFileSyncSpy.mock.calls.map((call) => String(call[0]))).toEqual([
       expect.stringMatching(/project[\\/]\.env\.example$/),
-      expect.stringMatching(/profile[\\/]profile\.example\.yaml$/),
-      expect.stringMatching(/config[\\/]settings\.example\.yaml$/),
+      expect.stringMatching(/project[\\/]profile[\\/]profile\.example\.yaml$/),
+      expect.stringMatching(/project[\\/]config[\\/]settings\.example\.yaml$/),
     ]);
+  });
+
+  it("should copy the profile and the settings into the installation's home", () => {
+    existsSyncSpy.mockReturnValue(false);
+
+    copyMissingTemplates();
+
+    expect(copyFileSyncSpy.mock.calls.map((call) => String(call[1]))).toEqual([
+      expect.stringMatching(/[\\/]project[\\/]\.env$/),
+      expect.stringMatching(/[\\/]home[\\/]profile[\\/]profile\.yaml$/),
+      expect.stringMatching(/[\\/]home[\\/]config[\\/]settings\.yaml$/),
+    ]);
+  });
+
+  it("should leave .env in the checkout, since it is what names the home", () => {
+    existsSyncSpy.mockReturnValue(false);
+
+    copyMissingTemplates();
+
+    expect(String(existsSyncSpy.mock.calls[0]?.[0])).toMatch(/[\\/]project[\\/]\.env$/);
   });
 
   it("should copy only the file that is missing", () => {

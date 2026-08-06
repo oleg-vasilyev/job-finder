@@ -279,6 +279,6 @@ not parse it**: `--env-file` on the start scripts means `loadEnv()` is a copy of
 `process.env` and nothing else. The hand-rolled reader that used to live there
 let a run see values the command that started it never asked for. Read it in one
 place, `shared/config/env.ts`, and pass values down: no `process.env` in feature
-code. `loadEnv(source = process.env)` takes its source as an argument not for
-configurability but because `process.env` never holds an `undefined`, and
-dropping those is the function's only branch.
+code. **`rootDir` is where the code is; `homeDir` is where this installation's
+files are** — config, profile, database, packages; `JOB_FINDER_HOME` moves the
+second without the first, and `.env` stays put because it names the home.

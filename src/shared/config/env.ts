@@ -20,3 +20,7 @@ export function loadEnv(
 
   return Object.fromEntries(Object.entries(source).filter(isDefined));
 }
+
+const relocation = loadEnv()["JOB_FINDER_HOME"];
+
+export const homeDir = relocation ? resolve(rootDir, relocation) : rootDir;

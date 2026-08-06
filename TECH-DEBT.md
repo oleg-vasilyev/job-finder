@@ -101,32 +101,38 @@ appends after a restart.
 **Trigger:** the file passing a size that matters on the machine it runs on, or
 the first time someone has to open it and cannot.
 
-## Two seams stay mocked, and both are deliberate
+## One seam stays mocked, and it is deliberate
 
-The integration specs cover the seams that can be stood up locally. Two are
-still asserted only against a mock, so a test proves we send the right request
-and nothing proves the answer has the shape we assumed. Both were weighed and
-left, which is not the same as overlooked.
+**playwright.** `form-fields-scan.ts` launches a real Chrome and evaluates a
+script inside a real page; nothing short of a browser can say whether that script
+finds the fields. Tens of seconds and a downloaded binary for a path that already
+degrades safely — a failed scan is reported inside the card comment, not thrown.
+A gate whose runtime people start avoiding costs more than it finds;
+`scripts/tools.ts` is the right home.
 
-- **HTTP, and the multipart upload in particular.** `fetch` is a `vi.fn`
-  everywhere, so `AbortSignal.timeout` is asserted by *having been called*
-  ([fetch-retry.spec.ts](src/shared/http/fetch-retry.spec.ts)), and the
-  `FormData` that `trelloAttachFile` builds has never been received by anything.
-  A local `node:http` server would settle both — but the retry and status logic
-  is at 100% under mutation already, and the part a server would add is undici's
-  serialisation, which is not our code. Little information, a port, and seconds
-  on every gate.
-- **Chrome and playwright.** Real binaries, tens of seconds, and both callers
-  already check their own output — `htmlToPdf` refuses when no PDF appeared. A
-  gate whose runtime people start avoiding costs more than it finds;
-  `scripts/tools.ts` is the right home.
+**Trigger:** a form whose fields are read wrongly, or an ATS that changes its
+markup. Then the fixture is a saved page, not a live one.
 
-**Trigger:** a bug traced to a misread answer from either. For the upload
-specifically, a PDF that reaches Trello with the wrong name or no name.
+Two seams that used to be here are covered now, and both were closed the same
+way — by making something receive what we send:
 
-The mail seam was the third here and is now covered — `mail-samples/` run
-through the real `mailparser` — because it was the only one whose misreading
-changes a *decision* rather than a display.
+- **The multipart upload.** `fetch` is a `vi.fn` in every unit, so the `FormData`
+  that `trelloAttachFile` builds was asserted by *having been constructed*. The
+  fake board now receives it over HTTP and parses it back into a name, a type and
+  a byte count ([uploaded-file.ts](e2e/fake-trello/uploaded-file.ts)). What that
+  buys was measured rather than assumed: adding a default `content-type` header
+  in `fetch-retry.ts` — a plausible edit, and one that would break every upload in
+  production — leaves all 2,276 units green and fails seven e2e cases.
+- **Chrome.** Not the binary, which is still nobody's fact to assert, but
+  everything around it: the CV page is written, a shim named by `chromePath`
+  produces the PDF, and the bytes on disk are the bytes that reach the card.
+  `htmlToPdf` also learned to run a `.cmd`/`.bat` wrapper through a shell, which
+  Node refuses to exec directly on Windows — that was a real `EINVAL` waiting for
+  the first user who pointed `chromePath` at one.
+
+The mail seam was a third and is covered too — `mail-samples/` run through the
+real `mailparser` — because it was the one whose misreading changes a *decision*
+rather than a display.
 
 ## Mutants that survive on purpose
 

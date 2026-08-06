@@ -1,7 +1,15 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
-import { loadEnv, requireEnv, rootDir } from "#shared/config/env.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { homeDir, loadEnv, requireEnv, rootDir } from "#shared/config/env.ts";
+
+
+const homeWith = async (value: string | undefined): Promise<string> => {
+  vi.stubEnv("JOB_FINDER_HOME", value);
+  vi.resetModules();
+
+  return (await import("#shared/config/env.ts")).homeDir;
+};
 
 
 describe("loadEnv()", () => {
@@ -59,5 +67,34 @@ describe("rootDir", () => {
 
   it("should be the folder holding src/, not a folder inside it", () => {
     expect(existsSync(resolve(rootDir, "src", "shared", "config", "env.ts"))).toBe(true);
+  });
+});
+
+describe("homeDir", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("should be the checkout itself when nothing points it elsewhere", () => {
+    expect(homeDir).toBe(rootDir);
+  });
+
+  it("should be the folder JOB_FINDER_HOME names, so one checkout can serve two installations", async () => {
+    expect(await homeWith("elsewhere/second-run")).toBe(resolve(rootDir, "elsewhere/second-run"));
+  });
+
+  it("should take an absolute JOB_FINDER_HOME as written, not tack it onto the checkout", async () => {
+    const absolute = resolve(rootDir, "..", "job-finder-scratch");
+
+    expect(await homeWith(absolute)).toBe(absolute);
+  });
+
+  it("should fall back to the checkout when the key is there but empty", async () => {
+    expect(await homeWith("")).toBe(rootDir);
+  });
+
+  it("should fall back to the checkout when the key is absent altogether", async () => {
+    expect(await homeWith(undefined)).toBe(rootDir);
   });
 });

@@ -2,8 +2,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe } from "vitest";
 import { createWorld, type World, type WorldPlan } from "./world.ts";
 
 // A scenario names what is being played and the board it starts from. The world
-// is rebuilt for each one — bot restarted, rows wiped, cards re-created — so a
-// scenario can be read on its own and never inherits the last one's leftovers.
+// is rebuilt for each one — bot restarted, rows wiped, cards re-created, and the
+// scratch home's `out/` and shim logs deleted — so a scenario can be read on its
+// own and never inherits the last one's leftovers. The one thing that survives is
+// the database *schema*, which the bot wrote once and no scenario changes.
 //
 // The case names double as the running commentary on the watch page, which is
 // why they read as sentences rather than as labels.

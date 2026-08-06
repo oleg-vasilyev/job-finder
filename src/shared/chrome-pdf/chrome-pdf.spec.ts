@@ -7,29 +7,46 @@ interface SpawnResult {
   stderr?: string;
 }
 
+type SpawnOptions = Record<string, unknown>;
+
 const spawnSyncSpy =
-  vi.fn<(command: string, args: string[], options: Record<string, unknown>) => SpawnResult>();
+  vi.fn<
+    (command: string, second: string[] | SpawnOptions, third?: SpawnOptions) => SpawnResult
+  >();
 
 const existsSyncSpy = vi.fn<(path: string) => boolean>();
 
+const settings = { packages: { chromePath: "C:/chrome.exe" } };
+
 vi.mock("node:child_process", () => ({
-  spawnSync: (command: string, args: string[], options: Record<string, unknown>) =>
-    spawnSyncSpy(command, args, options),
+  spawnSync: (command: string, second: string[] | SpawnOptions, third?: SpawnOptions) =>
+    spawnSyncSpy(command, second, third),
 }));
 
 vi.mock("node:fs", () => ({ existsSync: (path: string) => existsSyncSpy(path) }));
 
-vi.mock("#shared/config/config-instance.ts", () => ({
-  config: { packages: { chromePath: "C:/chrome.exe" } },
-}));
+vi.mock("#shared/config/config-instance.ts", () => ({ config: settings }));
 
 const { htmlToPdf } = await import("#shared/chrome-pdf/chrome-pdf.ts");
 
-const argsUsed = (): string[] => spawnSyncSpy.mock.calls[0]?.[1] ?? [];
+const commandUsed = (): string => spawnSyncSpy.mock.calls[0]?.[0] ?? "";
+
+const argsUsed = (): string[] => {
+  const second = spawnSyncSpy.mock.calls[0]?.[1];
+
+  return Array.isArray(second) ? second : [];
+};
+
+const optionsUsed = (): SpawnOptions => {
+  const [, second, third] = spawnSyncSpy.mock.calls[0] ?? [];
+
+  return third ?? (Array.isArray(second) ? {} : (second ?? {}));
+};
 
 describe("htmlToPdf()", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    settings.packages.chromePath = "C:/chrome.exe";
     spawnSyncSpy.mockReturnValue({ status: 0 });
     existsSyncSpy.mockReturnValue(true);
   });
@@ -37,7 +54,7 @@ describe("htmlToPdf()", () => {
   it("should run the Chrome the settings point at", () => {
     htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
 
-    expect(spawnSyncSpy.mock.calls[0]?.[0]).toBe("C:/chrome.exe");
+    expect(commandUsed()).toBe("C:/chrome.exe");
   });
 
   it("should run headless, since this happens on a machine with no one watching", () => {
@@ -73,7 +90,7 @@ describe("htmlToPdf()", () => {
   it("should read Chrome's output as text, not as bytes", () => {
     htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
 
-    expect(spawnSyncSpy.mock.calls[0]?.[2]?.["encoding"]).toBe("utf8");
+    expect(optionsUsed()["encoding"]).toBe("utf8");
   });
 
   it("should cut a huge stderr, so one failed render cannot fill the log", () => {
@@ -195,6 +212,79 @@ describe("htmlToPdf()", () => {
   it("should cap how long Chrome may take, so a hung render cannot stall the run", () => {
     htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
 
-    expect(spawnSyncSpy.mock.calls[0]?.[2]?.["timeout"]).toBe(60000);
+    expect(optionsUsed()["timeout"]).toBe(60000);
+  });
+
+  it("should not go through a shell for an executable, which needs none", () => {
+    htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+
+    expect(optionsUsed()["shell"]).toBeUndefined();
+  });
+
+  it("should hand a .cmd wrapper to the shell, which is the only way Windows runs one", () => {
+    settings.packages.chromePath = "C:/tools/chrome.cmd";
+
+    htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+
+    expect(optionsUsed()["shell"]).toBe(true);
+  });
+
+  it("should treat a .bat wrapper the same way", () => {
+    settings.packages.chromePath = "C:/tools/chrome.bat";
+
+    htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+
+    expect(optionsUsed()["shell"]).toBe(true);
+  });
+
+  it("should recognise a wrapper however the user capitalised it", () => {
+    settings.packages.chromePath = "C:/tools/Chrome.CMD";
+
+    htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+
+    expect(optionsUsed()["shell"]).toBe(true);
+  });
+
+  it("should quote the wrapper path, so one with spaces reaches the shell whole", () => {
+    settings.packages.chromePath = "C:/Program Files/chrome.cmd";
+
+    htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+
+    expect(commandUsed()).toContain('"C:/Program Files/chrome.cmd"');
+  });
+
+  it("should pass no separate argument list to the shell, which would only be concatenated", () => {
+    settings.packages.chromePath = "C:/tools/chrome.cmd";
+
+    htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+
+    expect(spawnSyncSpy).toHaveBeenCalledTimes(1);
+    expect(Array.isArray(spawnSyncSpy.mock.calls[0]?.[1])).toBe(false);
+  });
+
+  it("should space the parts apart, or the shell is handed one long word", () => {
+    settings.packages.chromePath = "C:/tools/chrome.cmd";
+
+    htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+
+    expect(commandUsed()).toContain('chrome.cmd" "--headless=new"');
+  });
+
+  it("should quote every argument it folds into the command line", () => {
+    settings.packages.chromePath = "C:/tools/chrome.cmd";
+
+    htmlToPdf("/tmp/cv.html", "/tmp/out.pdf");
+
+    expect(commandUsed()).toContain('"--print-to-pdf=/tmp/out.pdf"');
+    expect(commandUsed()).toMatch(/"file:\/\/\/\S*cv\.html"/);
+  });
+
+  it("should still cap a wrapper's time and read its output as text", () => {
+    settings.packages.chromePath = "C:/tools/chrome.cmd";
+
+    htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+
+    expect(optionsUsed()["timeout"]).toBe(60000);
+    expect(optionsUsed()["encoding"]).toBe("utf8");
   });
 });

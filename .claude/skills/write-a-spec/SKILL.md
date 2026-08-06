@@ -162,6 +162,11 @@ and only for that fact. Four shapes are already worked out and worth copying:
   behaves the same way this machine does;
 - a shim put first on `PATH`, which makes a subprocess answerable without
   making the code under test configurable;
+- **a default parameter that exists to reach a branch, not to configure
+  anything** — `loadEnv(source = process.env)` takes a source because
+  `process.env` never holds an `undefined`, and dropping those is the function's
+  only branch. Say so in the name or leave it alone; a seam that reads as a
+  feature gets used as one;
 - **mocking the transport and keeping the parser** — `inbox.integration.spec.ts`
   stubs `imapflow`, because a socket needs an account, and runs the real
   `mailparser` over `.eml` files in `mail-samples/`, because the shape of a
@@ -169,7 +174,9 @@ and only for that fact. Four shapes are already worked out and worth copying:
   travels and decodes: the travel is mockable, the decoding is the fact.
 
 A seam needing a live account or a downloaded browser at the *decoding* end is
-**not** one of these — Trello and Chrome stay mocked. `TECH-DEBT.md` records why.
+**not** one of these — Trello and Chrome stay mocked here. `e2e/` reaches both
+another way, with a fake board over HTTP and a shim named by `chromePath`;
+`TECH-DEBT.md` records what is still only asserted against a mock.
 
 ## Judging a spec you did not write
 

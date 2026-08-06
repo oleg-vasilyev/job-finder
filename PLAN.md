@@ -18,6 +18,7 @@ replies in Gmail.
 | LinkedIn | Assisted mode: logged-in actions happen only in live sessions with Oleg present, through his Chrome, one at a time, each action approved. Background collectors use login-free sources only |
 | Send autonomy | Approval for every application (Telegram buttons) |
 | Board | Trello |
+| Where an installation's files live | One folder — `config/`, `profile/`, `data/`, `out/` — the checkout itself unless `JOB_FINDER_HOME` names another. `.env` is not in it: it is what names the home |
 
 ## Pipeline
 

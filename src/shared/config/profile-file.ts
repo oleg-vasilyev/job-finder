@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
-import { rootDir } from "#shared/config/env.ts";
+import { homeDir } from "#shared/config/env.ts";
 
 
-const PROFILE_PATH = resolve(rootDir, "profile", "profile.yaml");
+const PROFILE_PATH = resolve(homeDir, "profile", "profile.yaml");
 
 export function requireProfileText(): string {
   return readFileSync(PROFILE_PATH, "utf8");

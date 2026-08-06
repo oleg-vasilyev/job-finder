@@ -15,6 +15,7 @@ export class EnvStub {
 
     this.module = {
       rootDir: "/project",
+      homeDir: "/home",
       requireEnv: (env, key) => this.requireEnvSpy(env, key),
       loadEnv: (source) => this.loadEnvSpy(source),
     };

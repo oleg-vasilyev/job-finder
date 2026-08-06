@@ -2,11 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
 import { deriveConfig } from "#shared/config/derive-config.ts";
-import { rootDir } from "#shared/config/env.ts";
+import { homeDir } from "#shared/config/env.ts";
 import { readProfileData } from "#shared/config/profile-file.ts";
 
 
-const SETTINGS_PATH = resolve(rootDir, "config", "settings.yaml");
+const SETTINGS_PATH = resolve(homeDir, "config", "settings.yaml");
 
 function readSettings(): unknown {
   if (!existsSync(SETTINGS_PATH)) {

@@ -1,5 +1,9 @@
-// A world is a port, a bot process and a database file. The Vitest worker id
-// names all three, so scenario files running side by side never collide.
+// A world is a port, a bot process and a home folder. The Vitest worker id names
+// all three, so scenario files running side by side never collide.
+//
+// The home is what JOB_FINDER_HOME points the bot at: its config, its profile,
+// its database and the packages it writes all land inside it. One folder to wipe
+// between runs, and nothing of the scenario's leaks into the checkout.
 
 const FIRST_PORT = 8140;
 
@@ -11,5 +15,5 @@ const workerNumber = (worker: string | undefined): number =>
 export const portForWorker = (worker: string | undefined): number =>
   FIRST_PORT + workerNumber(worker);
 
-export const databaseForWorker = (worker: string | undefined): string =>
-  `data/job-finder.e2e-${String(workerNumber(worker))}.db`;
+export const homeForWorker = (worker: string | undefined): string =>
+  `data/e2e-home-${String(workerNumber(worker))}`;

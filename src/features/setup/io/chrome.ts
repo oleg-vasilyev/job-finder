@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { rootDir } from "#shared/config/env.ts";
+import { homeDir } from "#shared/config/env.ts";
 
 
-const SETTINGS_PATH = resolve(rootDir, "config", "settings.yaml");
+const SETTINGS_PATH = resolve(homeDir, "config", "settings.yaml");
 
 const CHROME_PATH_LINE = /^chromePath:.*$/m;
 
