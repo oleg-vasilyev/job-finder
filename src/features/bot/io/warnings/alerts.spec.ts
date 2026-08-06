@@ -81,6 +81,25 @@ describe("createAlerts()", () => {
       expect(isRepeatSpy).toHaveBeenLastCalledWith(undefined, NOW + 1000);
     });
 
+    it("should not count an undelivered alert as sent, or the window closes on nothing", async () => {
+      telegram.sendTelegramSpy.mockRejectedValue(new Error("telegram is down"));
+      const alerts = createAlerts();
+      await alerts.alert("fatal", "once", NOW);
+      telegram.sendTelegramSpy.mockResolvedValue(undefined);
+      await alerts.alert("fatal", "twice", NOW + 1000);
+
+      expect(isRepeatSpy).toHaveBeenLastCalledWith(undefined, NOW + 1000);
+    });
+
+    it("should send again after a delivery failure rather than wait out the window", async () => {
+      telegram.sendTelegramSpy.mockRejectedValueOnce(new Error("telegram is down"));
+      const alerts = createAlerts();
+      await alerts.alert("fatal", "once", NOW);
+      await alerts.alert("fatal", "twice", NOW + 1000);
+
+      expect(telegram.sendTelegramSpy.mock.lastCall?.[0]).toBe("twice");
+    });
+
     it("should note that it alerted", async () => {
       await createAlerts().alert("fatal", "the bot crashed", NOW);
 

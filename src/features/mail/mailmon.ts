@@ -49,11 +49,25 @@ export async function checkMail(): Promise<void> {
     return;
   }
 
-  for (const verdict of classify(regular)) {
-    await actOn(verdict, regular);
-  }
+  await actOnAll(classify(regular), regular);
 
   log.info(`processed ${mails.length} mails`);
+}
+
+async function actOnAll(verdicts: MailVerdict[], regular: MailItem[]): Promise<void> {
+  const spokenFor = new Set<number>();
+
+  for (const verdict of verdicts) {
+    await actOn(verdict, regular);
+    spokenFor.add(verdict.index);
+  }
+
+  for (const [index, item] of regular.entries()) {
+    if (!spokenFor.has(index)) {
+      log.warn(`classifier said nothing about "${item.subject}" — treating it as read`);
+      mail.markProcessed(item.messageId);
+    }
+  }
 }
 
 function inboxAuth(): InboxAuth | null {

@@ -216,13 +216,52 @@ describe("readUnseenMail()", () => {
     expect(imap.fetchOneSpy).not.toHaveBeenCalled();
   });
 
-  it("should read the newest messages when the search returns more than a run's worth", async () => {
+  it("should read the newest message first when the search returns more than a run's worth", async () => {
     imap.searchSpy.mockResolvedValue(Array.from({ length: 40 }, (_, index) => index));
     imap.fetchOneSpy.mockResolvedValue({ source: Buffer.from("raw") });
 
     await readUnseenMail(AUTH);
 
-    expect(imap.fetchOneSpy.mock.calls[0]?.[0]).toBe(40 - MAX_MAILS_PER_RUN);
+    expect(imap.fetchOneSpy.mock.calls[0]?.[0]).toBe(39);
+  });
+
+  it("should hand the run's worth back oldest first, which is the order they arrived", async () => {
+    imap.searchSpy.mockResolvedValue([1, 2, 3]);
+    imap.fetchOneSpy.mockResolvedValue({ source: Buffer.from("raw") });
+    simpleParserSpy.mockImplementation(() =>
+      Promise.resolve(parsed({ messageId: `<${String(imap.fetchOneSpy.mock.calls.length)}@acme>` }))
+    );
+
+    const items = await readUnseenMail(AUTH);
+
+    expect(items.map((item) => item.messageId)).toEqual(["<3@acme>", "<2@acme>", "<1@acme>"]);
+  });
+
+  it("should count only mail it keeps against the cap, or processed mail crowds out new", async () => {
+    imap.searchSpy.mockResolvedValue(Array.from({ length: 40 }, (_, index) => index));
+    imap.fetchOneSpy.mockResolvedValue({ source: Buffer.from("raw") });
+    repository.mail.wasProcessed.mockImplementation(
+      () => imap.fetchOneSpy.mock.calls.length % 2 === 0
+    );
+
+    const items = await readUnseenMail(AUTH);
+
+    expect(items).toHaveLength(20);
+  });
+
+  it("should search by uid, so the key a message with no id falls back to cannot shift", async () => {
+    await readUnseenMail(AUTH);
+
+    expect(imap.searchSpy.mock.calls[0]?.[1]).toEqual({ uid: true });
+  });
+
+  it("should fetch by uid too, or the number it searched by would mean something else", async () => {
+    imap.searchSpy.mockResolvedValue([7]);
+    imap.fetchOneSpy.mockResolvedValue({ source: Buffer.from("raw") });
+
+    await readUnseenMail(AUTH);
+
+    expect(imap.fetchOneSpy.mock.calls[0]?.[2]).toEqual({ uid: true });
   });
 
   it("should read no more than a run's worth", async () => {
@@ -240,7 +279,7 @@ describe("readUnseenMail()", () => {
 
     await readUnseenMail(AUTH);
 
-    expect(imap.fetchOneSpy).toHaveBeenCalledWith(7, { source: true });
+    expect(imap.fetchOneSpy).toHaveBeenCalledWith(7, { source: true }, { uid: true });
   });
 
   it("should parse the raw message it fetched", async () => {

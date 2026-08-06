@@ -109,6 +109,10 @@ describe("urlIn()", () => {
     expect(urlIn("/add http://acme.io/jobs/1")).toBe("http://acme.io/jobs/1");
   });
 
+  it("should find a link a phone keyboard capitalised, since the route accepts one", () => {
+    expect(urlIn("HTTPS://acme.io/jobs/1")).toBe("HTTPS://acme.io/jobs/1");
+  });
+
   it("should find nothing in a message with no link", () => {
     expect(urlIn("/review")).toBeNull();
   });

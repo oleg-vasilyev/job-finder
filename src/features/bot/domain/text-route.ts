@@ -1,7 +1,7 @@
 import { COMMAND_PREFIX, Command, TextRoute, slash } from "#bot/domain/bot-states.ts";
 
 
-const URL_IN_TEXT = /https?:\/\/\S+/;
+const URL_IN_TEXT = /https?:\/\/\S+/i;
 
 const asksFor = (text: string, command: Command): boolean =>
   text === slash(command) || text === command;

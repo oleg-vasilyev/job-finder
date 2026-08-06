@@ -202,22 +202,6 @@ disruptive than the disease.
 
 ## Minor — bugs
 
-- `bot/domain/text-route.ts`: the route regexes are case-insensitive but
-  `URL_IN_TEXT` is not — `HTTPS://…` routes to AddUrl, `urlIn` returns null,
-  and `dispatch.ts`'s `urlIn(text)!` smuggles null into `addJobByUrl`.
-- `bot/io/warnings/alerts.ts`: `lastSentAt` is recorded *before* the send; a
-  failed delivery suppresses the alert for six hours exactly when Telegram is
-  flaky.
-- `bot/io/scheduler.ts`: `offset` is advanced before `dispatcher.handle`
-  resolves, so a throw inside handling permanently confirms (drops) the
-  update.
-- `mail/io/inbox.ts`: the 25-mail cap is applied before the `wasProcessed`
-  filter — processed-but-unseen mail crowds out new mail, and a >25 burst in
-  one cycle starves the overflow until it ages out; `client.search` is called
-  without `{uid: true}` yet the fallback dedup key is `uid-${…}` built from a
-  *sequence number*, which shifts on expunge.
-- `mail/mailmon.ts`: a mail whose index the classifier omits is re-fetched and
-  re-classified every 20 minutes for three days, then silently lost.
 - `application/domain/scannable-form-url.ts`: both rewrites append after any
   query string (`…?utm=x/apply`), so query-carrying lever/ashby URLs scan the
   wrong page.

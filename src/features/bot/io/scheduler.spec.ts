@@ -121,6 +121,48 @@ describe("createScheduler()", () => {
       expect(telegram.getUpdatesSpy).toHaveBeenLastCalledWith(0);
     });
 
+    it("should carry on with the batch when one update cannot be handled", async () => {
+      telegram.getUpdatesSpy.mockResolvedValue({ ok: true, result: [update(5), update(6)] });
+      vi.mocked(dispatcher.handle).mockRejectedValueOnce(new Error("handler blew up"));
+
+      await scheduler().pollOnce();
+
+      expect(dispatcher.handle).toHaveBeenCalledTimes(2);
+    });
+
+    it("should log the update it could not handle", async () => {
+      telegram.getUpdatesSpy.mockResolvedValue({ ok: true, result: [update(5)] });
+      vi.mocked(dispatcher.handle).mockRejectedValue(new Error("handler blew up"));
+
+      await scheduler().pollOnce();
+
+      expect(logger.errorSpy).toHaveBeenCalledWith("update 5 failed — handler blew up");
+    });
+
+    it("should not read a failed handler as Telegram being unreachable", async () => {
+      telegram.getUpdatesSpy.mockResolvedValue({ ok: true, result: [update(5)] });
+      vi.mocked(dispatcher.handle).mockRejectedValue(new Error("handler blew up"));
+
+      await scheduler().pollOnce();
+
+      expect(alerts.noteSuccess).toHaveBeenCalledWith("telegram");
+    });
+
+    it("should confirm an update only once it has been handled", async () => {
+      const poller = scheduler();
+      telegram.getUpdatesSpy.mockResolvedValue({ ok: true, result: [update(5)] });
+      vi.mocked(dispatcher.handle).mockImplementation(async () => {
+        telegram.getUpdatesSpy.mockResolvedValue({ ok: true, result: [] });
+
+        expect(telegram.getUpdatesSpy).toHaveBeenLastCalledWith(0);
+      });
+
+      await poller.pollOnce();
+      await poller.pollOnce();
+
+      expect(telegram.getUpdatesSpy).toHaveBeenLastCalledWith(6);
+    });
+
     it("should survive a poll that answered without a result", async () => {
       telegram.getUpdatesSpy.mockResolvedValue({ ok: true });
 

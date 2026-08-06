@@ -100,6 +100,15 @@ describe("createDispatcher()", () => {
       expect(addJobByUrlSpy).toHaveBeenCalledWith("https://acme.io/jobs/1");
     });
 
+    it("should add nothing when a message routed as an add holds no link after all", async () => {
+      routeForSpy.mockReturnValue("add-url");
+      urlInSpy.mockReturnValue(null);
+
+      await createDispatcher(pendingCancel, actions).handle(textUpdate("/add nothing"));
+
+      expect(addJobByUrlSpy).not.toHaveBeenCalled();
+    });
+
     it("should send the review batch for a message routed as a review", async () => {
       routeForSpy.mockReturnValue("review");
 

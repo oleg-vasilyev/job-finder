@@ -12,8 +12,9 @@ export class ImapFlowStub {
   public connectSpy = vi.fn<() => Promise<void>>();
   public getMailboxLockSpy = vi.fn<(name: string) => Promise<MailboxLock>>();
   public releaseSpy = vi.fn<() => void>();
-  public searchSpy = vi.fn<(query: unknown) => Promise<number[] | false>>();
-  public fetchOneSpy = vi.fn<(uid: number, query: unknown) => Promise<unknown>>();
+  public searchSpy = vi.fn<(query: unknown, options?: unknown) => Promise<number[] | false>>();
+  public fetchOneSpy =
+    vi.fn<(uid: number, query: unknown, options?: unknown) => Promise<unknown>>();
   public logoutSpy = vi.fn<() => Promise<void>>();
   public closeSpy = vi.fn<() => void>();
   public onSpy = vi.fn<(event: string, handler: (error: Error) => void) => void>();
@@ -49,12 +50,12 @@ export class ImapFlowStub {
           return stub.getMailboxLockSpy(name);
         }
 
-        public search(query: unknown): Promise<number[] | false> {
-          return stub.searchSpy(query);
+        public search(query: unknown, options?: unknown): Promise<number[] | false> {
+          return stub.searchSpy(query, options);
         }
 
-        public fetchOne(uid: number, query: unknown): Promise<unknown> {
-          return stub.fetchOneSpy(uid, query);
+        public fetchOne(uid: number, query: unknown, options?: unknown): Promise<unknown> {
+          return stub.fetchOneSpy(uid, query, options);
         }
 
         public logout(): Promise<void> {

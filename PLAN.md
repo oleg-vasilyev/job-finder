@@ -216,6 +216,16 @@ noisy or forgetful.
   decision, so a restart cannot produce a second report. A day with no passes
   at all gets its own message instead of a report of zeros — all-zero numbers
   read as "nothing was out there" when the truth is "the bot was off".
+- **The mail cap counts what is new, not what was fetched.** A pass reads at
+  most 25 mails, newest first, and one already processed does not spend a
+  place — an inbox with a hundred unseen-but-handled newsletters would
+  otherwise starve the interview invite sitting behind them. Mail is fetched by
+  UID, so the key a message with no `Message-ID` falls back to means the same
+  thing tomorrow; a sequence number does not survive an expunge.
+- **A mail the classifier says nothing about is marked read anyway**, with a
+  line in the log naming it. Left unmarked it is re-fetched and re-classified
+  every twenty minutes for three days, and then ages out of the lookback with
+  nobody the wiser — the churn is the tell, and it costs a model call each time.
 - **A digest or a newsletter is processed silently.** Only a rejection, an
   interview invite or a recruiter reaching out is worth a message; a
   notification per newsletter is how a person stops reading notifications. Of
@@ -295,7 +305,18 @@ take the rest with it.
   buys a state that cannot silently disagree with the card.
 - **Sending an alert never throws.** An alert reports that something is broken;
   if it could take down the loop it is reporting on, the first failure would
-  cost every subsequent report.
+  cost every subsequent report. The six-hour window starts when the message is
+  *delivered*, not when it is attempted — the failure worth reporting most is
+  the one where Telegram itself is the flaky part, and recording the attempt
+  meant exactly that failure went unreported for six hours.
+- **An update is confirmed only once it has been handled.** The offset is what
+  tells Telegram to stop redelivering, and it used to move before the handler
+  ran: a crash mid-handling lost the tap for good. Moving it after means a
+  crash replays the update on restart. A handler that merely *throws* is a
+  different thing — it is a bug in this code, not a broken connection — so it
+  is logged, the offset moves past it, and the rest of the batch still runs.
+  Otherwise one unhandleable update would be redelivered forever, and Telegram
+  being reachable would be reported as an outage.
 - **A job with no Trello card yet is not an error** when something asks to move
   it. The next board sync creates the card in the right column.
 - **One bad row costs itself and nothing else, but a broken board stops the

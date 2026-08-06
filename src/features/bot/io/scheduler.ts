@@ -38,6 +38,14 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
   let offset = FIRST_OFFSET;
   let schedule: CheckSchedule = startingSchedule(now());
 
+  const handleOne = async (update: Update): Promise<void> => {
+    try {
+      await dispatcher.handle(update);
+    } catch (e) {
+      log.error(`update ${String(update.update_id)} failed — ${(e as Error).message}`);
+    }
+  };
+
   const runCheck = async (name: string, check: () => Promise<void>): Promise<void> => {
     try {
       await check();
@@ -57,8 +65,8 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
         }
 
         for (const update of envelope.result ?? []) {
+          await handleOne(update);
           offset = update.update_id + 1;
-          await dispatcher.handle(update);
         }
 
         alerts.noteSuccess("telegram");

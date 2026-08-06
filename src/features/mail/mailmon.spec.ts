@@ -280,13 +280,49 @@ describe("checkMail()", () => {
     expect(repository.mail.markProcessed).toHaveBeenCalledWith("<a@acme.com>");
   });
 
-  it("should ignore a verdict pointing at a message that is not in the batch", async () => {
+  it("should act on no card for a verdict pointing at a message that is not in the batch", async () => {
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict({ index: 9 })]);
 
     const { checkMail } = await loadMailmon();
     await checkMail();
 
-    expect(repository.mail.markProcessed).not.toHaveBeenCalled();
+    expect(repository.jobs.setStatus).not.toHaveBeenCalled();
+  });
+
+  it("should mark a message the classifier said nothing about, or it is re-read for days", async () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue([]);
+
+    const { checkMail } = await loadMailmon();
+    await checkMail();
+
+    expect(repository.mail.markProcessed).toHaveBeenCalledWith("<a@acme.com>");
+  });
+
+  it("should say in the log which message the classifier passed over", async () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue([]);
+
+    const { checkMail } = await loadMailmon();
+    await checkMail();
+
+    expect(logger.warnSpy).toHaveBeenCalledWith(
+      'classifier said nothing about "Your application to Acme" — treating it as read'
+    );
+  });
+
+  it("should mark a message the classifier did speak for once, not twice", async () => {
+    const { checkMail } = await loadMailmon();
+    await checkMail();
+
+    expect(repository.mail.markProcessed).toHaveBeenCalledTimes(1);
+  });
+
+  it("should send no notice about a message the classifier said nothing about", async () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue([]);
+
+    const { checkMail } = await loadMailmon();
+    await checkMail();
+
+    expect(telegram.sendTelegramSpy).not.toHaveBeenCalled();
   });
 
   it("should look up the application the classifier matched", async () => {

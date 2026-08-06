@@ -75,10 +75,17 @@ export function createDispatcher(
   };
 }
 
+async function addTheUrlIn(text: string): Promise<void> {
+  const url = urlIn(text);
+  if (url !== null) {
+    await addJobByUrl(url);
+  }
+}
+
 async function runRoute(text: string): Promise<void> {
   switch (routeFor(text)) {
     case TextRoute.AddUrl:
-      await addJobByUrl(urlIn(text)!);
+      await addTheUrlIn(text);
 
       return;
 

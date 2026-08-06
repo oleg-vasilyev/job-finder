@@ -21,9 +21,9 @@ export function createAlerts(): Alerts {
       return;
     }
 
-    lastSentAt.set(key, now);
     try {
       await sendTelegram(text);
+      lastSentAt.set(key, now);
       log.warn(`alerted: ${key}`);
     } catch (e) {
       log.error(`could not deliver alert ${key} — ${(e as Error).message}`);

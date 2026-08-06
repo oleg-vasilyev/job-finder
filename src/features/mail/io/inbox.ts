@@ -86,21 +86,25 @@ async function withInbox<T>(
 
 async function collectUnseen(client: ImapFlow): Promise<MailItem[]> {
   const since = new Date(Date.now() - MAIL_LOOKBACK_DAYS * MS_PER_DAY);
-  const uids = await client.search({ seen: false, since });
+  const uids = await client.search({ seen: false, since }, { uid: true });
   const collected: MailItem[] = [];
 
-  for (const uid of (uids || []).slice(-MAX_MAILS_PER_RUN)) {
+  for (const uid of [...(uids || [])].reverse()) {
+    if (collected.length >= MAX_MAILS_PER_RUN) {
+      break;
+    }
+
     const item = await readOne(client, uid);
     if (item) {
       collected.push(item);
     }
   }
 
-  return collected;
+  return collected.reverse();
 }
 
 async function readOne(client: ImapFlow, uid: number): Promise<MailItem | null> {
-  const message = await client.fetchOne(uid, { source: true });
+  const message = await client.fetchOne(uid, { source: true }, { uid: true });
   if (!message || !message.source) {
     return null;
   }
