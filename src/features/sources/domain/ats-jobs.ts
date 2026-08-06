@@ -1,5 +1,5 @@
 import { collapseWhitespace, decodeEntities, stripTags } from "#shared/text/html-text.ts";
-import { asRecord, asText, asWritten } from "#shared/parsing/parsed-values.ts";
+import { asIsoDate, asRecord, asText, asWritten } from "#shared/parsing/parsed-values.ts";
 import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
@@ -45,9 +45,7 @@ export function toLeverJobs(payload: unknown, slug: string): RawJob[] {
       .join(", "),
     url: asWritten(posting["hostedUrl"]),
     description: asWritten(posting["descriptionPlain"]).slice(0, DESCRIPTION_CHARS),
-    postedAt: posting["createdAt"]
-      ? new Date(posting["createdAt"] as number).toISOString()
-      : undefined,
+    postedAt: asIsoDate(posting["createdAt"]),
   }));
 }
 

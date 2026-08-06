@@ -11,6 +11,7 @@ const readdirSyncSpy = vi.fn();
 const readFileSyncSpy = vi.fn();
 const packageCommentSpy = vi.fn();
 const postCardCommentSpy = vi.fn();
+const deleteCardCommentsSpy = vi.fn();
 
 vi.mock("node:fs", () => ({
   readdirSync: (path: string) => readdirSyncSpy(path),
@@ -25,6 +26,7 @@ vi.mock("#application/render/package-comment.ts", () => ({
 
 vi.mock("#application/io/card-comment.ts", () => ({
   postCardComment: (cardId: string, text: string) => postCardCommentSpy(cardId, text),
+  deleteCardComments: (cardId: string, prefix: string) => deleteCardCommentsSpy(cardId, prefix),
 }));
 
 const { attachPackageToCard } = await import("#application/io/card-attachment.ts");
@@ -59,8 +61,6 @@ const answerWith = (byPath: Record<string, unknown>): void => {
   );
 };
 
-const botComment = { id: "a1", type: "commentCard", data: { text: `${copy.packageCommentPrefix} x` } };
-
 describe("attachPackageToCard()", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -69,6 +69,7 @@ describe("attachPackageToCard()", () => {
     readFileSyncSpy.mockReturnValue('{"cover_letter":"Dear Acme,"}');
     packageCommentSpy.mockReturnValue("the comment");
     postCardCommentSpy.mockResolvedValue(undefined);
+    deleteCardCommentsSpy.mockResolvedValue(undefined);
     trello.listIdByNameSpy.mockResolvedValue("list-ready");
     answerWith({
       "/cards/card-1/attachments": [],
@@ -193,68 +194,28 @@ describe("attachPackageToCard()", () => {
     expect(postCardCommentSpy).toHaveBeenCalledWith("card-1", "the comment");
   });
 
-  it("should delete its own earlier comment, so a re-attach does not leave two", async () => {
-    answerWith({ "/cards/card-1/attachments": [], "/cards/card-1/actions": [botComment] });
-
+  it("should clear its own earlier comment, so a re-attach does not leave two", async () => {
     await attachPackageToCard(job());
 
-    expect(trello.pathsCalled()).toContain("/actions/a1");
+    expect(deleteCardCommentsSpy).toHaveBeenCalledWith("card-1", copy.packageCommentPrefix);
   });
 
-  it("should delete its earlier comment rather than edit it", async () => {
-    answerWith({ "/cards/card-1/attachments": [], "/cards/card-1/actions": [botComment] });
+  it("should clear the old comment before posting the new one", async () => {
+    const order: string[] = [];
+    deleteCardCommentsSpy.mockImplementation(() => {
+      order.push("delete");
 
-    await attachPackageToCard(job());
-
-    expect(trello.trelloSpy.mock.calls.find(([path]) => path === "/actions/a1")?.[1]).toBe(
-      "DELETE"
-    );
-  });
-
-  it("should survive a comment action Trello sent with no text on it", async () => {
-    answerWith({
-      "/cards/card-1/attachments": [],
-      "/cards/card-1/actions": [{ id: "a5", type: "commentCard", data: {} }],
+      return Promise.resolve();
     });
+    postCardCommentSpy.mockImplementation(() => {
+      order.push("post");
 
-    await expect(attachPackageToCard(job())).resolves.toBeUndefined();
-  });
-
-  it("should leave a human's comment alone", async () => {
-    answerWith({
-      "/cards/card-1/attachments": [],
-      "/cards/card-1/actions": [{ id: "a2", type: "commentCard", data: { text: "looks good" } }],
+      return Promise.resolve();
     });
 
     await attachPackageToCard(job());
 
-    expect(trello.pathsCalled()).not.toContain("/actions/a2");
-  });
-
-  it("should leave an action that is not a comment alone", async () => {
-    answerWith({
-      "/cards/card-1/attachments": [],
-      "/cards/card-1/actions": [
-        { id: "a3", type: "updateCard", data: { text: copy.packageCommentPrefix } },
-      ],
-    });
-
-    await attachPackageToCard(job());
-
-    expect(trello.pathsCalled()).not.toContain("/actions/a3");
-  });
-
-  it("should leave a comment that only mentions the prefix later in its text", async () => {
-    answerWith({
-      "/cards/card-1/attachments": [],
-      "/cards/card-1/actions": [
-        { id: "a4", type: "commentCard", data: { text: `see ${copy.packageCommentPrefix}` } },
-      ],
-    });
-
-    await attachPackageToCard(job());
-
-    expect(trello.pathsCalled()).not.toContain("/actions/a4");
+    expect(order).toEqual(["delete", "post"]);
   });
 
   it("should move the card into the approval column", async () => {

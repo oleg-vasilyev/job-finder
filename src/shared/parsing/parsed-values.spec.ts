@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  asIsoDate,
   asNumber,
   asNumeric,
   asRecord,
@@ -144,6 +145,40 @@ describe("asString()", () => {
 
   it("should fall back for a value of the wrong kind", () => {
     expect(asString(42, "Worldwide")).toBe("Worldwide");
+  });
+});
+
+describe("asIsoDate()", () => {
+  it("should read the epoch milliseconds a board posts a date as", () => {
+    expect(asIsoDate(1785000000000)).toBe("2026-07-25T17:20:00.000Z");
+  });
+
+  it("should read a date written as text", () => {
+    expect(asIsoDate("2026-07-25T09:20:00.000Z")).toBe("2026-07-25T09:20:00.000Z");
+  });
+
+  it("should report nothing for a missing field", () => {
+    expect(asIsoDate(undefined)).toBeUndefined();
+  });
+
+  it("should report nothing for text that is not a date", () => {
+    expect(asIsoDate("whenever")).toBeUndefined();
+  });
+
+  it("should report nothing for a value that is neither a number nor text", () => {
+    expect(asIsoDate({ at: "noon" })).toBeUndefined();
+  });
+
+  it("should report nothing for null rather than the start of 1970", () => {
+    expect(asIsoDate(null)).toBeUndefined();
+  });
+
+  it("should report nothing for a boolean, which a date would read as a number", () => {
+    expect(asIsoDate(true)).toBeUndefined();
+  });
+
+  it("should report nothing for a number no date can hold", () => {
+    expect(asIsoDate(Number.MAX_SAFE_INTEGER)).toBeUndefined();
   });
 });
 

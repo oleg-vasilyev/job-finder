@@ -16,6 +16,16 @@ export const asWritten = (value: unknown): string => (isUnset(value) ? "" : Stri
 export const asString = (value: unknown, fallback: string): string =>
   typeof value === "string" && value.length > 0 ? value : fallback;
 
+export const asIsoDate = (value: unknown): string | undefined => {
+  if (typeof value !== "number" && typeof value !== "string") {
+    return undefined;
+  }
+
+  const at = new Date(value);
+
+  return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
+};
+
 export const asNumeric = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 

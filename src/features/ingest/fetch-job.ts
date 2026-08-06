@@ -1,5 +1,6 @@
-import { asRecord, asText, asWritten } from "#shared/parsing/parsed-values.ts";
+import { asIsoDate, asRecord, asText, asWritten } from "#shared/parsing/parsed-values.ts";
 import { escapeHtml } from "#shared/text/html-escape.ts";
+import { decodeEntities, stripTags } from "#shared/text/html-text.ts";
 import { treatAsData } from "#shared/prompting/untrusted-content.ts";
 import { fetchJson, fetchText } from "#shared/http/fetch-retry.ts";
 import { fetchLinkedInJob } from "#shared/linkedin/linkedin-job-fetch.ts";
@@ -20,30 +21,13 @@ const text = (value: unknown): string => asText(value) ?? "";
 
 const joined = (values: unknown[]): string => values.filter(Boolean).map(String).join(", ");
 
-const postedAt = (value: unknown): string | undefined => {
-  if (typeof value !== "number" && typeof value !== "string") {
-    return undefined;
-  }
+const ENDS_A_LINE = /<br[^>]*>|<\/li>|<\/p>|<\/div>/gi;
 
-  const date = new Date(value);
-
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-};
-
-const clean = (html: string) =>
-  html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<br[^>]*>|<\/li>|<\/p>|<\/div>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+const clean = (html: string): string =>
+  decodeEntities(stripTags(html.replace(ENDS_A_LINE, "\n")))
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
+    .replace(/ *\n */g, "\n")
     .trim();
 
 async function fromLever(url: string): Promise<RawJob | null> {
@@ -66,7 +50,7 @@ async function fromLever(url: string): Promise<RawJob | null> {
     url: text(posting["hostedUrl"]) || url,
     description: text(posting["descriptionPlain"]).slice(0, DESCRIPTION_CHARS),
     tags: [categories["team"], categories["department"]].filter(Boolean).map(String),
-    postedAt: postedAt(posting["createdAt"]),
+    postedAt: asIsoDate(posting["createdAt"]),
   };
 }
 
@@ -157,8 +141,7 @@ ${treatAsData("page")}`
 }
 
 export async function fetchJobByUrl(rawUrl: string): Promise<RawJob> {
-  const trimmed = rawUrl.trim();
-  const url = trimmed.split("?")[0] ?? trimmed;
+  const url = rawUrl.trim();
   for (const fetcher of [fromLever, fromGreenhouse, fromAshby, fromLinkedIn]) {
     try {
       const job = await fetcher(url);

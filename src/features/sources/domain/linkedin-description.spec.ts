@@ -57,4 +57,28 @@ describe("extractDescription()", () => {
 
     expect(extractDescription(html)).toBe("Build the app");
   });
+
+  it("should keep a body whose own markup nests a div", () => {
+    const html = `${page("<div>Build the app</div> and ship it")}<div class="footer">Cookies</div>`;
+
+    expect(extractDescription(html)).toBe("Build the app and ship it");
+  });
+
+  it("should keep a body nesting several divs in a row", () => {
+    const body = "<div>One</div><div>Two</div>Three";
+
+    expect(extractDescription(page(body))).toBe("One Two Three");
+  });
+
+  it("should keep a body nesting a div inside a div", () => {
+    const body = "<div>One<div>Two</div></div>Three";
+
+    expect(extractDescription(page(body))).toBe("One Two Three");
+  });
+
+  it("should stop at the end of the page when the body is never closed", () => {
+    const html = '<div class="show-more-less-html__markup">Build the app';
+
+    expect(extractDescription(html)).toBe("Build the app");
+  });
 });

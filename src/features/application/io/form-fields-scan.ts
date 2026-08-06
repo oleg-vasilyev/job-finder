@@ -22,7 +22,7 @@ export async function extractFormFields(formUrl: string): Promise<FormField[]> {
         const labelFor = (el: Element): string => {
           const id = el.getAttribute("id");
           if (id) {
-            const lab = document.querySelector(`label[for="${id}"]`);
+            const lab = document.querySelector(`label[for="${CSS.escape(id)}"]`);
             if (lab?.textContent) {
               return lab.textContent.trim();
             }

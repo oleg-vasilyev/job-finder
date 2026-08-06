@@ -297,6 +297,14 @@ take the rest with it.
   reply that is not a list parsed cleanly, and then broke the comment builder
   outside the try that exists to catch exactly this, so no comment was posted
   and no approval card was sent.
+- **The form is scanned once per card, not once per attempt.** A retry after a
+  failed approval message re-ran `presentForApproval`, and the form scan had no
+  equivalent of `package_dir` to tell it the work was done — so every pass
+  launched Chrome again, spent another model call, and left another copy of the
+  answers on the card. The card's own comments are the record: if one of them
+  already starts with the form-answers heading, the scan is skipped. That heading
+  is a copy-table entry for exactly this reason, and it is why the four form
+  comments all begin with the same words.
 - **The package is attached to the card before the folder is recorded.** The
   other order looks harmless and is not: `presentForApproval` rebuilds nothing
   once `package_dir` is set, so one failed attach meant the card never got its
@@ -401,6 +409,13 @@ shaped around rather than argued with.
 - **A card's short URL is fetched from Trello rather than built**, because
   `shortUrl` is the only form of the link that opens the card in the Trello app
   on a phone — which is where these messages are read.
+- **A posting's query string is part of its address.** `/add` used to cut the
+  url at the first `?` before any fetcher saw it, which is wrong twice over:
+  Greenhouse links carry the posting id in `?gh_jid=`, and the page reader was
+  then sent to a url the board would not serve. The four board matchers read
+  the path and ignore what follows it, so nothing needed the cut. The same
+  applies where a form url is rewritten: `/apply` and `/application` are
+  appended to the path, in front of whatever query the link arrived with.
 - **The `/add <url>` flow does not gate on the score.** Everything else reaches
   the board because it passed a threshold; a job added by hand got there because
   the candidate meant to add it, and a low score is information rather than a

@@ -51,6 +51,36 @@ describe("scannableFormUrl()", () => {
     );
   });
 
+  it("should put a Lever apply segment before the query, not after it", () => {
+    expect(scannableFormUrl("https://jobs.lever.co/acme/4055?utm=feed")).toBe(
+      "https://jobs.lever.co/acme/4055/apply?utm=feed"
+    );
+  });
+
+  it("should put an Ashby application segment before the query too", () => {
+    expect(scannableFormUrl("https://jobs.ashbyhq.com/acme/4055?source=x")).toBe(
+      "https://jobs.ashbyhq.com/acme/4055/application?source=x"
+    );
+  });
+
+  it("should recognise a Lever apply page that carries a query", () => {
+    expect(scannableFormUrl("https://jobs.lever.co/acme/4055/apply?utm=feed")).toBe(
+      "https://jobs.lever.co/acme/4055/apply?utm=feed"
+    );
+  });
+
+  it("should recognise an Ashby application page that carries a query", () => {
+    expect(scannableFormUrl("https://jobs.ashbyhq.com/acme/4055/application?source=x")).toBe(
+      "https://jobs.ashbyhq.com/acme/4055/application?source=x"
+    );
+  });
+
+  it("should keep a fragment on the far side of the rewrite as well", () => {
+    expect(scannableFormUrl("https://jobs.lever.co/acme/4055#details")).toBe(
+      "https://jobs.lever.co/acme/4055/apply#details"
+    );
+  });
+
   it("should refuse LinkedIn, which needs a session", () => {
     expect(scannableFormUrl("https://www.linkedin.com/jobs/view/4055/")).toBeNull();
   });

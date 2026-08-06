@@ -138,6 +138,18 @@ describe("toLeverJobs()", () => {
     expect(toLeverJobs([posting], "globex")[0]?.postedAt).toBeUndefined();
   });
 
+  it("should leave the posted date unset for a date it cannot read", () => {
+    const posting = { ...leverPosting, createdAt: "whenever" };
+
+    expect(toLeverJobs([posting], "globex")[0]?.postedAt).toBeUndefined();
+  });
+
+  it("should keep the rest of the board's postings when one has a broken date", () => {
+    const posting = { ...leverPosting, createdAt: { at: "noon" } };
+
+    expect(toLeverJobs([posting, leverPosting], "globex")).toHaveLength(2);
+  });
+
   it("should cap the description here too", () => {
     const posting = { ...leverPosting, descriptionPlain: "x".repeat(9000) };
 

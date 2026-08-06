@@ -34,21 +34,20 @@ moment it does, that number will be copied rather than shared.
 **Trigger:** a second caller wanting to post a card comment. Then the cap and
 the POST belong together in `shared/trello/`.
 
-## `ingest/` is the one feature with no layers and no specs
+## `ingest/` is the one feature with no layers
 
-Every other feature was split into `domain/`, `render/` and `io/` with a spec
-beside each file. `features/ingest/fetch-job.ts` is still one 160-line file
-that fetches, parses four board APIs and falls back to asking Claude to read an
-unknown page. Its `any`s are gone and its parsing goes through
-`shared/parsing/parsed-values.ts`, but the shape is untouched.
+Every other feature was split into `domain/`, `render/` and `io/`.
+`features/ingest/fetch-job.ts` is still one file that fetches, parses four board
+APIs and falls back to asking Claude to read an unknown page. Its `any`s are
+gone, its parsing goes through `shared/parsing/parsed-values.ts`, and it now has
+a spec — the shape is what is left.
 
-It was left alone on purpose: it is reached only from `/add <url>` in the chat,
-it changes rarely, and the four board formats are the kind of thing a spec
-pins in place without making it any more correct.
+The spec was the half worth buying first: it pins what each board's fields mean
+and what a url no fetcher recognises does, which is what a split would have to
+preserve. Splitting it is a rename with tests already in place, not a rewrite.
 
-**Trigger:** the next real change to it — a fifth board, or a bug in one of the
-four. Split it the way `sources/` was split: one parser per board in `domain/`,
-the fetching in `io/`.
+**Trigger:** a fifth board. Split it the way `sources/` was split: one parser
+per board in `domain/`, the fetching in `io/`.
 
 ## Greenhouse descriptions decode entities before stripping tags
 
@@ -128,6 +127,9 @@ each time:
 - The `break` of the **last** case in a `switch`. Stryker empties the case body,
   and the last case falls out of the switch either way. The `break` stays
   because the next case added would need it.
+- `||` swapped for `&&` between two guards fed by the same regex match. Either
+  both capture groups are set or neither is, so `!a || !b` and `!a && !b` agree
+  on every input the match can produce.
 - A `{ ok: false }` emptied to `{}`. The field exists for the type; the code
   reads it as falsy either way. Same for the `?? ""` on an indexed read that
   `noUncheckedIndexedAccess` demands and the string can never produce.
@@ -156,8 +158,9 @@ against a mutant the suite already kills is how a spec grows an assertion that
 guards nothing.
 
 Confirming is cheap and worth doing for every survivor in a file the phase
-wrote: patch the mutation in, run only that spec, revert. Four phases later the
-count is eleven, and the two obvious hypotheses are dead: they turn up in pure
+wrote: patch the mutation in, run only that spec, revert. Seven phases later the
+count is twelve — the last one a ternary in `parsed-values.ts` whose replacement
+five separate tests fail on — and the two obvious hypotheses are dead: they turn up in pure
 functions with plain specs — no fake timers, no module-scope work, nothing
 mocked. Nor is it only predicates: a string literal replaced with `""` did it
 too, in a spec that asserts on that exact string. The only pattern left is that
@@ -202,22 +205,6 @@ disruptive than the disease.
 
 ## Minor — bugs
 
-- `application/domain/scannable-form-url.ts`: both rewrites append after any
-  query string (`…?utm=x/apply`), so query-carrying lever/ashby URLs scan the
-  wrong page.
-- `application/io/form-fields-scan.ts`: `label[for="${id}"]` without
-  `CSS.escape` — one exotic field id throws and degrades the whole scan.
-- `application/package.ts` + `flows.ts`: on retry after a failed approval
-  send, the form-answers comment is posted again (no dedupe, unlike the
-  package comment), plus another Chrome launch and model call per pass.
-- `sources/domain/ats-jobs.ts`: `new Date(createdAt as number).toISOString()`
-  throws on garbage, and the catch discards the entire board's postings.
-- `sources/domain/linkedin-description.ts`: lazy capture stops at the first
-  `</div>`, truncating descriptions with nested divs.
-- `sources/io/remotive-source.ts`: no per-search catch — one failed search
-  discards the other searches' results (siblings catch per slug/page).
-- `ingest/fetch-job.ts`: `trimmed.split("?")[0]` strips the query from every
-  URL, breaking `?gh_jid=…`-style postings before any fetcher runs.
 - `scripts/mutate-all.ts`: the `--mutate` override drops
   `stryker.config.json`'s exclusions, so the shared slice mutates four files
   no other gate counts, depressing the summed score.
@@ -280,8 +267,6 @@ disruptive than the disease.
 
 - `telegram-listener.ts` — the third entry point — has no spec; a
   `registerCommands` throw at startup kills the listener and nothing pins it.
-- `application/io/form-fields-scan.ts` has no spec and no playwright stub —
-  the only unspecced source file in its feature; not in the ledger above.
 - Hand-written `vi.mock` factories where the stub rule demands stubs:
   `run.spec.ts` (six feature entry points, none has a stub),
   `collect.spec.ts` (`title-filter`, a `shared/` module with no stub).

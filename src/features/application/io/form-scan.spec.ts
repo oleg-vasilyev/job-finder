@@ -3,6 +3,7 @@ import { ClaudeCliStub } from "#shared/claude-cli/claude-cli.stub.ts";
 import { JsonReplyStub } from "#shared/claude-cli/json-reply.stub.ts";
 import { ConfigInstanceStub } from "#shared/config/config-instance.stub.ts";
 import { ProfileFileStub } from "#shared/config/profile-file.stub.ts";
+import { copy } from "#application/copy.en.ts";
 import type { FormScanOutcome } from "#application/render/form-scan-comment.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
@@ -19,6 +20,7 @@ const extractFormFieldsSpy = vi.fn();
 const buildFormAnswersPromptSpy = vi.fn();
 const formScanCommentSpy = vi.fn();
 const postCardCommentSpy = vi.fn();
+const cardCarriesCommentSpy = vi.fn();
 
 vi.mock("#shared/claude-cli/claude-cli.ts", () => claude.module);
 
@@ -47,6 +49,7 @@ vi.mock("#application/render/form-scan-comment.ts", () => ({
 
 vi.mock("#application/io/card-comment.ts", () => ({
   postCardComment: (cardId: string, text: string) => postCardCommentSpy(cardId, text),
+  cardCarriesComment: (cardId: string, prefix: string) => cardCarriesCommentSpy(cardId, prefix),
 }));
 
 const { scanAndCommentForm } = await import("#application/io/form-scan.ts");
@@ -86,6 +89,7 @@ describe("scanAndCommentForm()", () => {
 
     configuration.config.llm.packageModel = "opus";
     profile.requireProfileTextSpy.mockReturnValue("the profile");
+    cardCarriesCommentSpy.mockResolvedValue(false);
     scannableFormUrlSpy.mockReturnValue("https://acme.io/apply");
     extractFormFieldsSpy.mockResolvedValue([field]);
     claude.askClaudeSpy.mockReturnValue("[]");
@@ -111,6 +115,36 @@ describe("scanAndCommentForm()", () => {
     await scanAndCommentForm(job());
 
     expect(postCardCommentSpy).toHaveBeenCalledWith("card-1", "the comment");
+  });
+
+  it("should ask whether the card already carries its answers", async () => {
+    await scanAndCommentForm(job());
+
+    expect(cardCarriesCommentSpy).toHaveBeenCalledWith("card-1", copy.formCommentPrefix);
+  });
+
+  it("should say nothing twice when the card already carries its answers", async () => {
+    cardCarriesCommentSpy.mockResolvedValue(true);
+
+    await scanAndCommentForm(job());
+
+    expect(postCardCommentSpy).not.toHaveBeenCalled();
+  });
+
+  it("should not open a browser again for a card it has already answered", async () => {
+    cardCarriesCommentSpy.mockResolvedValue(true);
+
+    await scanAndCommentForm(job());
+
+    expect(extractFormFieldsSpy).not.toHaveBeenCalled();
+  });
+
+  it("should not spend a model call again for a card it has already answered", async () => {
+    cardCarriesCommentSpy.mockResolvedValue(true);
+
+    await scanAndCommentForm(job());
+
+    expect(claude.askClaudeSpy).not.toHaveBeenCalled();
   });
 
   it("should ask whether the posting's URL leads to a form it can read", async () => {
