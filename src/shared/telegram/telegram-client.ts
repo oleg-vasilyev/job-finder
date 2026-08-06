@@ -1,4 +1,5 @@
 import { loadEnv } from "#shared/config/env.ts";
+import { createLogger } from "#shared/logging/logger.ts";
 import { asNumeric, asRecord, asText } from "#shared/parsing/parsed-values.ts";
 import { cappedTo } from "#shared/text/capped-text.ts";
 import { collapseWhitespace, stripTags } from "#shared/text/html-text.ts";
@@ -11,8 +12,15 @@ const NOT_JSON_CHARS = 200;
 const CALL_TIMEOUT_MS = 65000;
 const POLL_TIMEOUT_S = 50;
 
+const TELEGRAM = "https://api.telegram.org";
+
 const env = loadEnv();
-const API = `https://api.telegram.org/bot${env["TELEGRAM_BOT_TOKEN"] ?? ""}`;
+const apiRoot = env["TELEGRAM_API_ROOT"] ?? TELEGRAM;
+const API = `${apiRoot}/bot${env["TELEGRAM_BOT_TOKEN"] ?? ""}`;
+
+if (apiRoot !== TELEGRAM) {
+  createLogger("telegram").warn(`talking to ${apiRoot}, not Telegram`);
+}
 
 export const CHAT_ID = env["TELEGRAM_CHAT_ID"] ?? "";
 

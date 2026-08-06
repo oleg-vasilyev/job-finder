@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FetchRetryStub } from "#shared/http/fetch-retry.stub.ts";
+import { LoggerStub } from "#shared/logging/logger.stub.ts";
 
 
 process.env["TRELLO_API_KEY"] = "key-123";
@@ -192,5 +193,58 @@ describe("trelloAttachFile()", () => {
     await expect(trelloAttachFile("card-1", "/tmp/cv.pdf", "application/pdf")).rejects.toThrow(
       "413"
     );
+  });
+});
+
+describe("where the client points", () => {
+  const clientPointedAt = async (
+    root: string | undefined
+  ): Promise<{ url: string; warnings: string[] }> => {
+    vi.resetModules();
+    vi.unstubAllEnvs();
+    vi.stubEnv("TRELLO_API_ROOT", root);
+
+    const logger = new LoggerStub();
+    vi.doMock("#shared/logging/logger.ts", () => logger.module);
+
+    const client = await import("#shared/trello/trello-client.ts");
+    http.fetchWithRetrySpy.mockClear();
+    http.answers({});
+    await client.trello("/members/me/boards");
+
+    return {
+      url: http.fetchWithRetrySpy.mock.calls[0]?.[0] ?? "",
+      warnings: logger.warnSpy.mock.calls.map(([line]) => line),
+    };
+  };
+
+  it("should talk to Trello when nothing says otherwise", async () => {
+    const pointed = await clientPointedAt(undefined);
+
+    expect(pointed.url).toContain("https://api.trello.com/1/members/me/boards");
+  });
+
+  it("should say nothing about a run that goes to Trello", async () => {
+    const pointed = await clientPointedAt(undefined);
+
+    expect(pointed.warnings).toEqual([]);
+  });
+
+  it("should talk to the board server it was pointed at", async () => {
+    const pointed = await clientPointedAt("http://127.0.0.1:8099/trello");
+
+    expect(pointed.url).toContain("http://127.0.0.1:8099/trello/members/me/boards");
+  });
+
+  it("should still sign the call it sends somewhere else", async () => {
+    const pointed = await clientPointedAt("http://127.0.0.1:8099/trello");
+
+    expect(new URL(pointed.url).searchParams.get("key")).toBe("key-123");
+  });
+
+  it("should warn about a run that does not go to Trello, so it cannot hide", async () => {
+    const pointed = await clientPointedAt("http://127.0.0.1:8099/trello");
+
+    expect(pointed.warnings).toEqual(["talking to http://127.0.0.1:8099/trello, not Trello"]);
   });
 });

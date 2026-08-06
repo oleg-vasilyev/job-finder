@@ -2,18 +2,26 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { loadEnv, requireEnv } from "#shared/config/env.ts";
 import { fetchWithRetry } from "#shared/http/fetch-retry.ts";
+import { createLogger } from "#shared/logging/logger.ts";
 import { Method } from "#shared/http/http-states.ts";
 
+
+const TRELLO = "https://api.trello.com/1";
 
 const env = loadEnv();
 const apiKey = requireEnv(env, "TRELLO_API_KEY");
 const token = requireEnv(env, "TRELLO_TOKEN");
+const apiRoot = env["TRELLO_API_ROOT"] ?? TRELLO;
 
 export const boardId = requireEnv(env, "TRELLO_BOARD_ID");
 export const boardUrl = `https://trello.com/b/${boardId}`;
 
+if (apiRoot !== TRELLO) {
+  createLogger("trello").warn(`talking to ${apiRoot}, not Trello`);
+}
+
 const authorized = (path: string): string => {
-  const url = new URL(`https://api.trello.com/1${path}`);
+  const url = new URL(`${apiRoot}${path}`);
   url.searchParams.set("key", apiKey);
   url.searchParams.set("token", token);
 

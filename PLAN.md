@@ -423,6 +423,14 @@ shaped around rather than argued with.
   the path and ignore what follows it, so nothing needed the cut. The same
   applies where a form url is rewritten: `/apply` and `/application` are
   appended to the path, in front of whatever query the link arrived with.
+- **Both clients can be pointed somewhere other than the real service.**
+  `TELEGRAM_API_ROOT` and `TRELLO_API_ROOT` default to Telegram and Trello and
+  are absent from `.env`, so an ordinary run cannot drift. They are not test
+  hooks — a self-hosted Bot API server is a documented Telegram feature and a
+  corporate proxy in front of Trello is ordinary — but they are what lets a
+  whole scenario be played against a fake without the bot knowing. A run
+  pointed anywhere else **warns at startup**, because a bot quietly talking to
+  the wrong service looks exactly like a bot that is working.
 - **The `/add <url>` flow does not gate on the score.** Everything else reaches
   the board because it passed a threshold; a job added by hand got there because
   the candidate meant to add it, and a low score is information rather than a

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LoggerStub } from "#shared/logging/logger.stub.ts";
 
 
 const TEXT_LIMIT = 4000;
@@ -309,5 +310,52 @@ describe("the other Bot API calls", () => {
     expect(payloadSent()["commands"]).toEqual([
       { command: "review", description: "Show the cards" },
     ]);
+  });
+});
+
+describe("where the client points", () => {
+  const clientPointedAt = async (
+    root: string | undefined
+  ): Promise<{ url: string; warnings: string[] }> => {
+    vi.resetModules();
+    vi.unstubAllEnvs();
+    vi.stubEnv("TELEGRAM_API_ROOT", root);
+
+    const logger = new LoggerStub();
+    vi.doMock("#shared/logging/logger.ts", () => logger.module);
+
+    const client = await import("#shared/telegram/telegram-client.ts");
+    fetchSpy.mockClear();
+    fetchSpy.mockResolvedValue(answering({ ok: true, result: [] }));
+    await client.getUpdates(0);
+
+    return {
+      url: fetchSpy.mock.calls[0]?.[0] ?? "",
+      warnings: logger.warnSpy.mock.calls.map(([line]) => line),
+    };
+  };
+
+  it("should talk to Telegram when nothing says otherwise", async () => {
+    const pointed = await clientPointedAt(undefined);
+
+    expect(pointed.url).toContain("https://api.telegram.org/bot");
+  });
+
+  it("should say nothing about a run that goes to Telegram", async () => {
+    const pointed = await clientPointedAt(undefined);
+
+    expect(pointed.warnings).toEqual([]);
+  });
+
+  it("should talk to the Bot API server it was pointed at", async () => {
+    const pointed = await clientPointedAt("http://127.0.0.1:8099");
+
+    expect(pointed.url).toContain("http://127.0.0.1:8099/bot");
+  });
+
+  it("should warn about a run that does not go to Telegram, so it cannot hide", async () => {
+    const pointed = await clientPointedAt("http://127.0.0.1:8099");
+
+    expect(pointed.warnings).toEqual(["talking to http://127.0.0.1:8099, not Telegram"]);
   });
 });
