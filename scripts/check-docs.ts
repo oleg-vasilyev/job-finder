@@ -159,9 +159,15 @@ for (const complaint of complaints) {
   console.error(complaint);
 }
 
+const headroom = (): string => {
+  const left = SESSION_LINE_BUDGET - read(SESSION_DOCUMENT).split("\n").length;
+
+  return `${SESSION_DOCUMENT} has ${String(left)} line(s) of budget left`;
+};
+
 console.log(
   complaints.length === NOTHING
-    ? `documents agree: ${String(DOCUMENTS.length)} files, links and anchors resolve`
+    ? `documents agree: ${String(DOCUMENTS.length)} files, links and anchors resolve — ${headroom()}`
     : `${String(complaints.length)} problem(s) in the documents`
 );
 

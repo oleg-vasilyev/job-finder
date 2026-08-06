@@ -35,11 +35,12 @@ wins on style.
 the number to read rather than a number to remember — and `npm run docs:check`
 enforces it. That is what makes appending cost something.
 
-**Count the headroom before writing, not after.** `wc -l < CLAUDE.md` is one
-command, and it tells you whether the paragraph you are about to add has to
-displace one. Skipping it costs a bounce per edit: write, fail the gate, shave a
-line, fail again — which is what happened to the paragraph that added the sixth
-gate, three times over.
+**Count the headroom before writing, not after.** `npm run docs:check` ends with
+`CLAUDE.md has N line(s) of budget left` on success, so the last green run
+already told you. Skipping that costs a bounce per edit: write, fail the gate,
+shave a line, fail again — which happened three times over to the paragraph
+adding the sixth gate, and twice more the phase after, which is why the gate now
+says the number instead of waiting to be asked.
 
 **When a new rule pushes it over, move an old paragraph out rather than raising
 the number.** A procedure goes to a skill in `.claude/skills/`. A behaviour goes
