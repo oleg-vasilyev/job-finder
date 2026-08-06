@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Reach } from "#setup/domain/setup-states.ts";
 
 
 const fetchSpy = vi.fn();
 
 vi.stubGlobal("fetch", (url: URL, options: unknown) => fetchSpy(url, options));
 
-const { addMissingColumns, createBoard, credentialsWork, readBoard } = await import(
+const { addMissingColumns, checkCredentials, createBoard, readBoard } = await import(
   "#setup/io/trello-setup.ts"
 );
 
@@ -20,7 +21,7 @@ const answers = (body: unknown, ok = true): unknown => ({
 
 const urlAt = (call: number): URL => fetchSpy.mock.calls[call]?.[0] as URL;
 
-describe("credentialsWork()", () => {
+describe("checkCredentials()", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -28,13 +29,13 @@ describe("credentialsWork()", () => {
   });
 
   it("should ask Trello who the credentials belong to", async () => {
-    await credentialsWork(CREDENTIALS);
+    await checkCredentials(CREDENTIALS);
 
     expect(urlAt(0).pathname).toBe("/1/members/me");
   });
 
   it("should carry the key and the token as query parameters", async () => {
-    await credentialsWork(CREDENTIALS);
+    await checkCredentials(CREDENTIALS);
 
     expect([urlAt(0).searchParams.get("key"), urlAt(0).searchParams.get("token")]).toEqual([
       "the-key",
@@ -43,31 +44,31 @@ describe("credentialsWork()", () => {
   });
 
   it("should ask only for the field it needs to prove the call worked", async () => {
-    await credentialsWork(CREDENTIALS);
+    await checkCredentials(CREDENTIALS);
 
     expect(urlAt(0).searchParams.get("fields")).toBe("username");
   });
 
   it("should only read, never write", async () => {
-    await credentialsWork(CREDENTIALS);
+    await checkCredentials(CREDENTIALS);
 
-    expect(fetchSpy.mock.calls[0]?.[1]).toEqual({ method: "GET" });
+    expect(fetchSpy.mock.calls[0]?.[1]).toBeUndefined();
   });
 
-  it("should say yes when Trello accepts them", async () => {
-    expect(await credentialsWork(CREDENTIALS)).toBe(true);
+  it("should accept credentials Trello answered for", async () => {
+    expect(await checkCredentials(CREDENTIALS)).toBe(Reach.Accepted);
   });
 
-  it("should say no rather than throw when Trello refuses them", async () => {
+  it("should report a refusal rather than throw", async () => {
     fetchSpy.mockResolvedValue(answers({}, false));
 
-    expect(await credentialsWork(CREDENTIALS)).toBe(false);
+    expect(await checkCredentials(CREDENTIALS)).toBe(Reach.Rejected);
   });
 
-  it("should say no when the request could not be made at all", async () => {
+  it("should tell a network failure apart from a refusal, which is what saves the .env", async () => {
     fetchSpy.mockRejectedValue(new Error("fetch failed"));
 
-    expect(await credentialsWork(CREDENTIALS)).toBe(false);
+    expect(await checkCredentials(CREDENTIALS)).toBe(Reach.Unreachable);
   });
 });
 

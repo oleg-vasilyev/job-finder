@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Reach } from "#setup/domain/setup-states.ts";
 
 
 const fetchSpy = vi.fn();
@@ -29,19 +30,34 @@ describe("botUsername()", () => {
   });
 
   it("should hand back the bot's username", async () => {
-    expect(await botUsername(TOKEN)).toBe("job_finder_bot");
+    expect(await botUsername(TOKEN)).toEqual({
+      reach: Reach.Accepted,
+      username: "job_finder_bot",
+    });
   });
 
-  it("should hand back nothing when Telegram refused the token", async () => {
+  it("should report a refusal when Telegram rejected the token", async () => {
     fetchSpy.mockResolvedValue(answers({ ok: false, description: "Unauthorized" }));
 
-    expect(await botUsername(TOKEN)).toBeNull();
+    expect(await botUsername(TOKEN)).toEqual({ reach: Reach.Rejected });
   });
 
   it("should read the refusal from the envelope rather than a thrown error", async () => {
     fetchSpy.mockResolvedValue(answers({ ok: false }));
 
-    await expect(botUsername(TOKEN)).resolves.toBeNull();
+    await expect(botUsername(TOKEN)).resolves.toEqual({ reach: Reach.Rejected });
+  });
+
+  it("should tell a network failure apart from a refusal, which is what saves the token", async () => {
+    fetchSpy.mockRejectedValue(new Error("fetch failed"));
+
+    expect(await botUsername(TOKEN)).toEqual({ reach: Reach.Unreachable });
+  });
+
+  it("should not throw when Telegram cannot be reached at all", async () => {
+    fetchSpy.mockRejectedValue(new Error("fetch failed"));
+
+    await expect(botUsername(TOKEN)).resolves.toBeDefined();
   });
 });
 

@@ -208,12 +208,30 @@ describe("writeChromePath()", () => {
     expect(written()).toBe('chromePath: "/usr/bin/google-chrome"');
   });
 
-  it("should leave a file with no such line untouched", () => {
+  it("should add the line when the settings file has none, rather than do nothing", () => {
     readFileSyncSpy.mockReturnValue("llm: {}");
 
     writeChromePath("/usr/bin/google-chrome");
 
-    expect(written()).toBe("llm: {}");
+    expect(written()).toBe(`llm: {}
+chromePath: "/usr/bin/google-chrome"
+`);
+  });
+
+  it("should not leave a blank line behind when the file already ends in one", () => {
+    readFileSyncSpy.mockReturnValue("llm: {}\n");
+
+    writeChromePath("/usr/bin/google-chrome");
+
+    expect(written()).not.toContain("\n\n");
+  });
+
+  it("should keep a path containing a dollar sign, which is a replacement token", () => {
+    readFileSyncSpy.mockReturnValue(`chromePath: ""`);
+
+    writeChromePath("/opt/$HOME/chrome");
+
+    expect(written()).toContain("/opt/$HOME/chrome");
   });
 
   it("should read the settings back as text before patching them", () => {
@@ -235,6 +253,14 @@ describe("writeChromePath()", () => {
 
     writeChromePath("/usr/bin/google-chrome");
 
-    expect(written()).toBe("# chromePath: where Chrome lives\nllm: {}");
+    expect(written()).toContain("# chromePath: where Chrome lives");
+  });
+
+  it("should still record the path when the only mention is a comment", () => {
+    readFileSyncSpy.mockReturnValue("# chromePath: where Chrome lives\nllm: {}");
+
+    writeChromePath("/usr/bin/google-chrome");
+
+    expect(written()).toContain('\nchromePath: "/usr/bin/google-chrome"');
   });
 });

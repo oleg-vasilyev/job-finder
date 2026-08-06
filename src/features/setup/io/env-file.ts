@@ -7,6 +7,10 @@ const ENV_PATH = resolve(rootDir, ".env");
 
 const NOT_FOUND = -1;
 
+const QUOTED = /^(?<quote>["'])(?<value>.*)\k<quote>$/s;
+
+const unquoted = (value: string): string => QUOTED.exec(value)?.groups?.["value"] ?? value;
+
 export function readEnvValues(): Record<string, string> {
   if (!existsSync(ENV_PATH)) {
     return {};
@@ -16,7 +20,10 @@ export function readEnvValues(): Record<string, string> {
     readFileSync(ENV_PATH, "utf8")
       .split(/\r?\n/)
       .filter((line) => line.includes("=") && !line.trim().startsWith("#"))
-      .map((line) => [line.slice(0, line.indexOf("=")).trim(), line.slice(line.indexOf("=") + 1).trim()])
+      .map((line) => [
+        line.slice(0, line.indexOf("=")).trim(),
+        unquoted(line.slice(line.indexOf("=") + 1).trim()),
+      ])
   );
 }
 

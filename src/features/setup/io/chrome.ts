@@ -6,6 +6,8 @@ import { rootDir } from "#shared/config/env.ts";
 
 const SETTINGS_PATH = resolve(rootDir, "config", "settings.yaml");
 
+const CHROME_PATH_LINE = /^chromePath:.*$/m;
+
 function windowsCandidates(): string[] {
   const programFiles = process.env["ProgramFiles"] ?? "C:\\Program Files";
   const programFilesX86 = process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)";
@@ -47,8 +49,10 @@ export function findChrome(): string | undefined {
 
 export function writeChromePath(chromePath: string): void {
   const text = readFileSync(SETTINGS_PATH, "utf8");
-  const escaped = chromePath.replace(/\\/g, "\\\\");
-  const patched = text.replace(/^chromePath:.*$/m, `chromePath: "${escaped}"`);
+  const line = `chromePath: ${JSON.stringify(chromePath)}`;
+  const patched = CHROME_PATH_LINE.test(text)
+    ? text.replace(CHROME_PATH_LINE, () => line)
+    : `${text.trimEnd()}\n${line}\n`;
 
   writeFileSync(SETTINGS_PATH, patched, "utf8");
 }

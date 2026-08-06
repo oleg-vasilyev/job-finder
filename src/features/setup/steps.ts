@@ -17,14 +17,27 @@ import {
 import { botUsername, lastChatId } from "#setup/io/telegram-setup.ts";
 import {
   addMissingColumns,
+  checkCredentials,
   createBoard,
-  credentialsWork,
   readBoard,
+  type BoardSummary,
 } from "#setup/io/trello-setup.ts";
+import { Reach } from "#setup/domain/setup-states.ts";
 import type { StepOutcome } from "#setup/domain/setup-step.ts";
 
 
 const NOTHING = 0;
+
+const guarded = (step: SetupStep): SetupStep => ({
+  title: step.title,
+  run: async () => {
+    try {
+      return await step.run();
+    } catch (e) {
+      return blocked(copy.stepFailed(step.title, (e as Error).message), [copy.stepFailedTodo]);
+    }
+  },
+});
 
 export const setupSteps: SetupStep[] = [
   { title: copy.stepNodeVersion, run: checkNodeVersion },
@@ -37,7 +50,7 @@ export const setupSteps: SetupStep[] = [
   { title: copy.stepGmail, run: connectGmail },
   { title: copy.stepDatabase, run: openDatabase },
   { title: copy.stepAutostart, run: setUpAutostart },
-];
+].map(guarded);
 
 async function checkNodeVersion(): Promise<StepOutcome> {
   const version = process.versions.node;
@@ -71,19 +84,26 @@ async function connectTelegram(): Promise<StepOutcome> {
     return blocked(copy.noToken, [copy.noTokenTodo]);
   }
 
-  const botName = await botUsername(token);
-  if (!botName) {
-    writeEnvValues({ TELEGRAM_BOT_TOKEN: "" });
+  const identity = await botUsername(token);
+  switch (identity.reach) {
+    case Reach.Rejected:
+      writeEnvValues({ TELEGRAM_BOT_TOKEN: "" });
 
-    return blocked(copy.tokenRejected, [copy.tokenRejectedTodo]);
+      return blocked(copy.tokenRejected, [copy.tokenRejectedTodo]);
+
+    case Reach.Unreachable:
+      return blocked(copy.telegramUnreachable, [copy.telegramUnreachableTodo]);
+
+    case Reach.Accepted:
+      break;
   }
 
-  const chatId = await askForChat(token, botName);
+  const chatId = await askForChat(token, identity.username);
   if (!chatId) {
-    return blocked(copy.noChat, [copy.noChatTodo(botName)]);
+    return blocked(copy.noChat, [copy.noChatTodo(identity.username)]);
   }
 
-  return finished(copy.telegramOk(botName, chatId));
+  return finished(copy.telegramOk(identity.username, chatId));
 }
 
 async function askForToken(): Promise<string> {
@@ -126,14 +146,30 @@ async function connectTrello(): Promise<StepOutcome> {
     return blocked(copy.noTrelloCredentials, [copy.noTrelloCredentialsTodo]);
   }
 
-  if (!(await credentialsWork(credentials))) {
-    writeEnvValues({ TRELLO_API_KEY: "", TRELLO_TOKEN: "" });
+  switch (await checkCredentials(credentials)) {
+    case Reach.Rejected:
+      writeEnvValues({ TRELLO_API_KEY: "", TRELLO_TOKEN: "" });
 
-    return blocked(copy.trelloRejected, [...copy.trelloRejectedTodo]);
+      return blocked(copy.trelloRejected, [...copy.trelloRejectedTodo]);
+
+    case Reach.Unreachable:
+      return blocked(copy.trelloUnreachable, [copy.trelloUnreachableTodo]);
+
+    case Reach.Accepted:
+      break;
   }
 
   const boardId = readEnvValues()["TRELLO_BOARD_ID"] || (await makeBoard(credentials));
-  const board = await readBoard(credentials, boardId);
+
+  let board: BoardSummary;
+  try {
+    board = await readBoard(credentials, boardId);
+  } catch (e) {
+    return blocked(copy.boardUnreadable(boardId, (e as Error).message), [
+      ...copy.boardUnreadableTodo,
+    ]);
+  }
+
   await addMissingColumns(credentials, boardId, COLUMN_ORDER);
 
   return finished(copy.trelloOk(board.name, board.shortUrl));

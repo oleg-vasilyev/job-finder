@@ -35,6 +35,54 @@ describe("readEnvValues()", () => {
     expect(readFileSyncSpy.mock.calls[0]?.[0]).toMatch(/project[\\/]\.env$/);
   });
 
+  it("should strip double quotes, which Node's own --env-file also strips", () => {
+    readFileSyncSpy.mockReturnValue('TELEGRAM_BOT_TOKEN="123:AAE"');
+
+    expect(readEnvValues()["TELEGRAM_BOT_TOKEN"]).toBe("123:AAE");
+  });
+
+  it("should strip single quotes the same way", () => {
+    readFileSyncSpy.mockReturnValue("TELEGRAM_BOT_TOKEN='123:AAE'");
+
+    expect(readEnvValues()["TELEGRAM_BOT_TOKEN"]).toBe("123:AAE");
+  });
+
+  it("should leave a quote inside the value alone", () => {
+    readFileSyncSpy.mockReturnValue('GMAIL_APP_PASSWORD=ab"cd');
+
+    expect(readEnvValues()["GMAIL_APP_PASSWORD"]).toBe('ab"cd');
+  });
+
+  it("should not strip a quote that only opens", () => {
+    readFileSyncSpy.mockReturnValue('TRELLO_TOKEN="abc');
+
+    expect(readEnvValues()["TRELLO_TOKEN"]).toBe('"abc');
+  });
+
+  it("should not pair a single quote with a double one", () => {
+    readFileSyncSpy.mockReturnValue("TRELLO_TOKEN=\"abc'");
+
+    expect(readEnvValues()["TRELLO_TOKEN"]).toBe("\"abc'");
+  });
+
+  it("should not strip quotes that merely sit inside a longer value", () => {
+    readFileSyncSpy.mockReturnValue(String.raw`TRELLO_TOKEN=pre"fix"`);
+
+    expect(readEnvValues()["TRELLO_TOKEN"]).toBe(String.raw`pre"fix"`);
+  });
+
+  it("should keep what follows a quoted run rather than drop it", () => {
+    readFileSyncSpy.mockReturnValue(String.raw`TRELLO_TOKEN="abc"def`);
+
+    expect(readEnvValues()["TRELLO_TOKEN"]).toBe(String.raw`"abc"def`);
+  });
+
+  it("should keep an unquoted value as it stands", () => {
+    readFileSyncSpy.mockReturnValue("TRELLO_TOKEN=abc");
+
+    expect(readEnvValues()["TRELLO_TOKEN"]).toBe("abc");
+  });
+
   it("should read it as text", () => {
     readEnvValues();
 

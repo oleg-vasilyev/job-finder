@@ -328,6 +328,15 @@ take the rest with it.
   nothing ever reached the user. This is the hazard named at the end of [What
   retries](#what-retries-and-what-deliberately-does-not), in the one caller
   that had to get it right.
+- **The wizard blanks a credential only when the service says it is wrong.**
+  Both probes used to answer yes-or-no, so "Trello refused this key" and "the
+  laptop is offline" arrived as the same `false` — and the step reacted by
+  writing an empty key and token into `.env`. Running setup on a train wiped a
+  working setup. Each probe now answers with three states, and only a refusal
+  clears anything. The Telegram probe had the other half of the same fault: it
+  did not catch at all, so a network error escaped the wizard as a stack trace.
+  Every step is wrapped, so one that throws blocks with its reason and the
+  steps after it are not run.
 - **A stage that swallows a failure still ends the pass non-zero.** Collecting,
   scoring and packaging each carry on past one — a dead source must not cost the
   other three, and a scoring batch that was lost is picked up by the next pass,

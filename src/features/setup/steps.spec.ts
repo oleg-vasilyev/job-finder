@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Reach } from "#setup/domain/setup-states.ts";
 import { COLUMN_ORDER } from "#shared/trello/board-columns.ts";
 import type { StepOutcome } from "#setup/domain/setup-step.ts";
 
@@ -22,7 +23,7 @@ const botUsernameSpy = vi.fn();
 const lastChatIdSpy = vi.fn();
 const addMissingColumnsSpy = vi.fn();
 const createBoardSpy = vi.fn();
-const credentialsWorkSpy = vi.fn();
+const checkCredentialsSpy = vi.fn();
 const readBoardSpy = vi.fn();
 
 const autostart = {
@@ -84,7 +85,7 @@ vi.mock("#setup/io/trello-setup.ts", () => ({
   addMissingColumns: (credentials: unknown, boardId: string, columns: string[]) =>
     addMissingColumnsSpy(credentials, boardId, columns),
   createBoard: (credentials: unknown, name: string) => createBoardSpy(credentials, name),
-  credentialsWork: (credentials: unknown) => credentialsWorkSpy(credentials),
+  checkCredentials: (credentials: unknown) => checkCredentialsSpy(credentials),
   readBoard: (credentials: unknown, boardId: string) => readBoardSpy(credentials, boardId),
 }));
 
@@ -112,9 +113,9 @@ describe("setupSteps", () => {
     readEnvValuesSpy.mockReturnValue({});
     askSpy.mockResolvedValue("");
     confirmSpy.mockResolvedValue(false);
-    botUsernameSpy.mockResolvedValue("job_finder_bot");
+    botUsernameSpy.mockResolvedValue({ reach: Reach.Accepted, username: "job_finder_bot" });
     lastChatIdSpy.mockResolvedValue("-100777");
-    credentialsWorkSpy.mockResolvedValue(true);
+    checkCredentialsSpy.mockResolvedValue(Reach.Accepted);
     createBoardSpy.mockResolvedValue("board-1");
     readBoardSpy.mockResolvedValue({ name: "Job Finder", shortUrl: "https://trello.com/b/abc" });
     addMissingColumnsSpy.mockResolvedValue(undefined);
@@ -263,7 +264,7 @@ describe("setupSteps", () => {
 
     it("should forget a token Telegram refused, so the next run asks again", async () => {
       readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "bad" });
-      botUsernameSpy.mockResolvedValue(null);
+      botUsernameSpy.mockResolvedValue({ reach: Reach.Rejected });
 
       await run("Telegram bot");
 
@@ -272,18 +273,66 @@ describe("setupSteps", () => {
 
     it("should block on a token Telegram refused", async () => {
       readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "bad" });
-      botUsernameSpy.mockResolvedValue(null);
+      botUsernameSpy.mockResolvedValue({ reach: Reach.Rejected });
 
       expect((await run("Telegram bot")).detail).toBe("Telegram rejected the token");
     });
 
     it("should say to paste the token again", async () => {
       readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "bad" });
-      botUsernameSpy.mockResolvedValue(null);
+      botUsernameSpy.mockResolvedValue({ reach: Reach.Rejected });
 
       expect((await run("Telegram bot")).todo).toEqual([
         "Run setup again and paste the token from @BotFather once more.",
       ]);
+    });
+
+    it("should keep the token when Telegram could not be reached at all", async () => {
+      readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "123:AAE" });
+      botUsernameSpy.mockResolvedValue({ reach: Reach.Unreachable });
+
+      await run("Telegram bot");
+
+      expect(writeEnvValuesSpy).not.toHaveBeenCalled();
+    });
+
+    it("should say the network is the suspect rather than the token", async () => {
+      readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "123:AAE" });
+      botUsernameSpy.mockResolvedValue({ reach: Reach.Unreachable });
+
+      expect((await run("Telegram bot")).detail).toBe("could not reach Telegram");
+    });
+
+    it("should say the token was left alone", async () => {
+      readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "123:AAE" });
+      botUsernameSpy.mockResolvedValue({ reach: Reach.Unreachable });
+
+      expect((await run("Telegram bot")).todo?.join(" ")).toContain("untouched");
+    });
+
+    it("should not go looking for a chat it cannot name the bot for", async () => {
+      readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "123:AAE" });
+      botUsernameSpy.mockResolvedValue({ reach: Reach.Unreachable });
+
+      await run("Telegram bot");
+
+      expect(lastChatIdSpy).not.toHaveBeenCalled();
+    });
+
+    it("should turn a step that threw into a block, not a stack trace", async () => {
+      readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "123:AAE" });
+      botUsernameSpy.mockRejectedValue(new Error("getaddrinfo ENOTFOUND"));
+
+      expect((await run("Telegram bot")).detail).toBe(
+        "Telegram bot could not be checked: getaddrinfo ENOTFOUND"
+      );
+    });
+
+    it("should say nothing after a crashed step has run yet", async () => {
+      botUsernameSpy.mockRejectedValue(new Error("boom"));
+      readEnvValuesSpy.mockReturnValue({ TELEGRAM_BOT_TOKEN: "123:AAE" });
+
+      expect((await run("Telegram bot")).todo?.join(" ")).toContain("nothing after this step has run");
     });
 
     it("should wait for the user to write to the bot before reading the chat", async () => {
@@ -379,7 +428,7 @@ describe("setupSteps", () => {
 
       await run("Trello board");
 
-      expect(credentialsWorkSpy).toHaveBeenCalledWith({ key: "the-key", token: "the-token" });
+      expect(checkCredentialsSpy).toHaveBeenCalledWith({ key: "the-key", token: "the-token" });
     });
 
     it("should ask for the key and the token", async () => {
@@ -423,12 +472,12 @@ describe("setupSteps", () => {
 
       await run("Trello board");
 
-      expect(credentialsWorkSpy).toHaveBeenCalledWith({ key: "the-key", token: "the-token" });
+      expect(checkCredentialsSpy).toHaveBeenCalledWith({ key: "the-key", token: "the-token" });
     });
 
     it("should forget credentials Trello refused", async () => {
       readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
-      credentialsWorkSpy.mockResolvedValue(false);
+      checkCredentialsSpy.mockResolvedValue(Reach.Rejected);
 
       await run("Trello board");
 
@@ -437,14 +486,69 @@ describe("setupSteps", () => {
 
     it("should block on credentials Trello refused", async () => {
       readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
-      credentialsWorkSpy.mockResolvedValue(false);
+      checkCredentialsSpy.mockResolvedValue(Reach.Rejected);
 
       expect((await run("Trello board")).detail).toBe("Trello rejected the credentials");
     });
 
+    it("should keep the credentials when Trello could not be reached at all", async () => {
+      readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
+      checkCredentialsSpy.mockResolvedValue(Reach.Unreachable);
+
+      await run("Trello board");
+
+      expect(writeEnvValuesSpy).not.toHaveBeenCalled();
+    });
+
+    it("should say the network is the suspect rather than the credentials", async () => {
+      readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
+      checkCredentialsSpy.mockResolvedValue(Reach.Unreachable);
+
+      expect((await run("Trello board")).detail).toBe("could not reach Trello");
+    });
+
+    it("should say the key and token were left alone", async () => {
+      readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
+      checkCredentialsSpy.mockResolvedValue(Reach.Unreachable);
+
+      expect((await run("Trello board")).todo?.join(" ")).toContain("untouched");
+    });
+
+    it("should block rather than carry on to the board when Trello is unreachable", async () => {
+      readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
+      checkCredentialsSpy.mockResolvedValue(Reach.Unreachable);
+
+      await run("Trello board");
+
+      expect(readBoardSpy).not.toHaveBeenCalled();
+    });
+
+    it("should block on a board id Trello will not open, rather than crash the wizard", async () => {
+      readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
+      readBoardSpy.mockRejectedValue(new Error("Trello GET /boards/board-1: 404 not found"));
+
+      expect((await run("Trello board")).detail).toContain("would not open board board-1");
+    });
+
+    it("should say where that stale id lives, it being the only way out", async () => {
+      readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
+      readBoardSpy.mockRejectedValue(new Error("404 not found"));
+
+      expect((await run("Trello board")).todo?.join(" ")).toContain("TRELLO_BOARD_ID");
+    });
+
+    it("should not touch the columns of a board it could not read", async () => {
+      readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
+      readBoardSpy.mockRejectedValue(new Error("404 not found"));
+
+      await run("Trello board");
+
+      expect(addMissingColumnsSpy).not.toHaveBeenCalled();
+    });
+
     it("should say to paste the Trello credentials again", async () => {
       readEnvValuesSpy.mockReturnValue(TRELLO_ENV);
-      credentialsWorkSpy.mockResolvedValue(false);
+      checkCredentialsSpy.mockResolvedValue(Reach.Rejected);
 
       expect((await run("Trello board")).todo?.[0]).toBe(
         "Run setup again and paste the key and token once more."

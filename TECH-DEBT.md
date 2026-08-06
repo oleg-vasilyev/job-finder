@@ -125,6 +125,9 @@ each time:
   nothing, because the guard that drops a posting with no title drops the junk
   too. These read as untested paths and are not: the assertion that would kill
   them would be asserting on an intermediate value the code does not expose.
+- The `break` of the **last** case in a `switch`. Stryker empties the case body,
+  and the last case falls out of the switch either way. The `break` stays
+  because the next case added would need it.
 - Arithmetic on `undefined`. `now - lastSentAt < WINDOW` is `false` when
   `lastSentAt` is undefined, since `NaN` compares false against everything —
   so dropping the `!== undefined` guard in front of it cannot be observed. The
@@ -178,18 +181,6 @@ repeated.
 `io/card-attachment.ts` does the same reading `tailoring.json` back off disk. A
 reply missing a field crashes mid-package and leaves a half-written folder.
 Coerce like `toCvProfile` and `toFormAnswers` do.
-
-### The setup wizard can destroy working credentials
-
-Three interacting faults. `setup/io/env-file.ts` does not strip quotes, while
-Node's `--env-file` does — a hand-quoted `TOKEN="…"` runs the bot fine but
-fails the wizard's probe, and `connectTelegram`/`connectTrello` react by
-*blanking* the stored values. `trello-setup.ts` `credentialsWork()` returns
-`false` on any network error, so running setup offline wipes a valid key and
-token with "Trello rejected the credentials". And `runSetup` lets exceptions
-escape with no catch — a stale `TRELLO_BOARD_ID` makes `readBoard()` throw on
-every subsequent run (that one value is never blanked), dead-ending the wizard
-until `.env` is edited by hand.
 
 ### One machine-local file sits in the public history
 
@@ -268,9 +259,6 @@ disruptive than the disease.
   discards the other searches' results (siblings catch per slug/page).
 - `ingest/fetch-job.ts`: `trimmed.split("?")[0]` strips the query from every
   URL, breaking `?gh_jid=…`-style postings before any fetcher runs.
-- `setup/io/chrome.ts`: `writeChromePath` silently no-ops when the
-  `chromePath:` line is absent yet setup reports success; `$` in the path is
-  active in the replacement string.
 - `scripts/mutate-all.ts`: the `--mutate` override drops
   `stryker.config.json`'s exclusions, so the shared slice mutates four files
   no other gate counts, depressing the summed score.

@@ -48,6 +48,9 @@ export const copy = {
   noTokenTodo: "Create the bot in @BotFather and run setup again.",
   tokenRejected: "Telegram rejected the token",
   tokenRejectedTodo: "Run setup again and paste the token from @BotFather once more.",
+  telegramUnreachable: "could not reach Telegram",
+  telegramUnreachableTodo:
+    "Your token is untouched — this looks like the network. Check the connection and run setup again.",
   chatIntro: (botName: string) =>
     `  Open the chat with @${botName} in Telegram and send it any message.`,
   askSentMessage: "  Press Enter once you have:",
@@ -71,6 +74,17 @@ export const copy = {
     "Both come from https://trello.com/power-ups/admin — the key is on the Power-Up's API key tab,",
     "and the token is behind the 'Token' link on that same page.",
   ],
+  trelloUnreachable: "could not reach Trello",
+  trelloUnreachableTodo:
+    "Your key and token are untouched — this looks like the network. Check the connection and run setup again.",
+  boardUnreadable: (boardId: string, reason: string) =>
+    `Trello would not open board ${boardId}: ${reason}`,
+  boardUnreadableTodo: [
+    "That id is in .env as TRELLO_BOARD_ID. If the board was deleted or belongs to another account,",
+    "clear that line and run setup again — a fresh board will be created.",
+  ],
+  stepFailed: (title: string, reason: string) => `${title} could not be checked: ${reason}`,
+  stepFailedTodo: "Fix the above and run setup again — nothing after this step has run yet.",
   boardName: "Job Finder",
   trelloOk: (name: string, url: string) => `"${name}" ${url}`,
 
