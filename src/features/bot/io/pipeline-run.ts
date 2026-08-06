@@ -2,13 +2,17 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
 import { rootDir } from "#shared/config/env.ts";
 import { createLogger } from "#shared/logging/logger.ts";
+import { RunExit } from "#shared/pipeline/run-exit.ts";
 import { copy } from "#bot/copy.en.ts";
 import type { Alerts } from "#bot/io/warnings/alerts.ts";
 
 
 const log = createLogger("pipeline-run");
 
-const CLEAN_EXIT = 0;
+const endingOf = (code: number | null, signal: NodeJS.Signals | null): string =>
+  code === RunExit.StageFailed
+    ? copy.pipelineHadFailures
+    : copy.pipelineStopped(signal ?? copy.pipelineExitCode(String(code)));
 
 export interface PipelineRunner {
   isRunning(): boolean;
@@ -38,7 +42,7 @@ export function createPipelineRunner(alerts: Alerts): PipelineRunner {
       log.info(`started (pid ${child.pid})`);
 
       child.on("exit", (code, signal) => {
-        if (code === CLEAN_EXIT) {
+        if (code === RunExit.Clean) {
           log.info("finished");
 
           return;
@@ -46,10 +50,7 @@ export function createPipelineRunner(alerts: Alerts): PipelineRunner {
 
         log.error(`exited with ${signal ?? code}`);
 
-        void alerts.alert(
-          "pipeline-run",
-          copy.pipelineStopped(signal ?? copy.pipelineExitCode(String(code)))
-        );
+        void alerts.alert("pipeline-run", endingOf(code, signal));
       });
 
       child.on("error", (e) => {

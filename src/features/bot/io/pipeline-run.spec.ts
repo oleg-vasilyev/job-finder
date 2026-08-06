@@ -189,6 +189,26 @@ describe("createPipelineRunner()", () => {
     );
   });
 
+  it("should tell the user a search that finished with a stage down, not that it stopped", () => {
+    createPipelineRunner(alerts).start();
+    handlers.get("exit")?.(2, null);
+
+    expect(alerts.alert).toHaveBeenCalledWith(
+      "pipeline-run",
+      expect.stringContaining("The job search finished, but a part of it failed")
+    );
+  });
+
+  it("should not call that a stop, since the pass did produce what it could", () => {
+    createPipelineRunner(alerts).start();
+    handlers.get("exit")?.(2, null);
+
+    expect(alerts.alert).toHaveBeenCalledWith(
+      "pipeline-run",
+      expect.not.stringContaining("stopped early")
+    );
+  });
+
   it("should log a run that could not be started at all", () => {
     createPipelineRunner(alerts).start();
     handlers.get("error")?.(new Error("ENOENT"));

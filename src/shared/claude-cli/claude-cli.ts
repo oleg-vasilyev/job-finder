@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { config } from "#shared/config/config-instance.ts";
 
 
@@ -11,6 +11,11 @@ const MODEL_NAME = /^[a-z0-9][a-z0-9.-]*$/i;
 const ERROR_CHARS_IN_MESSAGE = 500;
 
 const CLEAN_EXIT = 0;
+
+const NOTHING_SAID = "no output";
+
+const detailOf = (result: SpawnSyncReturns<string>): string =>
+  (result.stderr?.trim() || result.stdout?.trim() || NOTHING_SAID).slice(0, ERROR_CHARS_IN_MESSAGE);
 
 interface ClaudeEnvelope {
   is_error?: boolean;
@@ -34,9 +39,7 @@ export function askClaude(prompt: string, model = config.llm.scoringModel): stri
   }
 
   if (result.status !== CLEAN_EXIT) {
-    throw new Error(
-      `claude -p exited with ${String(result.status)}: ${result.stderr?.slice(0, ERROR_CHARS_IN_MESSAGE)}`
-    );
+    throw new Error(`claude -p exited with ${String(result.status)}: ${detailOf(result)}`);
   }
 
   const envelope = JSON.parse(result.stdout) as ClaudeEnvelope;

@@ -258,6 +258,20 @@ take the rest with it.
   cost every subsequent report.
 - **A job with no Trello card yet is not an error** when something asks to move
   it. The next board sync creates the card in the right column.
+- **A stage that swallows a failure still ends the pass non-zero.** Collecting,
+  scoring and packaging each carry on past one — a dead source must not cost the
+  other three, and a scoring batch that was lost is picked up by the next pass,
+  which is what makes the two-hour rhythm self-healing. But a search runs as a
+  child process whose only witness is its exit code, and that code was zero
+  whatever had happened inside. Two of the three failures the bot promises to
+  report — a search that keeps dying, a Claude CLI that is not logged in —
+  therefore could not reach the user at all: they were an `ERROR` line in a file
+  nobody reads at night. Each of those stages now counts what it lost and the
+  pass ends `StageFailed`, which the listener turns into one message saying the
+  search finished with a part of it down. The counting has to happen in the
+  child and the alerting in the listener: the child is new every two hours and
+  has nowhere to remember that it already complained, while the listener holds
+  the six-hour dedupe for every other alert.
 
 ## What the Bot API and Trello impose
 
@@ -293,19 +307,36 @@ because no number of retries turns a 404 into a job posting. Every **source**
 goes through it, which is the traffic that actually fails: public boards rate
 limit, and a scraped page times out.
 
-Three callers stay outside it on purpose.
+**Trello reads go through it and Trello writes do not**, and the helper draws
+that line itself rather than leaving it to each caller: a `GET` may be asked
+twice because asking twice costs nothing, while a `POST` that timed out may
+already have created the card, so repeating it is how a board grows two of
+everything. Trello's CDN answers a bad minute with a 504 within seconds, which
+is exactly the shape a second attempt fixes.
+
+Two things about what a failed call is allowed to say. The helper quotes at most
+300 characters of the response body, tags stripped and whitespace collapsed,
+because a CDN error page is a kilogram of HTML and the log is one line per
+event. And a caller may hand it a **label** to be named by instead of the url:
+Trello authenticates in the query string, so a message built from the url would
+write the API key and the token into `data/bot.log` on every outage.
+
+Two callers stay outside it on purpose.
 
 - **`getUpdates`** is a long poll that already blocks for 50 seconds. Retrying
   it inside the client would stack polls behind each other and replay updates;
   the listener backs off for ten seconds instead, and that is the only place
   that may decide it.
-- **The rest of the Telegram calls and all of Trello** fail loudly instead. A
-  send or a card move that fails is reported to the user and to the log, and the
-  next pass retries the *work*, not the call — the board is read fresh every
-  minute, so a lost move corrects itself. Retrying a POST that may already have
-  been applied would post the same card comment twice.
+- **The rest of the Telegram calls, and every write to either service**, fail
+  loudly instead. A send or a card move that fails is reported to the user and
+  to the log, and the next pass retries the *work*, not the call — the board is
+  read fresh every minute, so a lost move corrects itself.
 - **The Claude CLI** is a subprocess with a five-minute cap, not an HTTP call.
   A failed run costs subscription quota, so it is surfaced rather than repeated.
+  Surfacing it means reading **stdout as well as stderr**: under
+  `--output-format json` the CLI reports its own refusal on stdout, so a message
+  built from stderr alone ended at the colon and said nothing. Two scoring
+  batches were lost that way before anyone could say why.
 
 The Gmail monitor is the one place that retries on its own, and it is not HTTP:
 IMAP is a stateful connection, so a second attempt means a second *client*, five

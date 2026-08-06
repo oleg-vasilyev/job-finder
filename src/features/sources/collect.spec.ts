@@ -59,7 +59,12 @@ describe("collectAll()", () => {
   });
 
   it("should report an empty funnel when there are no sources", async () => {
-    expect(await collectAll([], FILTER)).toEqual({ fetched: 0, relevant: 0, added: 0 });
+    expect(await collectAll([], FILTER)).toEqual({
+      fetched: 0,
+      relevant: 0,
+      added: 0,
+      failedSources: 0,
+    });
   });
 
   it("should count everything the sources returned", async () => {
@@ -125,13 +130,28 @@ describe("collectAll()", () => {
       FILTER
     );
 
-    expect(collected).toEqual({ fetched: 1, relevant: 1, added: 1 });
+    expect(collected).toEqual({ fetched: 1, relevant: 1, added: 1, failedSources: 1 });
   });
 
   it("should name the source that failed, and why", async () => {
     await collectAll([failingSource("remotive", "429 Too Many Requests")], FILTER);
 
     expect(logger.errorSpy).toHaveBeenCalledWith("remotive: failed — 429 Too Many Requests");
+  });
+
+  it("should count a failing source, so the pass can end non-zero instead of looking quiet", async () => {
+    const collected = await collectAll(
+      [failingSource("remotive", "429"), failingSource("remoteok", "500")],
+      FILTER
+    );
+
+    expect(collected.failedSources).toBe(2);
+  });
+
+  it("should count no failures when every source answered", async () => {
+    const collected = await collectAll([source("remotive", [rawJob("a")])], FILTER);
+
+    expect(collected.failedSources).toBe(0);
   });
 
   it("should report the funnel per source, so a source that goes quiet is visible", async () => {

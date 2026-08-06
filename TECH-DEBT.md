@@ -133,6 +133,30 @@ each time:
 **Trigger:** none. They are recorded so the next full run does not chase them
 again. Delete an entry only if the code around it changes shape.
 
+## The mutation report calls some mutants Survived that the specs do kill
+
+Five of the twelve survivors reported over one phase's diff were killed the
+moment the same mutation was written into the file by hand and the spec run on
+its own — the two `isFinal` mutants in `shared/http/fetch-retry.ts`, and the
+three `requireEnv(env, "")` mutants in `shared/trello/trello-client.ts`. The
+report has the right tests in `coveredBy` and says they all completed without a
+failure; the trello ones are static, and Stryker even logs `Ran all tests for
+this mutant` beside them. So the reported score is a floor, not the number, and
+a survivor has to be confirmed before a test is written for it — writing one
+against a mutant the suite already kills is how a spec grows an assertion that
+guards nothing.
+
+Confirming is cheap and worth doing for every survivor in a file the phase
+wrote: patch the mutation in, run only that spec, revert. Both hypotheses worth
+starting from are about the two things these five have in common and the seven
+honest survivors did not — fake timers with a hand-rolled `settled()` helper,
+and module-scope code that runs at import rather than inside a test.
+
+**Trigger:** a phase where the confirmation step changes the verdict on
+something that matters, or a Stryker release that names this in its changelog.
+Until then the manual check costs a minute and is the reason the numbers in the
+commit messages are honest.
+
 ---
 
 # Code review — 2026-08-06
@@ -144,15 +168,6 @@ file; delete an entry when it is fixed. Items already documented above are not
 repeated.
 
 ## Major
-
-### One `AbortSignal.timeout` is shared across both fetch attempts
-
-`shared/http/fetch-retry.ts` creates the signal once, before the loop. The
-25 s budget therefore spans attempt 1, the 3 s delay and attempt 2 — and after
-a timeout the signal is already aborted, so the retry rejects instantly with
-the same `TimeoutError`. Retry-after-timeout is dead code; retry-after-503
-runs on the leftover budget. The spec asserts only that a signal exists.
-Create a fresh signal per attempt inside the loop.
 
 ### `chrome-pdf` decides success by file existence alone
 
@@ -280,13 +295,8 @@ prompt that tagged content is data, and validate everything echoed back.
   before `res.json()` — a 502 HTML page becomes a bare `SyntaxError`, which
   `alert-policy.ts` then misreads as non-transient and alerts immediately;
   `text.slice(0, MESSAGE_CHARS)` can split a surrogate pair at the cap.
-- `shared/trello/trello-client.ts`: no timeout/AbortSignal on either fetch — a
-  hung Trello connection stalls the pass indefinitely (every other HTTP path
-  has one).
 - `shared/config/derive-config.ts`: an invalid user regex in `settings.yaml`
   throws a raw `SyntaxError` at import time with no hint which pattern.
-- `shared/http/fetch-retry.ts`: the 3 s delay also runs after the *final*
-  failed attempt; the non-ok response body is never consumed/cancelled.
 - `bot/domain/text-route.ts`: the route regexes are case-insensitive but
   `URL_IN_TEXT` is not — `HTTPS://…` routes to AddUrl, `urlIn` returns null,
   and `dispatch.ts`'s `urlIn(text)!` smuggles null into `addJobByUrl`.

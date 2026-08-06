@@ -171,6 +171,42 @@ describe("askClaude()", () => {
     expect(() => askClaude("prompt")).toThrow("exited with 1");
   });
 
+  it("should fall back to stdout, which is where --output-format json puts the reason", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stdout: '{"error":"usage limit reached"}' });
+
+    expect(() => askClaude("prompt")).toThrow("usage limit reached");
+  });
+
+  it("should prefer stderr over stdout when the CLI wrote both", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stderr: "not logged in", stdout: "some progress" });
+
+    expect(messageThrownBy(() => askClaude("prompt"))).toContain("not logged in");
+  });
+
+  it("should say so outright when the failure came with nothing at all", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1 });
+
+    expect(messageThrownBy(() => askClaude("prompt"))).toContain("no output");
+  });
+
+  it("should treat whitespace-only stderr as nothing, not as a reason", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stderr: "  \n ", stdout: "the real reason" });
+
+    expect(messageThrownBy(() => askClaude("prompt"))).toContain("the real reason");
+  });
+
+  it("should treat whitespace-only stdout as nothing either", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stdout: "  \n " });
+
+    expect(messageThrownBy(() => askClaude("prompt"))).toContain("no output");
+  });
+
+  it("should cut a huge stdout fallback the same way as stderr", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stdout: "y".repeat(2000) });
+
+    expect(messageThrownBy(() => askClaude("prompt"))).not.toMatch(/y{501}/);
+  });
+
   it("should cut a huge error result the same way", () => {
     spawnSyncSpy.mockReturnValue({
       status: 0,

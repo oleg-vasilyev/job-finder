@@ -17,17 +17,19 @@ const log = createLogger("score");
 export interface ScoreTally {
   scored: number;
   archived: number;
+  failedBatches: number;
 }
 
 export function scoreJobs(rows: ScorableJob[]): ScoreTally {
   const profileText = requireProfileText();
   const batchSize = config.llm.scoreBatchSize;
-  const total: ScoreTally = { scored: 0, archived: 0 };
+  const total: ScoreTally = { scored: 0, archived: 0, failedBatches: 0 };
 
   for (let offset = 0; offset < rows.length; offset += batchSize) {
     const batch = scoreBatch(rows.slice(offset, offset + batchSize), profileText, offset, batchSize);
     total.scored += batch.scored;
     total.archived += batch.archived;
+    total.failedBatches += batch.failedBatches;
   }
 
   log.info(`${total.scored} interesting (>=${config.thresholds.review}), ${total.archived} archived`);
@@ -41,7 +43,7 @@ function scoreBatch(
   offset: number,
   batchSize: number
 ): ScoreTally {
-  const tally: ScoreTally = { scored: 0, archived: 0 };
+  const tally: ScoreTally = { scored: 0, archived: 0, failedBatches: 0 };
 
   try {
     const results = parseJsonReply(askClaude(buildScoringPrompt(profileText, rows))) as unknown[];
@@ -55,6 +57,7 @@ function scoreBatch(
     log.info(`batch ${offset / batchSize + 1} done (${results.length} jobs)`);
   } catch (e) {
     log.error(`batch at offset ${offset} failed — ${(e as Error).message}`);
+    tally.failedBatches = 1;
   }
 
   return tally;

@@ -134,7 +134,7 @@ src/
     bot/         orchestration + approval UI  (io: telegram; may import features)
     setup/       the wizard's steps           (io: fs, exec)
   shared/
-    config/ logging/ http/ parsing/ repository/ telegram/ trello/
+    config/ logging/ http/ parsing/ repository/ telegram/ trello/ pipeline/
     claude-cli/ chrome-pdf/ linkedin/ text/ timing/ jobs/ title-filter/
 ```
 

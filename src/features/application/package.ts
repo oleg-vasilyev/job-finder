@@ -17,6 +17,11 @@ import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 const log = createLogger("package");
 
+export interface PackageTally {
+  made: number;
+  failed: number;
+}
+
 export async function makePackage(job: JobRecord): Promise<string> {
   log.info(`generating for #${job.id} ${job.title} — ${job.company}`);
 
@@ -43,24 +48,26 @@ export async function presentForApproval(job: JobRecord): Promise<void> {
   jobs.markApprovalNotified(job.id);
 }
 
-export async function makePackages(): Promise<number> {
+export async function makePackages(): Promise<PackageTally> {
+  const tally: PackageTally = { made: 0, failed: 0 };
+
   const rows = jobs.readyForPackaging(config.thresholds.prepare);
   if (rows.length === 0) {
     log.info(`nothing to package — no job on the board scores ${config.thresholds.prepare} or more`);
-    return 0;
+    return tally;
   }
 
-  let made = 0;
   for (const job of rows) {
     try {
       await presentForApproval(job);
-      made++;
+      tally.made++;
     } catch (e) {
       log.error(`#${job.id} failed — ${(e as Error).message}`);
+      tally.failed++;
     }
   }
 
-  return made;
+  return tally;
 }
 
 function requestTailoring(job: JobRecord): Tailoring {

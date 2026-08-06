@@ -310,7 +310,7 @@ describe("makePackages()", () => {
   it("should package nothing when nothing clears it", async () => {
     const { makePackages } = await loadPackage();
 
-    expect(await makePackages()).toBe(0);
+    expect(await makePackages()).toEqual({ made: 0, failed: 0 });
   });
 
   it("should say why it packaged nothing, naming the threshold", async () => {
@@ -336,7 +336,7 @@ describe("makePackages()", () => {
 
     const { makePackages } = await loadPackage();
 
-    expect(await makePackages()).toBe(2);
+    expect(await makePackages()).toEqual({ made: 2, failed: 0 });
   });
 
   it("should carry on to the next job after one fails", async () => {
@@ -345,7 +345,16 @@ describe("makePackages()", () => {
 
     const { makePackages } = await loadPackage();
 
-    expect(await makePackages()).toBe(1);
+    expect(await makePackages()).toEqual({ made: 1, failed: 1 });
+  });
+
+  it("should count every job it lost, so the pass can end non-zero", async () => {
+    repository.jobs.readyForPackaging.mockReturnValue([packaged, { ...packaged, id: 8 }]);
+    scanAndCommentFormSpy.mockRejectedValue(new Error("chrome is missing"));
+
+    const { makePackages } = await loadPackage();
+
+    expect(await makePackages()).toEqual({ made: 0, failed: 2 });
   });
 
   it("should log which job failed and why", async () => {

@@ -13,6 +13,7 @@ const TREE_DOCUMENT = "CLAUDE.md";
 const SCRIPTS_DOCUMENT = "README.md";
 
 const FEATURE_FOLDERS = "src/features";
+const SHARED_FOLDERS = "src/shared";
 
 const ROOMY_ENOUGH = 9;
 
@@ -75,13 +76,13 @@ const brokenLinks = (): readonly string[] => {
   );
 };
 
-const featuresMissingFromTheTree = (): readonly string[] => {
+const foldersMissingFromTheTree = (parent: string): readonly string[] => {
   const tree = read(TREE_DOCUMENT);
 
-  return readdirSync(FEATURE_FOLDERS, { withFileTypes: true })
+  return readdirSync(parent, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .filter((entry) => !tree.includes(`${entry.name}/`))
-    .map((entry) => `${TREE_DOCUMENT}: does not mention ${FEATURE_FOLDERS}/${entry.name}/`);
+    .map((entry) => `${TREE_DOCUMENT}: does not mention ${parent}/${entry.name}/`);
 };
 
 const scriptsOutOfStep = (): readonly string[] => {
@@ -134,7 +135,8 @@ const overBudget = (): readonly string[] => {
 
 const complaints = [
   ...brokenLinks(),
-  ...featuresMissingFromTheTree(),
+  ...foldersMissingFromTheTree(FEATURE_FOLDERS),
+  ...foldersMissingFromTheTree(SHARED_FOLDERS),
   ...scriptsOutOfStep(),
   ...crowdedLayers(),
   ...overBudget(),

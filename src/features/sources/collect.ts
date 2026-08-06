@@ -12,6 +12,7 @@ export interface CollectSummary {
   fetched: number;
   relevant: number;
   added: number;
+  failedSources: number;
 }
 
 export async function collectAll(
@@ -21,16 +22,16 @@ export async function collectAll(
   const fetched = await Promise.all(
     sources.map(async ({ name, collect }) => {
       try {
-        return { name, raw: await collect() };
+        return { name, raw: await collect(), failed: false };
       } catch (e) {
         log.error(`${name}: failed — ${(e as Error).message}`);
-        return { name, raw: [] as RawJob[] };
+        return { name, raw: [] as RawJob[], failed: true };
       }
     })
   );
 
-  const summary: CollectSummary = { fetched: 0, relevant: 0, added: 0 };
-  for (const { name, raw } of fetched) {
+  const summary: CollectSummary = { fetched: 0, relevant: 0, added: 0, failedSources: 0 };
+  for (const { name, raw, failed } of fetched) {
     const relevant = raw.filter((job) => passesTitleFilter(searchableText(job), titleFilter));
 
     let added = 0;
@@ -43,6 +44,7 @@ export async function collectAll(
     summary.fetched += raw.length;
     summary.relevant += relevant.length;
     summary.added += added;
+    summary.failedSources += failed ? 1 : 0;
 
     log.info(`${name}: fetched ${raw.length}, relevant ${relevant.length}, new ${added}`);
   }

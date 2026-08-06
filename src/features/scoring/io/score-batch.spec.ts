@@ -80,7 +80,7 @@ describe("scoreJobs()", () => {
   });
 
   it("should ask nothing when there is nothing to score", () => {
-    expect(scoreJobs([])).toEqual({ scored: 0, archived: 0 });
+    expect(scoreJobs([])).toEqual({ scored: 0, archived: 0, failedBatches: 0 });
   });
 
   it("should not call the model for an empty list", () => {
@@ -168,13 +168,13 @@ describe("scoreJobs()", () => {
       .mockReturnValueOnce("archived")
       .mockReturnValueOnce("archived");
 
-    expect(scoreJobs([job(1), job(2)])).toEqual({ scored: 1, archived: 2 });
+    expect(scoreJobs([job(1), job(2)])).toEqual({ scored: 1, archived: 2, failedBatches: 0 });
   });
 
   it("should add up the batches rather than report only the last one", () => {
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80)]);
 
-    expect(scoreJobs([job(1), job(2), job(3)])).toEqual({ scored: 2, archived: 0 });
+    expect(scoreJobs([job(1), job(2), job(3)])).toEqual({ scored: 2, archived: 0, failedBatches: 0 });
   });
 
   it("should skip a result the guard rejects", () => {
@@ -190,7 +190,7 @@ describe("scoreJobs()", () => {
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80)]);
     isScoreResultSpy.mockReturnValue(false);
 
-    expect(scoreJobs([job(1)])).toEqual({ scored: 0, archived: 0 });
+    expect(scoreJobs([job(1)])).toEqual({ scored: 0, archived: 0, failedBatches: 0 });
   });
 
   it("should check every result, not only the first", () => {
@@ -207,7 +207,15 @@ describe("scoreJobs()", () => {
     });
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict(3, 80)]);
 
-    expect(scoreJobs([job(1), job(2), job(3)])).toEqual({ scored: 1, archived: 0 });
+    expect(scoreJobs([job(1), job(2), job(3)])).toEqual({ scored: 1, archived: 0, failedBatches: 1 });
+  });
+
+  it("should count each batch it lost, so the pass can end non-zero", () => {
+    claude.askClaudeSpy.mockImplementation(() => {
+      throw new Error("claude is down");
+    });
+
+    expect(scoreJobs([job(1), job(2), job(3)]).failedBatches).toBe(2);
   });
 
   it("should log the failed batch with the reason", () => {
@@ -238,7 +246,7 @@ describe("scoreJobs()", () => {
       throw new Error("database is locked");
     });
 
-    expect(scoreJobs([job(1), job(2)])).toEqual({ scored: 1, archived: 0 });
+    expect(scoreJobs([job(1), job(2)])).toEqual({ scored: 1, archived: 0, failedBatches: 1 });
   });
 
   it("should number the batches from one in the progress log", () => {

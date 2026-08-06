@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FetchRetryStub } from "#shared/http/fetch-retry.stub.ts";
 
 
 process.env["TRELLO_API_KEY"] = "key-123";
 process.env["TRELLO_TOKEN"] = "token-456";
 process.env["TRELLO_BOARD_ID"] = "board-789";
 
-const fetchSpy = vi.fn<(url: URL, init?: RequestInit) => Promise<Response>>();
+const http = new FetchRetryStub();
 
 const readFileSyncSpy = vi.fn<(path: string) => Buffer>();
 
-vi.stubGlobal("fetch", (url: URL, init?: RequestInit) => fetchSpy(url, init));
+vi.mock("#shared/http/fetch-retry.ts", () => http.module);
 
 vi.mock("node:fs", () => ({ readFileSync: (path: string) => readFileSyncSpy(path) }));
 
@@ -17,20 +18,16 @@ const { boardId, boardUrl, listIdByName, trello, trelloAttachFile } = await impo
   "#shared/trello/trello-client.ts"
 );
 
-const answering = (body: unknown, ok = true, status = 200): Response =>
-  ({
-    ok,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  }) as unknown as Response;
+const urlCalled = (): URL => new URL(http.fetchWithRetrySpy.mock.calls[0]![0]);
 
-const urlCalled = (): URL => fetchSpy.mock.calls[0]![0];
+const initCalled = (): RequestInit => http.fetchWithRetrySpy.mock.calls[0]![1]!;
+
+const labelCalled = (): string => http.fetchWithRetrySpy.mock.calls[0]![2]!;
 
 describe("the Trello client", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    fetchSpy.mockResolvedValue(answering({}));
+    http.answers({});
   });
 
   it("should read the board it works on out of the environment", () => {
@@ -57,20 +54,20 @@ describe("the Trello client", () => {
   it("should read with GET when no method is named", async () => {
     await trello("/cards/abc");
 
-    expect(fetchSpy.mock.calls[0]?.[1]?.method).toBe("GET");
+    expect(initCalled().method).toBe("GET");
   });
 
   it("should send no body and no content type on a read", async () => {
     await trello("/cards/abc");
 
-    expect(fetchSpy.mock.calls[0]?.[1]?.body).toBeUndefined();
-    expect(fetchSpy.mock.calls[0]?.[1]?.headers).toBeUndefined();
+    expect(initCalled().body).toBeUndefined();
+    expect(initCalled().headers).toBeUndefined();
   });
 
   it("should send a write as JSON under the method it was given", async () => {
     await trello("/cards/abc", "PUT", { idList: "list-1" });
 
-    expect(fetchSpy.mock.calls[0]?.[1]).toMatchObject({
+    expect(initCalled()).toMatchObject({
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ idList: "list-1" }),
@@ -78,21 +75,34 @@ describe("the Trello client", () => {
   });
 
   it("should return the parsed reply", async () => {
-    fetchSpy.mockResolvedValue(answering({ id: "card-1" }));
+    http.answers({ id: "card-1" });
 
     await expect(trello("/cards/abc")).resolves.toEqual({ id: "card-1" });
   });
 
-  it("should throw on a refusal, naming the method and the path", async () => {
-    fetchSpy.mockResolvedValue(answering({ message: "nope" }, false, 401));
+  it("should go through the retrying fetch rather than call the network itself", async () => {
+    await trello("/cards/abc");
 
-    await expect(trello("/cards/abc")).rejects.toThrow("Trello GET /cards/abc");
+    expect(http.fetchWithRetrySpy).toHaveBeenCalledOnce();
   });
 
-  it("should include the status in that failure", async () => {
-    fetchSpy.mockResolvedValue(answering({ message: "nope" }, false, 401));
+  it("should label the call by method and path, keeping the signed url out of the log", async () => {
+    await trello("/cards/abc", "PUT", { idList: "list-1" });
 
-    await expect(trello("/cards/abc")).rejects.toThrow("401");
+    expect(labelCalled()).toBe("Trello PUT /cards/abc");
+  });
+
+  it("should keep the key and the token out of that label", async () => {
+    await trello("/cards/abc");
+
+    expect(labelCalled()).not.toContain("key-123");
+    expect(labelCalled()).not.toContain("token-456");
+  });
+
+  it("should let a refusal through rather than swallow it", async () => {
+    http.fetchWithRetrySpy.mockRejectedValue(new Error("HTTP 401 for Trello GET /cards/abc: nope"));
+
+    await expect(trello("/cards/abc")).rejects.toThrow("Trello GET /cards/abc");
   });
 });
 
@@ -128,18 +138,16 @@ describe("listIdByName()", () => {
   });
 
   it("should find the list whose name matches exactly", async () => {
-    fetchSpy.mockResolvedValue(
-      answering([
-        { id: "list-1", name: "Inbox" },
-        { id: "list-2", name: "Review" },
-      ])
-    );
+    http.answers([
+      { id: "list-1", name: "Inbox" },
+      { id: "list-2", name: "Review" },
+    ]);
 
     await expect(listIdByName("Review")).resolves.toBe("list-2");
   });
 
   it("should ask the configured board for its lists", async () => {
-    fetchSpy.mockResolvedValue(answering([{ id: "list-1", name: "Inbox" }]));
+    http.answers([{ id: "list-1", name: "Inbox" }]);
 
     await listIdByName("Inbox");
 
@@ -147,13 +155,13 @@ describe("listIdByName()", () => {
   });
 
   it("should refuse a column the board does not have, rather than return nothing", async () => {
-    fetchSpy.mockResolvedValue(answering([{ id: "list-1", name: "Inbox" }]));
+    http.answers([{ id: "list-1", name: "Inbox" }]);
 
     await expect(listIdByName("Offer")).rejects.toThrow('"Offer" not found');
   });
 
   it("should not match a column by prefix, which would file cards in the wrong list", async () => {
-    fetchSpy.mockResolvedValue(answering([{ id: "list-1", name: "Ready to approve" }]));
+    http.answers([{ id: "list-1", name: "Ready to approve" }]);
 
     await expect(listIdByName("Ready")).rejects.toThrow("not found");
   });
@@ -163,7 +171,7 @@ describe("trelloAttachFile()", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     readFileSyncSpy.mockReturnValue(Buffer.from("pdf bytes"));
-    fetchSpy.mockResolvedValue(answering({}));
+    http.answers({});
   });
 
   it("should post to the card's attachment endpoint", async () => {
@@ -182,13 +190,13 @@ describe("trelloAttachFile()", () => {
   it("should upload rather than read", async () => {
     await trelloAttachFile("card-1", "/tmp/cv.pdf", "application/pdf");
 
-    expect(fetchSpy.mock.calls[0]?.[1]?.method).toBe("POST");
+    expect(initCalled().method).toBe("POST");
   });
 
   it("should declare the file's type, or Trello shows it as an unknown blob", async () => {
     await trelloAttachFile("card-1", "/tmp/cv.pdf", "application/pdf");
 
-    const form = fetchSpy.mock.calls[0]?.[1]?.body as FormData;
+    const form = initCalled().body as FormData;
 
     expect((form.get("file") as File).type).toBe("application/pdf");
   });
@@ -202,16 +210,22 @@ describe("trelloAttachFile()", () => {
   it("should upload it under its own basename, which is what Trello shows", async () => {
     await trelloAttachFile("card-1", "/tmp/packages/1-acme/cv.pdf", "application/pdf");
 
-    const form = fetchSpy.mock.calls[0]?.[1]?.body as FormData;
+    const form = initCalled().body as FormData;
 
     expect((form.get("file") as File).name).toBe("cv.pdf");
   });
 
+  it("should label the upload by the file, so a refusal names what failed", async () => {
+    await trelloAttachFile("card-1", "/tmp/packages/1-acme/cv.pdf", "application/pdf");
+
+    expect(labelCalled()).toBe("Trello attach cv.pdf");
+  });
+
   it("should throw when the upload is refused", async () => {
-    fetchSpy.mockResolvedValue(answering({ message: "too big" }, false, 413));
+    http.fetchWithRetrySpy.mockRejectedValue(new Error("HTTP 413 for Trello attach cv.pdf: too big"));
 
     await expect(trelloAttachFile("card-1", "/tmp/cv.pdf", "application/pdf")).rejects.toThrow(
-      "Trello attach: 413"
+      "413"
     );
   });
 });

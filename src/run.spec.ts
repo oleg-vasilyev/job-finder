@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { ConfigInstanceStub } from "#shared/config/config-instance.stub.ts";
 import { LoggerStub } from "#shared/logging/logger.stub.ts";
+import { RunExit } from "#shared/pipeline/run-exit.ts";
 
 
 const repository = new RepositoryStub();
@@ -10,19 +11,27 @@ const logger = new LoggerStub();
 
 const stages: string[] = [];
 
-const stage = <T>(name: string, result: T) =>
+const cleanRun = () => ({
+  collect: { fetched: 40, relevant: 12, added: 5, failedSources: 0 },
+  score: { scored: 4, archived: 1, failedBatches: 0 },
+  packages: { made: 2, failed: 0 },
+});
+
+let reported = cleanRun();
+
+const stage = <T>(name: string, result: () => T) =>
   vi.fn(async () => {
     stages.push(name);
 
-    return Promise.resolve(result);
+    return Promise.resolve(result());
   });
 
-const collectAllSpy = stage("collect", { fetched: 40, relevant: 12, added: 5 });
-const enrichNewSpy = stage("enrich", 3);
-const scoreNewSpy = stage("score", { scored: 4, archived: 1 });
-const syncBoardSpy = stage("board", [{ id: 1 }, { id: 2 }]);
-const makePackagesSpy = stage("package", 2);
-const sendRunDigestSpy = stage("digest", undefined);
+const collectAllSpy = stage("collect", () => reported.collect);
+const enrichNewSpy = stage("enrich", () => 3);
+const scoreNewSpy = stage("score", () => reported.score);
+const syncBoardSpy = stage("board", () => [{ id: 1 }, { id: 2 }]);
+const makePackagesSpy = stage("package", () => reported.packages);
+const sendRunDigestSpy = stage("digest", () => undefined);
 
 vi.mock("#sources/collect.ts", () => ({ collectAll: collectAllSpy }));
 vi.mock("#sources/registry.ts", () => ({ jobSources: [{ name: "remotive" }] }));
@@ -46,6 +55,11 @@ const runOnce = async (): Promise<void> => {
 describe("a radar pass", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    reported = cleanRun();
+  });
+
+  afterEach(() => {
+    process.exitCode = undefined;
   });
 
   it("should run the stages in the order each one's input is written by", async () => {
@@ -70,6 +84,7 @@ describe("a radar pass", () => {
       fetched: 40,
       relevant: 12,
       added: 5,
+      failedSources: 0,
       boarded: 2,
     });
   });
@@ -113,5 +128,72 @@ describe("a radar pass", () => {
     await runOnce();
 
     expect(logger.createLoggerSpy).toHaveBeenCalledWith("pipeline");
+  });
+});
+
+describe("how a pass ends", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    reported = cleanRun();
+  });
+
+  afterEach(() => {
+    process.exitCode = undefined;
+  });
+
+  it("should end clean when every stage did its work", async () => {
+    await runOnce();
+
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it("should end non-zero when a source could not be reached", async () => {
+    reported.collect.failedSources = 1;
+
+    await runOnce();
+
+    expect(process.exitCode).toBe(RunExit.StageFailed);
+  });
+
+  it("should end non-zero when a scoring batch was lost", async () => {
+    reported.score.failedBatches = 1;
+
+    await runOnce();
+
+    expect(process.exitCode).toBe(RunExit.StageFailed);
+  });
+
+  it("should end non-zero when a package could not be built", async () => {
+    reported.packages.failed = 1;
+
+    await runOnce();
+
+    expect(process.exitCode).toBe(RunExit.StageFailed);
+  });
+
+  it("should count the failures across every stage, not only the first that had one", async () => {
+    reported.collect.failedSources = 2;
+    reported.score.failedBatches = 1;
+    reported.packages.failed = 3;
+
+    await runOnce();
+
+    expect(logger.errorSpy).toHaveBeenCalledWith(
+      "6 stage failure(s) this run — the errors above say which"
+    );
+  });
+
+  it("should still send the digest for the part that worked", async () => {
+    reported.score.failedBatches = 1;
+
+    await runOnce();
+
+    expect(sendRunDigestSpy).toHaveBeenCalled();
+  });
+
+  it("should say nothing about failures when there were none", async () => {
+    await runOnce();
+
+    expect(logger.errorSpy).not.toHaveBeenCalled();
   });
 });

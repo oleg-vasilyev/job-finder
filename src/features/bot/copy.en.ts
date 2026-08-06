@@ -74,6 +74,11 @@ export const copy = {
   pipelineStopped: (reason: string) =>
     `The job search stopped early (${reason}).\n\nIt will try again in two hours. If this keeps happening, data/bot.log has the detail.`,
   pipelineExitCode: (code: string) => `exit code ${code}`,
+  pipelineHadFailures: [
+    "The job search finished, but a part of it failed — some postings were not scored or packaged.",
+    "",
+    "It will try them again in two hours. If this keeps happening, data/bot.log has the reason.",
+  ].join("\n"),
   pipelineCouldNotStart: (reason: string) => `The job search could not start:\n${reason}`,
 
   crashed: (reason: string) =>
