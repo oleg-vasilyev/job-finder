@@ -12,8 +12,9 @@ const logger = new LoggerStub();
 const stages: string[] = [];
 
 const cleanRun = () => ({
-  collect: { fetched: 40, relevant: 12, added: 5, failedSources: 0 },
+  collect: { fetched: 40, relevant: 12, added: 5, failedSources: 0, unstorable: 0 },
   score: { scored: 4, archived: 1, failedBatches: 0 },
+  board: { boarded: [{ id: 1 }, { id: 2 }], failed: 0 },
   packages: { made: 2, failed: 0 },
 });
 
@@ -29,7 +30,7 @@ const stage = <T>(name: string, result: () => T) =>
 const collectAllSpy = stage("collect", () => reported.collect);
 const enrichNewSpy = stage("enrich", () => 3);
 const scoreNewSpy = stage("score", () => reported.score);
-const syncBoardSpy = stage("board", () => [{ id: 1 }, { id: 2 }]);
+const syncBoardSpy = stage("board", () => reported.board);
 const makePackagesSpy = stage("package", () => reported.packages);
 const sendRunDigestSpy = stage("digest", () => undefined);
 
@@ -85,6 +86,7 @@ describe("a radar pass", () => {
       relevant: 12,
       added: 5,
       failedSources: 0,
+      unstorable: 0,
       boarded: 2,
     });
   });
@@ -171,15 +173,33 @@ describe("how a pass ends", () => {
     expect(process.exitCode).toBe(RunExit.StageFailed);
   });
 
+  it("should end non-zero when a posting could not be stored", async () => {
+    reported.collect.unstorable = 1;
+
+    await runOnce();
+
+    expect(process.exitCode).toBe(RunExit.StageFailed);
+  });
+
+  it("should end non-zero when a card could not be published", async () => {
+    reported.board.failed = 1;
+
+    await runOnce();
+
+    expect(process.exitCode).toBe(RunExit.StageFailed);
+  });
+
   it("should count the failures across every stage, not only the first that had one", async () => {
     reported.collect.failedSources = 2;
+    reported.collect.unstorable = 4;
     reported.score.failedBatches = 1;
+    reported.board.failed = 5;
     reported.packages.failed = 3;
 
     await runOnce();
 
     expect(logger.errorSpy).toHaveBeenCalledWith(
-      "6 stage failure(s) this run — the errors above say which"
+      "15 stage failure(s) this run — the errors above say which"
     );
   });
 

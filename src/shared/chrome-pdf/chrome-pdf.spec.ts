@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 interface SpawnResult {
   error?: Error;
+  status?: number | null;
   stderr?: string;
 }
 
@@ -29,7 +30,7 @@ const argsUsed = (): string[] => spawnSyncSpy.mock.calls[0]?.[1] ?? [];
 describe("htmlToPdf()", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    spawnSyncSpy.mockReturnValue({});
+    spawnSyncSpy.mockReturnValue({ status: 0 });
     existsSyncSpy.mockReturnValue(true);
   });
 
@@ -77,7 +78,7 @@ describe("htmlToPdf()", () => {
 
   it("should cut a huge stderr, so one failed render cannot fill the log", () => {
     existsSyncSpy.mockReturnValue(false);
-    spawnSyncSpy.mockReturnValue({ stderr: "e".repeat(2000) });
+    spawnSyncSpy.mockReturnValue({ status: 0, stderr: "e".repeat(2000) });
 
     let message = "";
     try {
@@ -92,7 +93,7 @@ describe("htmlToPdf()", () => {
 
   it("should survive a failed render that printed nothing", () => {
     existsSyncSpy.mockReturnValue(false);
-    spawnSyncSpy.mockReturnValue({});
+    spawnSyncSpy.mockReturnValue({ status: 0 });
 
     expect(() => htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf")).toThrow("did not produce PDF");
   });
@@ -115,9 +116,42 @@ describe("htmlToPdf()", () => {
 
   it("should include Chrome's complaint when there is no PDF", () => {
     existsSyncSpy.mockReturnValue(false);
-    spawnSyncSpy.mockReturnValue({ stderr: "cannot find profile" });
+    spawnSyncSpy.mockReturnValue({ status: 0, stderr: "cannot find profile" });
 
     expect(() => htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf")).toThrow("cannot find profile");
+  });
+
+  it("should refuse a run Chrome exited badly from, whatever is on disk", () => {
+    spawnSyncSpy.mockReturnValue({ status: 21, stderr: "profile is locked" });
+
+    expect(() => htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf")).toThrow("chrome exited with 21");
+  });
+
+  it("should not pass off a PDF left by an earlier render as this one's", () => {
+    existsSyncSpy.mockReturnValue(true);
+    spawnSyncSpy.mockReturnValue({ status: 1 });
+
+    expect(() => htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf")).toThrow("chrome exited with 1");
+  });
+
+  it("should include Chrome's complaint when it exited badly", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stderr: "profile is locked" });
+
+    expect(() => htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf")).toThrow("profile is locked");
+  });
+
+  it("should cut that complaint too, a bad exit being the noisier of the two", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stderr: "e".repeat(2000) });
+
+    let message = "";
+    try {
+      htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+    } catch (failure) {
+      message = (failure as Error).message;
+    }
+
+    expect(message).toMatch(/e{500}/);
+    expect(message).not.toMatch(/e{501}/);
   });
 
   it("should look for the PDF at the path it asked Chrome to write", () => {

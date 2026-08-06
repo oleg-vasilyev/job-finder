@@ -258,6 +258,17 @@ take the rest with it.
   cost every subsequent report.
 - **A job with no Trello card yet is not an error** when something asks to move
   it. The next board sync creates the card in the right column.
+- **One bad row costs itself and nothing else, but a broken board stops the
+  sync.** The two are worth telling apart. A card Trello refuses, or a verdict
+  whose JSON will not parse, is one posting's problem: the loop counts it and
+  goes on, because the alternative is that the offending row is handed back by
+  `readyForBoard()` next pass and boarding wedges permanently. A column named in
+  the code and missing from the board is not one posting's problem — nothing can
+  be published at all — so the column is resolved before the row is attempted
+  and its absence escapes. The same split applies to collecting: a source that
+  will not answer costs its own postings, and a posting the database refuses
+  costs only itself, which is what a url-less record from Remotive used to cost
+  the whole pass.
 - **A stage that swallows a failure still ends the pass non-zero.** Collecting,
   scoring and packaging each carry on past one — a dead source must not cost the
   other three, and a scoring batch that was lost is picked up by the next pass,

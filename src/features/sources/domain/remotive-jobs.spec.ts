@@ -84,7 +84,23 @@ describe("toRemotiveJobs()", () => {
     expect(toRemotiveJobs({ jobs: "none" })).toEqual([]);
   });
 
-  it("should survive a posting missing every field", () => {
-    expect(first({})).toMatchObject({ title: "", company: "", url: "" });
+  it("should drop a posting missing every field rather than pass an empty url on", () => {
+    expect(toRemotiveJobs(payload({}))).toEqual([]);
+  });
+
+  it("should drop a posting with no url, which cannot be fingerprinted or opened", () => {
+    expect(toRemotiveJobs(payload({ ...posting, url: undefined }))).toEqual([]);
+  });
+
+  it("should drop a posting with no title, since the filter has nothing to read", () => {
+    expect(toRemotiveJobs(payload({ ...posting, title: undefined }))).toEqual([]);
+  });
+
+  it("should keep the postings around a dropped one", () => {
+    expect(toRemotiveJobs(payload({}, posting))).toHaveLength(1);
+  });
+
+  it("should leave the source id unset rather than store the word undefined", () => {
+    expect(first({ ...posting, id: undefined })?.sourceId).toBeUndefined();
   });
 });

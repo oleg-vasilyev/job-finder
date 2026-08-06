@@ -64,6 +64,7 @@ describe("collectAll()", () => {
       relevant: 0,
       added: 0,
       failedSources: 0,
+      unstorable: 0,
     });
   });
 
@@ -130,7 +131,50 @@ describe("collectAll()", () => {
       FILTER
     );
 
-    expect(collected).toEqual({ fetched: 1, relevant: 1, added: 1, failedSources: 1 });
+    expect(collected).toEqual({
+      fetched: 1,
+      relevant: 1,
+      added: 1,
+      failedSources: 1,
+      unstorable: 0,
+    });
+  });
+
+  it("should let one unstorable posting cost only itself", async () => {
+    repository.jobs.insert
+      .mockImplementationOnce(() => {
+        throw new TypeError("Invalid URL");
+      })
+      .mockReturnValue(true);
+
+    const collected = await collectAll(
+      [source("remotive", [rawJob("a"), rawJob("b")])],
+      FILTER
+    );
+
+    expect(collected.added).toBe(1);
+  });
+
+  it("should count a posting it could not store, so the pass can end non-zero", async () => {
+    repository.jobs.insert.mockImplementation(() => {
+      throw new TypeError("Invalid URL");
+    });
+
+    const collected = await collectAll([source("remotive", [rawJob("a"), rawJob("b")])], FILTER);
+
+    expect(collected.unstorable).toBe(2);
+  });
+
+  it("should name the posting it could not store and why", async () => {
+    repository.jobs.insert.mockImplementation(() => {
+      throw new TypeError("Invalid URL");
+    });
+
+    await collectAll([source("remotive", [rawJob("a")])], FILTER);
+
+    expect(logger.errorSpy).toHaveBeenCalledWith(
+      "remotive: could not store https://example.com/a — Invalid URL"
+    );
   });
 
   it("should name the source that failed, and why", async () => {

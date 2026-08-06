@@ -21,16 +21,18 @@ const asJobs = (payload: unknown): RemotiveJob[] => {
 };
 
 export function toRemotiveJobs(payload: unknown): RawJob[] {
-  return asJobs(payload).map((job) => ({
-    source: "remotive",
-    sourceId: String(job.id),
-    title: String(job.title ?? ""),
-    company: String(job.company_name ?? ""),
-    location: job.candidate_required_location || "Remote",
-    url: String(job.url ?? ""),
-    description: job.description ? collapseWhitespace(stripTags(job.description)) : undefined,
-    salary: job.salary || "",
-    tags: job.tags,
-    postedAt: job.publication_date,
-  }));
+  return asJobs(payload)
+    .filter((job) => Boolean(job.title) && Boolean(job.url))
+    .map((job) => ({
+      source: "remotive",
+      sourceId: job.id ? String(job.id) : undefined,
+      title: String(job.title),
+      company: String(job.company_name ?? ""),
+      location: job.candidate_required_location || "Remote",
+      url: String(job.url),
+      description: job.description ? collapseWhitespace(stripTags(job.description)) : undefined,
+      salary: job.salary || "",
+      tags: job.tags,
+      postedAt: job.publication_date,
+    }));
 }

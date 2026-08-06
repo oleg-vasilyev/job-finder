@@ -18,22 +18,23 @@ log.info("run started");
 const collected = await collectAll(jobSources, config.titleFilter);
 await enrichNew();
 const { scored, archived, failedBatches } = await scoreNew();
-const boarded = await syncBoard();
+const board = await syncBoard();
 const packaged = await makePackages();
 
-runs.record({ ...collected, boarded: boarded.length });
+runs.record({ ...collected, boarded: board.boarded.length });
 
 await sendRunDigest({
   newJobs: collected.added,
   scored,
   archived,
-  boarded,
+  boarded: board.boarded,
   packaged: packaged.made,
 });
 
 log.info("run finished");
 
-const failures = collected.failedSources + failedBatches + packaged.failed;
+const failures =
+  collected.failedSources + collected.unstorable + failedBatches + board.failed + packaged.failed;
 if (failures > 0) {
   log.error(`${failures} stage failure(s) this run — the errors above say which`);
   process.exitCode = RunExit.StageFailed;

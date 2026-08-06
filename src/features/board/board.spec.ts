@@ -101,7 +101,7 @@ describe("syncBoard()", () => {
   it("should board nothing when nothing is ready", async () => {
     const { syncBoard } = await loadBoard();
 
-    expect(await syncBoard()).toEqual([]);
+    expect(await syncBoard()).toEqual({ boarded: [], failed: 0 });
   });
 
   it("should create no card when nothing is ready", async () => {
@@ -195,7 +195,7 @@ describe("syncBoard()", () => {
 
     const { syncBoard } = await loadBoard();
 
-    expect(await syncBoard()).toEqual([
+    expect((await syncBoard()).boarded).toEqual([
       {
         id: 7,
         title: "Senior Frontend Engineer",
@@ -214,7 +214,7 @@ describe("syncBoard()", () => {
     repository.jobs.readyForBoard.mockReturnValue([row()]);
 
     const { syncBoard } = await loadBoard();
-    const [boarded] = await syncBoard();
+    const [boarded] = (await syncBoard()).boarded;
 
     expect(boarded?.summary).toBe("");
   });
@@ -224,7 +224,7 @@ describe("syncBoard()", () => {
     repository.jobs.readyForBoard.mockReturnValue([row()]);
 
     const { syncBoard } = await loadBoard();
-    const [boarded] = await syncBoard();
+    const [boarded] = (await syncBoard()).boarded;
 
     expect(boarded?.list).toBe("Review");
   });
@@ -234,7 +234,7 @@ describe("syncBoard()", () => {
 
     const { syncBoard } = await loadBoard();
 
-    expect(await syncBoard()).toHaveLength(2);
+    expect((await syncBoard()).boarded).toHaveLength(2);
   });
 
   it("should wait between cards, so Trello does not start refusing them", async () => {
@@ -260,6 +260,49 @@ describe("syncBoard()", () => {
     await syncBoard();
 
     expect(logger.infoSpy).toHaveBeenCalledWith("2 cards created");
+  });
+
+  it("should carry on to the next job when one card is refused", async () => {
+    repository.jobs.readyForBoard.mockReturnValue([row({ id: 7 }), row({ id: 8 })]);
+    trello.trelloSpy
+      .mockRejectedValueOnce(new Error("HTTP 504 for Trello POST /cards: gateway timeout"))
+      .mockResolvedValue({ id: "card-2" });
+
+    const { syncBoard } = await loadBoard();
+
+    expect((await syncBoard()).boarded).toHaveLength(1);
+  });
+
+  it("should count the cards it could not publish, so the pass can end non-zero", async () => {
+    repository.jobs.readyForBoard.mockReturnValue([row({ id: 7 }), row({ id: 8 })]);
+    trello.trelloSpy.mockRejectedValue(new Error("gateway timeout"));
+
+    const { syncBoard } = await loadBoard();
+
+    expect((await syncBoard()).failed).toBe(2);
+  });
+
+  it("should name the job it could not publish and why", async () => {
+    repository.jobs.readyForBoard.mockReturnValue([row({ id: 7 })]);
+    trello.trelloSpy.mockRejectedValue(new Error("gateway timeout"));
+
+    const { syncBoard } = await loadBoard();
+    await syncBoard();
+
+    expect(logger.errorSpy).toHaveBeenCalledWith("#7 not published — gateway timeout");
+  });
+
+  it("should keep a row with a corrupt verdict from costing the others their pass", async () => {
+    repository.jobs.readyForBoard.mockReturnValue([row({ id: 7 }), row({ id: 8 })]);
+    toScoreAnalysisSpy
+      .mockImplementationOnce(() => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      })
+      .mockReturnValue({ summary: "Good fit.", matched: [], gaps: [], redFlags: [] });
+
+    const { syncBoard } = await loadBoard();
+
+    expect(await syncBoard()).toMatchObject({ failed: 1 });
   });
 
   it("should stop the pass when a column named in the code is missing", async () => {

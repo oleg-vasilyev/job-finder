@@ -5,7 +5,7 @@ import { jobs } from "#shared/repository/repository-instance.ts";
 import { sleep } from "#shared/timing/sleep.ts";
 import { trello } from "#shared/trello/trello-client.ts";
 import { columnForScore } from "#board/domain/board-column.ts";
-import { requireListId, type BoardList } from "#board/domain/list-lookup.ts";
+import { requireListId } from "#board/domain/list-lookup.ts";
 import { toScoreAnalysis } from "#board/domain/score-analysis.ts";
 import { readBoardLists } from "#board/io/board-lists.ts";
 import { boardCard } from "#board/render/board-card.ts";
@@ -17,28 +17,45 @@ const log = createLogger("board");
 
 const CARD_THROTTLE_MS = 300;
 
-export async function syncBoard(): Promise<BoardedJob[]> {
+export interface BoardTally {
+  boarded: BoardedJob[];
+  failed: number;
+}
+
+export async function syncBoard(): Promise<BoardTally> {
   const lists = await readBoardLists();
-  const added: BoardedJob[] = [];
+  const tally: BoardTally = { boarded: [], failed: 0 };
 
   for (const row of jobs.readyForBoard()) {
-    added.push(await publish(row, lists));
+    const listName = columnForScore(Number(row.score), config.thresholds.prepare);
+    const listId = requireListId(lists, listName);
+
+    try {
+      tally.boarded.push(await publish(row, listId, listName));
+    } catch (e) {
+      tally.failed++;
+      log.error(`#${row.id} not published — ${(e as Error).message}`);
+    }
+
     await sleep(CARD_THROTTLE_MS);
   }
 
-  log.info(`${added.length} cards created`);
+  log.info(`${tally.boarded.length} cards created`);
 
-  return added;
+  return tally;
 }
 
-async function publish(row: BoardCandidate, lists: BoardList[]): Promise<BoardedJob> {
+async function publish(
+  row: BoardCandidate,
+  listId: string,
+  listName: string
+): Promise<BoardedJob> {
   const score = Number(row.score);
   const analysis = toScoreAnalysis(row.score_json);
-  const listName = columnForScore(score, config.thresholds.prepare);
   const card = boardCard(row, score, analysis);
 
   const created = (await trello("/cards", "POST", {
-    idList: requireListId(lists, listName),
+    idList: listId,
     name: card.title,
     desc: card.description,
     pos: "bottom",

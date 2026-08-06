@@ -13,6 +13,7 @@ export interface CollectSummary {
   relevant: number;
   added: number;
   failedSources: number;
+  unstorable: number;
 }
 
 export async function collectAll(
@@ -30,14 +31,26 @@ export async function collectAll(
     })
   );
 
-  const summary: CollectSummary = { fetched: 0, relevant: 0, added: 0, failedSources: 0 };
+  const summary: CollectSummary = {
+    fetched: 0,
+    relevant: 0,
+    added: 0,
+    failedSources: 0,
+    unstorable: 0,
+  };
   for (const { name, raw, failed } of fetched) {
     const relevant = raw.filter((job) => passesTitleFilter(searchableText(job), titleFilter));
 
     let added = 0;
+    let unstorable = 0;
     for (const job of relevant) {
-      if (jobs.insert(job)) {
-        added++;
+      try {
+        if (jobs.insert(job)) {
+          added++;
+        }
+      } catch (e) {
+        unstorable++;
+        log.error(`${name}: could not store ${job.url || job.title} — ${(e as Error).message}`);
       }
     }
 
@@ -45,6 +58,7 @@ export async function collectAll(
     summary.relevant += relevant.length;
     summary.added += added;
     summary.failedSources += failed ? 1 : 0;
+    summary.unstorable += unstorable;
 
     log.info(`${name}: fetched ${raw.length}, relevant ${relevant.length}, new ${added}`);
   }

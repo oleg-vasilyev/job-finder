@@ -8,6 +8,8 @@ const PDF_TIMEOUT_MS = 60000;
 
 const ERROR_TRUNC = 500;
 
+const CLEAN_EXIT = 0;
+
 export function htmlToPdf(htmlPath: string, pdfPath: string): void {
   const result = spawnSync(
     config.packages.chromePath,
@@ -22,6 +24,12 @@ export function htmlToPdf(htmlPath: string, pdfPath: string): void {
   );
   if (result.error) {
     throw result.error;
+  }
+
+  if (result.status !== CLEAN_EXIT) {
+    throw new Error(
+      `chrome exited with ${String(result.status)}: ${result.stderr?.slice(0, ERROR_TRUNC)}`
+    );
   }
 
   if (!existsSync(pdfPath)) {

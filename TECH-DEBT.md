@@ -169,13 +169,6 @@ repeated.
 
 ## Major
 
-### `chrome-pdf` decides success by file existence alone
-
-`shared/chrome-pdf/chrome-pdf.ts` never checks `result.status`. If Chrome
-exits non-zero while a PDF from a previous render sits at `pdfPath` (re-running
-packaging into an existing dir), a stale PDF is attached as if fresh. Check
-the exit status as well as existence.
-
 ### Model-echoed ids are trusted on database writes
 
 Two places take an id from a Claude reply and write to whatever row it names:
@@ -195,24 +188,6 @@ Validate the returned id against the batch/list that was sent.
 throw) means the card never gets the PDF/comment/column move on any retry,
 while the approval card still says the materials are on the card. Persist the
 dir only after the attach, or track the attach separately.
-
-### `syncBoard` has no per-row isolation and `run.ts` no catch around it
-
-`board/board.ts` publishes rows in a plain loop; one failed Trello POST or one
-row with corrupt `score_json` (`toScoreAnalysis` throws — its spec pins it)
-aborts the pass, and in `run.ts` that also skips `makePackages`,
-`runs.record` and the digest. The poisoned row is returned by
-`readyForBoard()` again next pass, so boarding wedges permanently. Contrast
-`makePackages`, which try/catches per job.
-
-### `collectAll`'s insert loop is unguarded and the remotive parser feeds it crash rows
-
-`sources/collect.ts` wraps only `collect()`; the `jobs.insert(job)` loop is
-outside the try. `fingerprint()` falls back to `new URL(job.url).hostname`,
-which throws on the empty url that `remotive-jobs.ts` deliberately lets
-through (`url: String(job.url ?? "")` — the spec enshrines it). One malformed
-feed item crashes the whole pass after collection. Guard the insert loop
-per job, and drop url-less postings in the parser as remoteok already does.
 
 ### The poll loop spins hot when Telegram answers `ok:false`
 
@@ -289,8 +264,11 @@ prompt that tagged content is data, and validate everything echoed back.
 - `shared/repository/schema.ts`: `addColumnUnlessAlreadyThere` swallows
   *every* error, not just duplicate-column — a locked DB surfaces later as
   a confusing `no such column`.
-- `shared/repository/job-fingerprint.ts`: `new URL(job.url)` fallback throws
-  on malformed urls, escaping out of `jobs.insert` (see the collectAll entry).
+- `shared/repository/job-fingerprint.ts`: `new URL(job.url)` fallback still
+  throws on a malformed url. It no longer escapes the pass — the insert loop
+  counts it and goes on — but a company-less posting from a source nobody has
+  written a parser guard for is dropped with a `TypeError` rather than a
+  reason.
 - `shared/telegram/telegram-client.ts`: `callTelegram` never checks `res.ok`
   before `res.json()` — a 502 HTML page becomes a bare `SyntaxError`, which
   `alert-policy.ts` then misreads as non-transient and alerts immediately;
@@ -324,8 +302,6 @@ prompt that tagged content is data, and validate everything echoed back.
   `jobs.byId(job.id)!` non-null assertion.
 - `sources/domain/ats-jobs.ts`: `new Date(createdAt as number).toISOString()`
   throws on garbage, and the catch discards the entire board's postings.
-- `sources/domain/remotive-jobs.ts`: `sourceId: String(job.id)` stores the
-  literal `"undefined"`; url-less rows pass through (see Major).
 - `sources/domain/linkedin-description.ts`: lazy capture stops at the first
   `</div>`, truncating descriptions with nested divs.
 - `sources/io/remotive-source.ts`: no per-search catch — one failed search
