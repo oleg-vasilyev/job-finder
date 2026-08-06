@@ -1,34 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { JobStatus } from "#shared/jobs/job-states.ts";
+import { jobRecord } from "#shared/repository/job-record.fixture.ts";
 import { buildPackagePrompt } from "#application/render/package-prompt.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
 const PACKAGE_DESC_CHARS = 6000;
 
-const job = (fields: Partial<JobRecord> = {}): JobRecord => ({
-  id: 7,
-  fingerprint: "abc",
-  source: "greenhouse",
-  source_id: "4055",
-  title: "Senior Frontend Engineer",
-  company: "Acme",
-  location: "Tbilisi, Georgia",
-  url: "https://boards.greenhouse.io/acme/jobs/4055",
-  description: "Build things",
-  salary: "$90k",
-  tags: "react",
-  posted_at: null,
-  found_at: "2026-08-01",
-  status: JobStatus.OnBoard,
-  score: 82,
-  score_json: '{"score":82,"red_flags":[]}',
-  trello_card_id: "card-1",
-  package_dir: null,
-  applied_at: null,
-  approval_notified_at: null,
-  ...fields,
-});
+const job = (fields: Partial<JobRecord> = {}): JobRecord =>
+  jobRecord({
+    location: "Tbilisi, Georgia",
+    description: "Build things",
+    salary: "$90k",
+    tags: "react",
+    score_json: '{"score":82,"red_flags":[]}',
+    ...fields,
+  });
 
 const jobSentIn = (prompt: string): Record<string, unknown> => {
   const block = /<job>\n([\s\S]*?)\n<\/job>/.exec(prompt);

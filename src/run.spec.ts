@@ -1,46 +1,75 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
+import { BoardStub } from "#board/board.stub.ts";
+import { CollectStub } from "#sources/collect.stub.ts";
 import { ConfigInstanceStub } from "#shared/config/config-instance.stub.ts";
+import { DigestStub } from "#digest/digest.stub.ts";
+import { EnrichStub } from "#sources/io/enrich.stub.ts";
 import { LoggerStub } from "#shared/logging/logger.stub.ts";
+import { PackageStub } from "#application/package.stub.ts";
+import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { RunExit } from "#shared/pipeline/run-exit.ts";
+import { ScoreStub } from "#scoring/score.stub.ts";
+import type { BoardedJob } from "#shared/jobs/job-types.ts";
 
 
 const repository = new RepositoryStub();
 const configuration = new ConfigInstanceStub();
 const logger = new LoggerStub();
+const collecting = new CollectStub();
+const enriching = new EnrichStub();
+const scoring = new ScoreStub();
+const boarding = new BoardStub();
+const packaging = new PackageStub();
+const digesting = new DigestStub();
 
 const stages: string[] = [];
+
+const SCORE = 82;
+
+const boarded = (id: number): BoardedJob => ({
+  id,
+  title: "Senior Frontend Engineer",
+  company: "Acme",
+  location: "Tbilisi",
+  url: "https://boards.greenhouse.io/acme/jobs/4055",
+  score: SCORE,
+  summary: "A frontend lead role.",
+  list: "Review",
+});
 
 const cleanRun = () => ({
   collect: { fetched: 40, relevant: 12, added: 5, failedSources: 0, unstorable: 0 },
   score: { scored: 4, archived: 1, failedBatches: 0 },
-  board: { boarded: [{ id: 1 }, { id: 2 }], failed: 0 },
+  board: { boarded: [boarded(1), boarded(2)], failed: 0 },
   packages: { made: 2, failed: 0 },
 });
 
 let reported = cleanRun();
 
-const stage = <T>(name: string, result: () => T) =>
-  vi.fn(async () => {
+const ENRICHED = 3;
+
+const recordsStage = <T>(spy: { mockImplementation: (run: () => Promise<T>) => unknown }, name: string, result: () => T) => {
+  spy.mockImplementation(async () => {
     stages.push(name);
 
     return Promise.resolve(result());
   });
+};
 
-const collectAllSpy = stage("collect", () => reported.collect);
-const enrichNewSpy = stage("enrich", () => 3);
-const scoreNewSpy = stage("score", () => reported.score);
-const syncBoardSpy = stage("board", () => reported.board);
-const makePackagesSpy = stage("package", () => reported.packages);
-const sendRunDigestSpy = stage("digest", () => undefined);
+const collectAllSpy = collecting.collectAllSpy;
+const enrichNewSpy = enriching.enrichNewSpy;
+const scoreNewSpy = scoring.scoreNewSpy;
+const syncBoardSpy = boarding.syncBoardSpy;
+const makePackagesSpy = packaging.makePackagesSpy;
+const sendRunDigestSpy = digesting.sendRunDigestSpy;
 
-vi.mock("#sources/collect.ts", () => ({ collectAll: collectAllSpy }));
+vi.mock("#sources/collect.ts", () => collecting.module);
 vi.mock("#sources/registry.ts", () => ({ jobSources: [{ name: "remotive" }] }));
-vi.mock("#sources/io/enrich.ts", () => ({ enrichNew: enrichNewSpy }));
-vi.mock("#scoring/score.ts", () => ({ scoreNew: scoreNewSpy }));
-vi.mock("#board/board.ts", () => ({ syncBoard: syncBoardSpy }));
-vi.mock("#application/package.ts", () => ({ makePackages: makePackagesSpy }));
-vi.mock("#digest/digest.ts", () => ({ sendRunDigest: sendRunDigestSpy }));
+vi.mock("#sources/io/enrich.ts", () => enriching.module);
+vi.mock("#scoring/score.ts", () => scoring.module);
+vi.mock("#board/board.ts", () => boarding.module);
+vi.mock("#application/package.ts", () => packaging.module);
+vi.mock("#digest/digest.ts", () => digesting.module);
 vi.mock("#shared/config/config-instance.ts", () => configuration.module);
 vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
 vi.mock("#shared/logging/logger.ts", () => logger.module);
@@ -57,6 +86,13 @@ describe("a radar pass", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     reported = cleanRun();
+
+    recordsStage(collectAllSpy, "collect", () => reported.collect);
+    recordsStage(enrichNewSpy, "enrich", () => ENRICHED);
+    recordsStage(scoreNewSpy, "score", () => reported.score);
+    recordsStage(syncBoardSpy, "board", () => reported.board);
+    recordsStage(makePackagesSpy, "package", () => reported.packages);
+    recordsStage(sendRunDigestSpy, "digest", () => undefined);
   });
 
   afterEach(() => {
@@ -114,7 +150,7 @@ describe("a radar pass", () => {
       newJobs: 5,
       scored: 4,
       archived: 1,
-      boarded: [{ id: 1 }, { id: 2 }],
+      boarded: [boarded(1), boarded(2)],
       packaged: 2,
     });
   });

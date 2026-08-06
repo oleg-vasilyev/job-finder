@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ERROR_CHARS_IN_CHAT } from "#bot/domain/chat-error-cap.ts";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
 import type { CallbackHandler } from "#bot/io/chat/callbacks.ts";
@@ -7,7 +8,6 @@ import type { JobRecord } from "#shared/repository/repository-contract.ts";
 import type { Update } from "#shared/telegram/telegram-client.ts";
 
 
-const ERROR_TRUNC = 300;
 const CHAT_ID = -100777;
 
 const repository = new RepositoryStub();
@@ -146,7 +146,7 @@ describe("createDispatcher()", () => {
 
       await createDispatcher(pendingCancel, actions).handle(textUpdate("/review"));
 
-      expect(telegram.textSent()).toHaveLength("Failed: ".length + ERROR_TRUNC);
+      expect(telegram.textSent()).toHaveLength("Failed: ".length + ERROR_CHARS_IN_CHAT);
     });
 
     it("should take a message as the cancellation reason when one is pending", async () => {

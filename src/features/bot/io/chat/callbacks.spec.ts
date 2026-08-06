@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PackageStub } from "#application/package.stub.ts";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
@@ -9,9 +10,9 @@ import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 const repository = new RepositoryStub();
 const telegram = new TelegramClientStub();
+const packaging = new PackageStub();
 
 const moveCardSpy = vi.fn();
-const presentForApprovalSpy = vi.fn();
 
 vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
 
@@ -21,9 +22,7 @@ vi.mock("#bot/io/chat/card-moves.ts", () => ({
   moveCard: (job: unknown, column: string) => moveCardSpy(job, column),
 }));
 
-vi.mock("#application/package.ts", () => ({
-  presentForApproval: (job: unknown) => presentForApprovalSpy(job),
-}));
+vi.mock("#application/package.ts", () => packaging.module);
 
 const { createCallbackActions } = await import("#bot/io/chat/callbacks.ts");
 
@@ -42,7 +41,7 @@ describe("createCallbackActions()", () => {
     vi.clearAllMocks();
 
     moveCardSpy.mockResolvedValue(undefined);
-    presentForApprovalSpy.mockResolvedValue(undefined);
+    packaging.presentForApprovalSpy.mockResolvedValue(undefined);
     telegram.editMessageTextSpy.mockResolvedValue({ ok: true });
     telegram.sendTelegramSpy.mockResolvedValue(undefined);
   });
@@ -75,21 +74,21 @@ describe("createCallbackActions()", () => {
     it("should run the approval flow", async () => {
       await actions()["approve"]?.run(context);
 
-      expect(presentForApprovalSpy).toHaveBeenCalledWith(job);
+      expect(packaging.presentForApprovalSpy).toHaveBeenCalledWith(job);
     });
 
     it("should close the message before the slow work starts", async () => {
       await actions()["approve"]?.run(context);
 
       expect(telegram.editMessageTextSpy.mock.invocationCallOrder[0]).toBeLessThan(
-        presentForApprovalSpy.mock.invocationCallOrder[0] ?? Infinity
+        packaging.presentForApprovalSpy.mock.invocationCallOrder[0] ?? Infinity
       );
     });
 
     it("should still work from a tap whose message Telegram did not send back", async () => {
       await actions()["approve"]?.run({ ...context, message: undefined });
 
-      expect(presentForApprovalSpy).toHaveBeenCalledWith(job);
+      expect(packaging.presentForApprovalSpy).toHaveBeenCalledWith(job);
     });
 
     it("should edit nothing when there is no message to edit", async () => {
@@ -127,7 +126,7 @@ describe("createCallbackActions()", () => {
     it("should not build a package for a declined job", async () => {
       await actions()["decline"]?.run(context);
 
-      expect(presentForApprovalSpy).not.toHaveBeenCalled();
+      expect(packaging.presentForApprovalSpy).not.toHaveBeenCalled();
     });
   });
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import { ClaudeCliStub } from "#shared/claude-cli/claude-cli.stub.ts";
 import { FetchRetryStub } from "#shared/http/fetch-retry.stub.ts";
 import { HtmlEscapeStub } from "#shared/text/html-escape.stub.ts";
@@ -6,8 +7,6 @@ import { JsonReplyStub } from "#shared/claude-cli/json-reply.stub.ts";
 import { LinkedInJobFetchStub } from "#shared/linkedin/linkedin-job-fetch.stub.ts";
 import { LoggerStub } from "#shared/logging/logger.stub.ts";
 
-
-const DESCRIPTION_CHARS = 8000;
 
 const claude = new ClaudeCliStub();
 const escaping = new HtmlEscapeStub();

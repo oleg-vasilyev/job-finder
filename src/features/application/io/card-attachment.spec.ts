@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { JobStatus } from "#shared/jobs/job-states.ts";
+import { jobRecord } from "#shared/repository/job-record.fixture.ts";
 import { TrelloClientStub } from "#shared/trello/trello-client.stub.ts";
 import { BoardListsStub } from "#shared/trello/board-lists.stub.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
@@ -36,29 +36,8 @@ vi.mock("#application/io/card-comment.ts", () => ({
 
 const { attachPackageToCard } = await import("#application/io/card-attachment.ts");
 
-const job = (fields: Partial<JobRecord> = {}): JobRecord => ({
-  id: 7,
-  fingerprint: "abc",
-  source: "greenhouse",
-  source_id: "4055",
-  title: "Senior Frontend Engineer",
-  company: "Acme",
-  location: "Tbilisi",
-  url: "https://boards.greenhouse.io/acme/jobs/4055",
-  description: "",
-  salary: "",
-  tags: "",
-  posted_at: null,
-  found_at: "2026-08-01",
-  status: JobStatus.OnBoard,
-  score: 82,
-  score_json: null,
-  trello_card_id: "card-1",
-  package_dir: "/packages/7-acme",
-  applied_at: null,
-  approval_notified_at: null,
-  ...fields,
-});
+const job = (fields: Partial<JobRecord> = {}): JobRecord =>
+  jobRecord({ package_dir: "/packages/7-acme", ...fields });
 
 const answerWith = (byPath: Record<string, unknown>): void => {
   trello.trelloSpy.mockImplementation((path: string) =>

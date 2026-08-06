@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import { toAshbyJobs, toGreenhouseJobs, toLeverJobs } from "#sources/domain/ats-jobs.ts";
 
-
-const DESCRIPTION_CHARS = 8000;
 
 const greenhousePosting = {
   id: 4512345,

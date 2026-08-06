@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { JobStatus } from "#shared/jobs/job-states.ts";
+import { jobRecord } from "#shared/repository/job-record.fixture.ts";
 import { ChromePdfStub } from "#shared/chrome-pdf/chrome-pdf.stub.ts";
 import { ConfigInstanceStub } from "#shared/config/config-instance.stub.ts";
 import { EnvStub } from "#shared/config/env.stub.ts";
@@ -67,29 +67,8 @@ const tailoring: Tailoring = {
   form_answers: { why_us: "Because." },
 };
 
-const job = (fields: Partial<JobRecord> = {}): JobRecord => ({
-  id: 7,
-  fingerprint: "abc",
-  source: "greenhouse",
-  source_id: "4055",
-  title: "Senior Frontend Engineer",
-  company: "Acme",
-  location: "Tbilisi",
-  url: "https://boards.greenhouse.io/acme/jobs/4055",
-  description: "",
-  salary: "",
-  tags: "",
-  posted_at: null,
-  found_at: "2026-08-01",
-  status: JobStatus.OnBoard,
-  score: 82,
-  score_json: null,
-  trello_card_id: "card-1",
-  package_dir: null,
-  applied_at: null,
-  approval_notified_at: null,
-  ...fields,
-});
+const job = (fields: Partial<JobRecord> = {}): JobRecord =>
+  jobRecord({ ...fields });
 
 const written = (name: string): string | undefined =>
   writeFileSyncSpy.mock.calls.find((call) => String(call[0]).endsWith(name))?.[1] as

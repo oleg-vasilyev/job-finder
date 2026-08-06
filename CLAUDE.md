@@ -200,18 +200,19 @@ it.
 Reading a field off a document nobody typed — YAML a person wrote, JSON a model
 or an API returned — goes through `shared/parsing/parsed-values.ts`. Coerce,
 never assert. **A shape that arrives more than once gets a named coercion**
-beside the client that fetches it (`trello-answers.ts`, `board-lists.ts`), so
-the cast lives in one file with a spec rather than at every call site.
+beside the client that fetches it (`trello-answers.ts`), so the cast lives in
+one file with a spec rather than at every call site.
 
 ## Tests
 
 Three facts shape the source tree; the rest is the `write-a-spec` skill.
 
-- Specs sit next to the code as `*.spec.ts`, and **so do the stubs**.
+- Specs sit beside the code as `*.spec.ts`, and **so do the stubs** and the
+  `*.fixture.ts` builders for a record more than one spec needs.
 - **Everything mockable has a stub, and specs use it instead of a hand-written
   fake** — everything in `shared/`, and every feature entry point. This is not
   tidiness: a `vi.mock` factory is **untyped**, so an inline fake drifts from
-  the real module in silence.
+  the real module in silence — `{id: 1}` stood in for a `BoardedJob` for months.
 - **A spec tests one file, and everything that file imports is mocked.**
   Third-party code is never exercised in a unit — the one rule with no
   exceptions. An integration spec is written only when the seam between systems

@@ -221,15 +221,8 @@ disruptive than the disease.
 
 ## Minor — tests
 
-- `telegram-listener.ts` — the third entry point — has no spec; a
-  `registerCommands` throw at startup kills the listener and nothing pins it.
-- Hand-written `vi.mock` factories where the stub rule demands stubs:
-  `run.spec.ts` (six feature entry points, none has a stub),
-  `collect.spec.ts` (`title-filter`, a `shared/` module with no stub).
-- Specs re-declare caps as local consts (`DESCRIPTION_CHARS`,
-  `SCORING_DESC_CHARS`) instead of importing them — a cap change fails them
-  spuriously or lets a "fixed" copy stop guarding.
-- `fetch-retry.spec.ts` "should cap each attempt" asserts
-  only that a signal exists; `chrome-pdf.spec.ts` has no non-zero-exit case.
-- The ~25-line `JobRecord` fixture builder is copy-pasted across eight
-  application/board specs — a schema change is eight edits.
+- Nothing outstanding: what the review listed here is fixed. Two caps are still
+  spelled in a spec rather than imported (`SCORING_DESC_CHARS`, and the 120 the
+  three collectors each truncate an error to) — their source declares them
+  privately, and a spec restating a private cap is the spec's own statement of
+  the contract rather than a duplicate of a shared one.

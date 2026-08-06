@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LoggerStub } from "#shared/logging/logger.stub.ts";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
+import { TitleFilterStub } from "#shared/title-filter/title-filter.stub.ts";
 import type { TitleFilter } from "#shared/title-filter/title-filter.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 import type { JobCollector } from "#sources/registry.ts";
@@ -8,18 +9,14 @@ import type { JobCollector } from "#sources/registry.ts";
 
 const logger = new LoggerStub();
 const repository = new RepositoryStub();
+const titleFilter = new TitleFilterStub();
 
-const passesTitleFilterSpy = vi.fn();
-const searchableTextSpy = vi.fn();
 
 vi.mock("#shared/logging/logger.ts", () => logger.module);
 
 vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
 
-vi.mock("#shared/title-filter/title-filter.ts", () => ({
-  passesTitleFilter: (text: string, filter: unknown) => passesTitleFilterSpy(text, filter),
-  searchableText: (job: unknown) => searchableTextSpy(job),
-}));
+vi.mock("#shared/title-filter/title-filter.ts", () => titleFilter.module);
 
 const { collectAll } = await import("#sources/collect.ts");
 
@@ -46,8 +43,8 @@ describe("collectAll()", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    passesTitleFilterSpy.mockReturnValue(true);
-    searchableTextSpy.mockImplementation((job: RawJob) => job.title);
+    titleFilter.passesTitleFilterSpy.mockReturnValue(true);
+    titleFilter.searchableTextSpy.mockImplementation((job) => job.title);
     repository.jobs.insert.mockReturnValue(true);
   });
 
@@ -78,7 +75,7 @@ describe("collectAll()", () => {
   });
 
   it("should count what the title filter kept", async () => {
-    passesTitleFilterSpy.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    titleFilter.passesTitleFilterSpy.mockReturnValueOnce(true).mockReturnValueOnce(false);
 
     const collected = await collectAll([source("remotive", [rawJob("a"), rawJob("b")])], FILTER);
 
@@ -94,11 +91,11 @@ describe("collectAll()", () => {
   });
 
   it("should judge each job by its searchable text, not by the raw record", async () => {
-    searchableTextSpy.mockReturnValue("senior frontend engineer acme");
+    titleFilter.searchableTextSpy.mockReturnValue("senior frontend engineer acme");
 
     await collectAll([source("remotive", [rawJob("a")])], FILTER);
 
-    expect(passesTitleFilterSpy).toHaveBeenCalledWith("senior frontend engineer acme", FILTER);
+    expect(titleFilter.passesTitleFilterSpy).toHaveBeenCalledWith("senior frontend engineer acme", FILTER);
   });
 
   it("should filter against the filter it was given, not one of its own", async () => {
@@ -106,11 +103,11 @@ describe("collectAll()", () => {
 
     await collectAll([source("remotive", [rawJob("a")])], strict);
 
-    expect(passesTitleFilterSpy.mock.calls[0]?.[1]).toBe(strict);
+    expect(titleFilter.passesTitleFilterSpy.mock.calls[0]?.[1]).toBe(strict);
   });
 
   it("should not store a job the filter rejected", async () => {
-    passesTitleFilterSpy.mockReturnValue(false);
+    titleFilter.passesTitleFilterSpy.mockReturnValue(false);
 
     await collectAll([source("remotive", [rawJob("a")])], FILTER);
 
@@ -199,7 +196,7 @@ describe("collectAll()", () => {
   });
 
   it("should report the funnel per source, so a source that goes quiet is visible", async () => {
-    passesTitleFilterSpy.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    titleFilter.passesTitleFilterSpy.mockReturnValueOnce(true).mockReturnValueOnce(false);
 
     await collectAll([source("remotive", [rawJob("a"), rawJob("b")])], FILTER);
 

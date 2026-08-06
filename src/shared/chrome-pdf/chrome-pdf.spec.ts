@@ -91,6 +91,38 @@ describe("htmlToPdf()", () => {
     expect(message).not.toMatch(/e{501}/);
   });
 
+  it("should refuse a Chrome that exited non-zero, whatever is on disk", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stderr: "no usable sandbox" });
+
+    expect(() => htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf")).toThrow("chrome exited with 1");
+  });
+
+  it("should quote what Chrome said when it exited non-zero", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stderr: "no usable sandbox" });
+
+    expect(() => htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf")).toThrow("no usable sandbox");
+  });
+
+  it("should cut a huge stderr on a non-zero exit too", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stderr: "e".repeat(2000) });
+
+    let message = "";
+    try {
+      htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf");
+    } catch (failure) {
+      message = (failure as Error).message;
+    }
+
+    expect(message).not.toMatch(/e{501}/);
+  });
+
+  it("should not look for the PDF at all when Chrome exited non-zero", () => {
+    spawnSyncSpy.mockReturnValue({ status: 1, stderr: "no usable sandbox" });
+
+    expect(() => htmlToPdf("/tmp/cv.html", "/tmp/cv.pdf")).toThrow();
+    expect(existsSyncSpy).not.toHaveBeenCalled();
+  });
+
   it("should survive a failed render that printed nothing", () => {
     existsSyncSpy.mockReturnValue(false);
     spawnSyncSpy.mockReturnValue({ status: 0 });

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import { jobPageUrl, parseJobPage } from "#shared/linkedin/linkedin-job-page.ts";
 
-
-const DESCRIPTION_CHARS = 8000;
 
 const jobPage = (fields: Partial<Record<string, string>> = {}): string => `
 <html><body>

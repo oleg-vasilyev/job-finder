@@ -4,6 +4,8 @@ import { fetchJson, fetchText, fetchWithRetry } from "#shared/http/fetch-retry.t
 
 const RETRY_DELAY_MS = 3000;
 
+const REQUEST_TIMEOUT_MS = 25000;
+
 const ERROR_BODY_CHARS = 300;
 
 const ONE_TICK_MS = 1;
@@ -69,10 +71,20 @@ describe("fetchJson()", () => {
 
   it("should cap each attempt, so one hung source cannot stall the pass", async () => {
     fetchSpy.mockResolvedValue(answering(true, 200));
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
 
     await settled(fetchJson("https://example.com/api"));
 
-    expect(fetchSpy.mock.calls[0]?.[1]?.signal).toBeDefined();
+    expect(timeoutSpy).toHaveBeenCalledWith(REQUEST_TIMEOUT_MS);
+    timeoutSpy.mockRestore();
+  });
+
+  it("should hand that cap to fetch as the signal it must obey", async () => {
+    fetchSpy.mockResolvedValue(answering(true, 200));
+
+    await settled(fetchJson("https://example.com/api"));
+
+    expect(fetchSpy.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("should try again after a server error", async () => {

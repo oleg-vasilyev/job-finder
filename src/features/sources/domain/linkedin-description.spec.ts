@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import { extractDescription } from "#sources/domain/linkedin-description.ts";
 
-
-const DESCRIPTION_CHARS = 8000;
 
 const page = (markup: string): string =>
   `<html><body><section><div class="show-more-less-html__markup relative">${markup}</div></section></body></html>`;

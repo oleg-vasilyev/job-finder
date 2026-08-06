@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ERROR_CHARS_IN_CHAT } from "#bot/domain/chat-error-cap.ts";
+import { BoardStub } from "#board/board.stub.ts";
+import { PackageStub } from "#application/package.stub.ts";
+import { ScoreStub } from "#scoring/score.stub.ts";
 import { JobStatus } from "#shared/jobs/job-states.ts";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { SleepStub } from "#shared/timing/sleep.stub.ts";
@@ -7,23 +11,22 @@ import { TrelloClientStub } from "#shared/trello/trello-client.stub.ts";
 import { BoardListsStub } from "#shared/trello/board-lists.stub.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
 import type { JobRecord, ReviewCard } from "#shared/repository/repository-contract.ts";
+import type { ScoreResult } from "#scoring/domain/score-result.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
 const REVIEW_THROTTLE_MS = 200;
-const ERROR_TRUNC = 300;
-
 const repository = new RepositoryStub();
 const sleeping = new SleepStub();
 const telegram = new TelegramClientStub();
+const boarding = new BoardStub();
+const packaging = new PackageStub();
+const scoring = new ScoreStub();
 const trello = new TrelloClientStub();
 const boardLists = new BoardListsStub();
 
-const presentForApprovalSpy = vi.fn();
-const syncBoardSpy = vi.fn();
 const toScoreAnalysisSpy = vi.fn();
 const fetchJobByUrlSpy = vi.fn();
-const scoreOneSpy = vi.fn();
 const moveCardSpy = vi.fn();
 const reviewMessageSpy = vi.fn();
 
@@ -37,11 +40,9 @@ vi.mock("#shared/trello/trello-client.ts", () => trello.module);
 
 vi.mock("#shared/trello/board-lists.ts", () => boardLists.module);
 
-vi.mock("#application/package.ts", () => ({
-  presentForApproval: (job: unknown) => presentForApprovalSpy(job),
-}));
+vi.mock("#application/package.ts", () => packaging.module);
 
-vi.mock("#board/board.ts", () => ({ syncBoard: () => syncBoardSpy() }));
+vi.mock("#board/board.ts", () => boarding.module);
 
 vi.mock("#board/domain/score-analysis.ts", () => ({
   toScoreAnalysis: (scoreJson: unknown) => toScoreAnalysisSpy(scoreJson),
@@ -49,7 +50,7 @@ vi.mock("#board/domain/score-analysis.ts", () => ({
 
 vi.mock("#ingest/fetch-job.ts", () => ({ fetchJobByUrl: (url: string) => fetchJobByUrlSpy(url) }));
 
-vi.mock("#scoring/score.ts", () => ({ scoreOne: (jobId: number) => scoreOneSpy(jobId) }));
+vi.mock("#scoring/score.ts", () => scoring.module);
 
 vi.mock("#bot/io/chat/card-moves.ts", () => ({
   moveCard: (job: unknown, column: string) => moveCardSpy(job, column),
@@ -62,6 +63,17 @@ vi.mock("#bot/render/review-card.ts", () => ({
 const { addJobByUrl, cancelWithReason, sendReviewCards, watchReadyToApprove } = await import(
   "#bot/io/chat/flows.ts"
 );
+
+const verdict = (fields: Partial<ScoreResult> = {}): ScoreResult => ({
+  id: 7,
+  score: 82,
+  role_type: "ic",
+  matched: [],
+  gaps: [],
+  red_flags: [],
+  summary: "A frontend lead role.",
+  ...fields,
+});
 
 const URL = "https://boards.greenhouse.io/acme/jobs/4055";
 
@@ -103,9 +115,9 @@ const resetAll = (): void => {
   repository.jobs.byCardIds.mockReturnValue([]);
   repository.jobs.awaitingApprovalByCard.mockReturnValue(undefined);
   fetchJobByUrlSpy.mockResolvedValue(rawJob());
-  scoreOneSpy.mockResolvedValue(null);
-  syncBoardSpy.mockResolvedValue([]);
-  presentForApprovalSpy.mockResolvedValue(undefined);
+  scoring.scoreOneSpy.mockResolvedValue(null);
+  boarding.syncBoardSpy.mockResolvedValue({ boarded: [], failed: 0 });
+  packaging.presentForApprovalSpy.mockResolvedValue(undefined);
   toScoreAnalysisSpy.mockReturnValue({ matched: [], gaps: [], redFlags: [] });
   reviewMessageSpy.mockReturnValue({ text: "a card", keyboard: [] });
 };
@@ -202,11 +214,11 @@ describe("addJobByUrl()", () => {
   it("should score the job it stored", async () => {
     await addJobByUrl(URL);
 
-    expect(scoreOneSpy).toHaveBeenCalledWith(7);
+    expect(scoring.scoreOneSpy).toHaveBeenCalledWith(7);
   });
 
   it("should report the verdict", async () => {
-    scoreOneSpy.mockResolvedValue({ score: 82, summary: "A frontend lead role.", red_flags: [] });
+    scoring.scoreOneSpy.mockResolvedValue(verdict({ summary: "A frontend lead role." }));
 
     await addJobByUrl(URL);
 
@@ -214,11 +226,13 @@ describe("addJobByUrl()", () => {
   });
 
   it("should list the red flags when the scorer raised any", async () => {
-    scoreOneSpy.mockResolvedValue({
-      score: 62,
-      summary: "Remote but far.",
-      red_flags: ["salary below floor", "foreign language"],
-    });
+    scoring.scoreOneSpy.mockResolvedValue(
+      verdict({
+        score: 62,
+        summary: "Remote but far.",
+        red_flags: ["salary below floor", "foreign language"],
+      })
+    );
 
     await addJobByUrl(URL);
 
@@ -228,7 +242,7 @@ describe("addJobByUrl()", () => {
   });
 
   it("should report a verdict the scorer sent with no red-flag list at all", async () => {
-    scoreOneSpy.mockResolvedValue({ score: 82, summary: "A frontend lead role." });
+    scoring.scoreOneSpy.mockResolvedValue(verdict({ summary: "A frontend lead role." }));
 
     await addJobByUrl(URL);
 
@@ -250,7 +264,7 @@ describe("addJobByUrl()", () => {
   it("should put the job on the board", async () => {
     await addJobByUrl(URL);
 
-    expect(syncBoardSpy).toHaveBeenCalledTimes(1);
+    expect(boarding.syncBoardSpy).toHaveBeenCalledTimes(1);
   });
 
   it("should run the approval flow on the freshly boarded job", async () => {
@@ -259,14 +273,14 @@ describe("addJobByUrl()", () => {
 
     await addJobByUrl(URL);
 
-    expect(presentForApprovalSpy).toHaveBeenCalledWith(boarded);
+    expect(packaging.presentForApprovalSpy).toHaveBeenCalledWith(boarded);
   });
 
   it("should board the job before presenting it, so the card exists", async () => {
     await addJobByUrl(URL);
 
-    expect(syncBoardSpy.mock.invocationCallOrder[0]).toBeLessThan(
-      presentForApprovalSpy.mock.invocationCallOrder[0] ?? Infinity
+    expect(boarding.syncBoardSpy.mock.invocationCallOrder[0]).toBeLessThan(
+      packaging.presentForApprovalSpy.mock.invocationCallOrder[0] ?? Infinity
     );
   });
 });
@@ -434,7 +448,7 @@ describe("watchReadyToApprove()", () => {
 
     await watchReadyToApprove();
 
-    expect(presentForApprovalSpy).not.toHaveBeenCalled();
+    expect(packaging.presentForApprovalSpy).not.toHaveBeenCalled();
   });
 
   it("should announce a card that was dragged in by hand", async () => {
@@ -454,13 +468,13 @@ describe("watchReadyToApprove()", () => {
 
     await watchReadyToApprove();
 
-    expect(presentForApprovalSpy).toHaveBeenCalledWith(job());
+    expect(packaging.presentForApprovalSpy).toHaveBeenCalledWith(job());
   });
 
   it("should report a job it could not prepare", async () => {
     trello.trelloSpy.mockResolvedValue([{ id: "card-1" }]);
     repository.jobs.awaitingApprovalByCard.mockReturnValue(job());
-    presentForApprovalSpy.mockRejectedValue(new Error("chrome is missing"));
+    packaging.presentForApprovalSpy.mockRejectedValue(new Error("chrome is missing"));
 
     await watchReadyToApprove();
 
@@ -470,19 +484,19 @@ describe("watchReadyToApprove()", () => {
   it("should cut a runaway failure message", async () => {
     trello.trelloSpy.mockResolvedValue([{ id: "card-1" }]);
     repository.jobs.awaitingApprovalByCard.mockReturnValue(job());
-    presentForApprovalSpy.mockRejectedValue(new Error("e".repeat(500)));
+    packaging.presentForApprovalSpy.mockRejectedValue(new Error("e".repeat(500)));
 
     await watchReadyToApprove();
 
     const [firstLine] = (textsSent()[1] ?? "").split("\n");
 
-    expect(firstLine).toHaveLength("Couldn't prepare #7: ".length + ERROR_TRUNC);
+    expect(firstLine).toHaveLength("Couldn't prepare #7: ".length + ERROR_CHARS_IN_CHAT);
   });
 
   it("should say how to try again, the card being the only way back in", async () => {
     trello.trelloSpy.mockResolvedValue([{ id: "card-1" }]);
     repository.jobs.awaitingApprovalByCard.mockReturnValue(job());
-    presentForApprovalSpy.mockRejectedValue(new Error("chrome is missing"));
+    packaging.presentForApprovalSpy.mockRejectedValue(new Error("chrome is missing"));
 
     await watchReadyToApprove();
 
@@ -492,7 +506,7 @@ describe("watchReadyToApprove()", () => {
   it("should mark the card spoken for before speaking, not after", async () => {
     trello.trelloSpy.mockResolvedValue([{ id: "card-1" }]);
     repository.jobs.awaitingApprovalByCard.mockReturnValue(job());
-    presentForApprovalSpy.mockRejectedValue(new Error("chrome is missing"));
+    packaging.presentForApprovalSpy.mockRejectedValue(new Error("chrome is missing"));
 
     await watchReadyToApprove();
 
@@ -502,11 +516,11 @@ describe("watchReadyToApprove()", () => {
   it("should carry on to the next card after one fails", async () => {
     trello.trelloSpy.mockResolvedValue([{ id: "card-1" }, { id: "card-2" }]);
     repository.jobs.awaitingApprovalByCard.mockReturnValue(job());
-    presentForApprovalSpy.mockRejectedValueOnce(new Error("chrome is missing"));
+    packaging.presentForApprovalSpy.mockRejectedValueOnce(new Error("chrome is missing"));
 
     await watchReadyToApprove();
 
-    expect(presentForApprovalSpy).toHaveBeenCalledTimes(2);
+    expect(packaging.presentForApprovalSpy).toHaveBeenCalledTimes(2);
   });
 
   it("should clear the waiting flag for every job whose card left the column", async () => {
