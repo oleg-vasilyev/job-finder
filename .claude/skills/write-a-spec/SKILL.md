@@ -81,6 +81,12 @@ nothing:
   under test carries on past the guard, so a case asserting "nothing ran after
   the exit" is asserting about code only the spec can reach. Make the stub
   throw and swallow that one error at the import.
+- **Asserting a value that equals the fallback.** A spec reading real settings
+  checked `thresholds` was `{prepare: 75, review: 60}` — which is exactly what
+  `deriveConfig` returns for a file it never read. The assertion cannot tell a
+  parsed file from a missing one. When a test says a value came from somewhere,
+  pick one the default could not produce, or the test names a source it never
+  checked.
 - **Asserting the arguments of a command without asserting the command.**
   `execFileSync("", ["/query", "/tn", NAME])` passes a test that reads only
   `args`; assert the whole call. The same shape hides in paths — a pattern
