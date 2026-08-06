@@ -187,21 +187,13 @@ repeated.
 
 ## Major
 
-### One machine-local file sits in the public history
-
-Checked, and the finding was half wrong: neither file is tracked today, and
-`config/settings.yaml` was never committed at all. `.claude/settings.local.json`
-was, in `a0ecc3b`, and has since been removed from the tree — so it is out of
-every checkout and still in the history that `origin/main` publishes on GitHub.
-
-What is in it is a Windows account name, a session UUID and a list of allowed
-shell commands. No tokens, no profile, no board. So this is not urgent, and the
-only fix that actually removes it is a history rewrite plus a force push over a
-published branch — which is the owner's call, not a drive-by.
-
-**Trigger:** any other reason to rewrite that history, or the account name
-mattering more than it does today. Otherwise leave it: the cure is more
-disruptive than the disease.
+- Nothing outstanding. The one entry here — a machine-local settings file said
+  to be in the published history — was wrong, and the way it was wrong is worth
+  keeping: `git log --all` finds a commit the published branches cannot reach.
+  The file left the tree in `209c7e2` and a local `filter-branch` took it out of
+  the history a day later, before the first push; `origin/main`'s reflog starts
+  at the post-rewrite tip. **Reachability from a pushed ref is the question, not
+  presence in `--all`** — `git log <ref> --full-history -- <path>` answers it.
 
 ## Minor — bugs
 
