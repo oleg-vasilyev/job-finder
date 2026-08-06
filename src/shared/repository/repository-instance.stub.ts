@@ -26,6 +26,7 @@ export class RepositoryStub {
     activeApplications: vi.fn<JobsRepository["activeApplications"]>(),
     byCardIds: vi.fn<JobsRepository["byCardIds"]>(),
     countOnBoard: vi.fn<JobsRepository["countOnBoard"]>(),
+    countAll: vi.fn<JobsRepository["countAll"]>(),
     awaitingApprovalByCard: vi.fn<JobsRepository["awaitingApprovalByCard"]>(),
     onBoard: vi.fn<JobsRepository["onBoard"]>(),
     archived: vi.fn<JobsRepository["archived"]>(),
@@ -69,6 +70,7 @@ export class RepositoryStub {
     this.jobs.archived.mockReturnValue([]);
     this.jobs.countsByStatus.mockReturnValue([]);
     this.jobs.countOnBoard.mockReturnValue(NOTHING);
+    this.jobs.countAll.mockReturnValue(NOTHING);
     this.jobs.existsFromLinkedIn.mockReturnValue(false);
     this.jobs.insert.mockReturnValue(true);
     this.runs.totalsSince.mockReturnValue({

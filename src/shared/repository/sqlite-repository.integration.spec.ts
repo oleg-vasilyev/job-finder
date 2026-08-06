@@ -316,6 +316,17 @@ describe("publishing to the board", () => {
     expect(jobs.countOnBoard()).toBe(NONE);
   });
 
+  it("should count every job it holds, whatever its status", () => {
+    jobs.attachCard(addJob(), "card-1");
+    addJob({ title: "Other", url: "https://example.com/b" });
+
+    expect(jobs.countAll()).toBe(2);
+  });
+
+  it("should count nothing in an empty database", () => {
+    expect(jobs.countAll()).toBe(NONE);
+  });
+
   it("should find the jobs behind a set of cards", () => {
     jobs.attachCard(addJob(), "card-1");
     jobs.attachCard(addJob({ title: "Other", url: "https://example.com/b" }), "card-2");

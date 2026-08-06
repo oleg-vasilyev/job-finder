@@ -4,10 +4,10 @@ import { createLogger } from "#shared/logging/logger.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { sleep } from "#shared/timing/sleep.ts";
 import { trello } from "#shared/trello/trello-client.ts";
+import { idOf } from "#shared/trello/trello-answers.ts";
 import { columnForScore } from "#board/domain/board-column.ts";
-import { requireListId } from "#board/domain/list-lookup.ts";
 import { toScoreAnalysis } from "#board/domain/score-analysis.ts";
-import { readBoardLists } from "#board/io/board-lists.ts";
+import { readBoardLists, requireListId } from "#shared/trello/board-lists.ts";
 import { boardCard } from "#board/render/board-card.ts";
 import type { BoardedJob } from "#shared/jobs/job-types.ts";
 import type { BoardCandidate } from "#shared/repository/repository-contract.ts";
@@ -54,13 +54,19 @@ async function publish(
   const analysis = toScoreAnalysis(row.score_json);
   const card = boardCard(row, score, analysis);
 
-  const created = (await trello("/cards", "POST", {
-    idList: listId,
-    name: card.title,
-    desc: card.description,
-    pos: "bottom",
-  })) as { id: string };
-  jobs.attachCard(row.id, created.id);
+  const createdId = idOf(
+    await trello("/cards", "POST", {
+      idList: listId,
+      name: card.title,
+      desc: card.description,
+      pos: "bottom",
+    })
+  );
+  if (!createdId) {
+    throw new Error(`Trello answered the card for #${String(row.id)} with no id`);
+  }
+
+  jobs.attachCard(row.id, createdId);
 
   return {
     id: row.id,

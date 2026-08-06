@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EnvStub } from "#shared/config/env.stub.ts";
 
 
 const ONCE = 1;
 
 const NEVER = 0;
 
+const env = new EnvStub();
+
+vi.mock("#shared/config/env.ts", () => env.module);
+
 const loggerWithLevel = async (level: string | undefined) => {
   vi.resetModules();
-
-  if (level === undefined) {
-    delete process.env.LOG_LEVEL;
-  } else {
-    process.env.LOG_LEVEL = level;
-  }
+  env.loadEnvSpy.mockReturnValue(level === undefined ? {} : { LOG_LEVEL: level });
 
   const { createLogger } = await import("#shared/logging/logger.ts");
 
@@ -34,7 +34,12 @@ describe("createLogger()", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    delete process.env.LOG_LEVEL;
+  });
+
+  it("should read the threshold through the one env reader, not from process.env", async () => {
+    await loggerWithLevel("warn");
+
+    expect(env.loadEnvSpy).toHaveBeenCalled();
   });
 
   it("should default to info and print it", async () => {

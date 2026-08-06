@@ -325,6 +325,11 @@ take the rest with it.
   is logged, the offset moves past it, and the rest of the batch still runs.
   Otherwise one unhandleable update would be redelivered forever, and Telegram
   being reachable would be reported as an outage.
+- **A re-score that produced no verdict reports nothing**, rather than the
+  verdict already in the database. `/add` scores the job it just stored and then
+  reads the row back; a batch that failed left the previous verdict there, so
+  the chat was shown an old score as if it were fresh. The tally says whether
+  anything was written, and the read only happens if it was.
 - **A job with no Trello card yet is not an error** when something asks to move
   it. The next board sync creates the card in the right column.
 - **One bad row costs itself and nothing else, but a broken board stops the

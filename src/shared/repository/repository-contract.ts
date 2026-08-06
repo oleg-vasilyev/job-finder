@@ -68,6 +68,7 @@ export interface JobsRepository {
 
   byCardIds(cardIds: Set<string>): ReviewCard[];
   countOnBoard(): number;
+  countAll(): number;
   awaitingApprovalByCard(cardId: string): JobRecord | undefined;
 
   onBoard(): BoardListing[];

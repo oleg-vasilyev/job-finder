@@ -103,4 +103,12 @@ describe("toRemotiveJobs()", () => {
   it("should leave the source id unset rather than store the word undefined", () => {
     expect(first({ ...posting, id: undefined })?.sourceId).toBeUndefined();
   });
+
+  it("should leave the source id unset when the feed sends null for it", () => {
+    expect(first({ ...posting, id: null })?.sourceId).toBeUndefined();
+  });
+
+  it("should leave the source id unset when the feed sends an empty one", () => {
+    expect(first({ ...posting, id: "" })?.sourceId).toBeUndefined();
+  });
 });

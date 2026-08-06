@@ -167,6 +167,12 @@ export const sqliteJobsRepository: JobsRepository = {
     return num(counted["count"]);
   },
 
+  countAll() {
+    const counted = db.prepare("SELECT COUNT(*) AS count FROM jobs").get() as Row;
+
+    return num(counted["count"]);
+  },
+
   awaitingApprovalByCard(cardId) {
     const found = row(
       db

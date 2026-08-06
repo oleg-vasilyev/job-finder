@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EnvStub } from "#shared/config/env.stub.ts";
+import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 
 
 const env = new EnvStub();
+const repository = new RepositoryStub();
 
 const copyFileSyncSpy = vi.fn();
 const existsSyncSpy = vi.fn();
@@ -25,7 +27,9 @@ vi.mock("yaml", () => ({ parse: (text: string) => parseSpy(text) }));
 
 vi.mock("#shared/config/env.ts", () => env.module);
 
-const { copyMissingTemplates, isClaudeInstalled, readChromePath, readProfileIdentity } =
+vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
+
+const { copyMissingTemplates, countStoredJobs, isClaudeInstalled, readChromePath, readProfileIdentity } =
   await import("#setup/io/project-files.ts");
 
 describe("copyMissingTemplates()", () => {
@@ -88,6 +92,12 @@ describe("readProfileIdentity()", () => {
     expect(readFileSyncSpy.mock.calls[0]?.[0]).toMatch(/profile[\\/]profile\.yaml$/);
   });
 
+  it("should read the profile as text, not as bytes", () => {
+    readProfileIdentity();
+
+    expect(readFileSyncSpy.mock.calls[0]?.[1]).toBe("utf8");
+  });
+
   it("should hand back the name and the address", () => {
     expect(readProfileIdentity()).toEqual({ name: "Alex Doe", email: "alex@gmail.com" });
   });
@@ -100,6 +110,18 @@ describe("readProfileIdentity()", () => {
 
   it("should read a missing name as empty", () => {
     parseSpy.mockReturnValue({ identity: { email: "alex@gmail.com" } });
+
+    expect(readProfileIdentity().name).toBe("");
+  });
+
+  it("should read an empty profile file as empty rather than fail on it", () => {
+    parseSpy.mockReturnValue(null);
+
+    expect(readProfileIdentity()).toEqual({ name: "", email: "" });
+  });
+
+  it("should read a name that is not text as empty", () => {
+    parseSpy.mockReturnValue({ identity: { name: 42 } });
 
     expect(readProfileIdentity().name).toBe("");
   });
@@ -119,6 +141,12 @@ describe("readChromePath()", () => {
     expect(readFileSyncSpy.mock.calls[0]?.[0]).toMatch(/config[\\/]settings\.yaml$/);
   });
 
+  it("should read the settings as text, not as bytes", () => {
+    readChromePath();
+
+    expect(readFileSyncSpy.mock.calls[0]?.[1]).toBe("utf8");
+  });
+
   it("should hand back the configured path", () => {
     parseSpy.mockReturnValue({ chromePath: "C:\\Chrome\\chrome.exe" });
 
@@ -127,6 +155,30 @@ describe("readChromePath()", () => {
 
   it("should hand back nothing when the setting is empty", () => {
     expect(readChromePath()).toBe("");
+  });
+
+  it("should read an empty settings file as no path rather than fail on it", () => {
+    parseSpy.mockReturnValue(null);
+
+    expect(readChromePath()).toBe("");
+  });
+});
+
+describe("countStoredJobs()", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should count through the repository rather than run its own SQL", async () => {
+    repository.jobs.countAll.mockReturnValue(42);
+
+    expect(await countStoredJobs()).toBe(42);
+  });
+
+  it("should report nothing for a database with no jobs in it", async () => {
+    repository.jobs.countAll.mockReturnValue(0);
+
+    expect(await countStoredJobs()).toBe(0);
   });
 });
 

@@ -209,21 +209,14 @@ disruptive than the disease.
 
 ## Minor — conventions
 
-- Coerce-never-assert violations outside the majors:
-  `remotive-jobs.ts`/`remoteok-jobs.ts` (`as … []` on API JSON),
-  `scoring/score.ts` (`JSON.parse as ScoreResult`, unbounded `score`, can
-  serve a stale verdict after a failed re-score), `board/io/board-lists.ts`,
-  `bot/io/chat/flows.ts` (`as Array<{id}>`), the Trello envelope and the
-  `result` field of the Telegram one (its `ok`, `description` and `error_code`
-  are coerced now; what `result` holds is the caller's to say),
-  `setup/io/project-files.ts` (`yaml.parse("")` → null → TypeError instead of
-  the "profile still example" report), `logger.ts` (`as Level` cast).
+- One assertion left: the `result` field of a Telegram envelope. Its `ok`,
+  `description` and `error_code` are coerced; what `result` holds depends on
+  the method called, so it is the caller's to say — and the callers read it
+  through `toUpdates`-shaped helpers rather than field by field.
 - Copy outside `copy.en.ts`: `application/render/cv-html.ts` `HEADINGS` (both
   locales hardcoded), `setup/autostart/{windows,macos,index}.ts` user-facing
   `say(...)` strings, `scripts/close-job.ts` Trello comment,
   `digest/render/search-tally.ts` joins copy with a literal separator.
-- `shared/logging/logger.ts` reads `process.env.LOG_LEVEL` directly (env.ts is
-  the stated single reader).
 - `shared/repository/connection.ts` opens the DB (and `mkdirSync`) at module
   scope — same import-time pattern as the two clients in the ledger above,
   but not listed there.
@@ -231,19 +224,14 @@ disruptive than the disease.
 - `eslint.config.js` `REACHES_THE_WORLD` omits `sqlite-repository.ts`,
   `connection.ts`, `config/env.ts`, `config/profile-file.ts`, `logger.ts` — a
   `domain/` file importing the repository passes lint; by the project's own
-  standard these zones are unfinished, and `setup/io/project-files.ts`
-  `countStoredJobs` is a live violation (dynamic-imports the connection and
-  runs raw SQL — the one SQL outside `sqlite-repository.ts`).
+  standard these zones are unfinished.
 - The PostToolUse hook lints only `src/`, so `scripts/*.ts` skip the at-edit
   lint and a violation there surfaces only at the end of the turn.
 - `DESCRIPTION_CHARS = 8000` re-declared in `row-records.ts`,
   `linkedin-job-page.ts` and again in specs instead of importing
   `shared/jobs/description-cap.ts`; `TitleFilter` interface declared twice;
-  `fetch-retry.ts` re-implements `sleep` inline; `ingest/fetch-job.ts`
-  `clean()` re-implements the html-text helpers (copying the `&amp;`-first
-  flaw); two list-by-name lookups (`board/domain/list-lookup.ts` vs
-  `trello-client.listIdByName`); the error-truncation cap exists twice in
-  `bot/io/chat/` under two names.
+  `fetch-retry.ts` re-implements `sleep` inline; the error-truncation cap
+  exists twice in `bot/io/chat/` under two names.
 
 ## Minor — tests
 
@@ -255,9 +243,7 @@ disruptive than the disease.
 - Specs re-declare caps as local consts (`DESCRIPTION_CHARS`,
   `SCORING_DESC_CHARS`) instead of importing them — a cap change fails them
   spuriously or lets a "fixed" copy stop guarding.
-- `scheduler.spec.ts` never mocks a `{ok:false}` refusal — the busy-loop bug
-  above is unpinned; `fetch-retry.spec.ts` "should cap each attempt" asserts
-  only that a signal exists; `chrome-pdf.spec.ts` has no non-zero-exit case;
-  `project-files.spec.ts` never imports `countStoredJobs`.
+- `fetch-retry.spec.ts` "should cap each attempt" asserts
+  only that a signal exists; `chrome-pdf.spec.ts` has no non-zero-exit case.
 - The ~25-line `JobRecord` fixture builder is copy-pasted across eight
   application/board specs — a schema change is eight edits.

@@ -1,3 +1,4 @@
+import { asNumeric, asRecord, asWritten } from "#shared/parsing/parsed-values.ts";
 import { Reach } from "#setup/domain/setup-states.ts";
 
 
@@ -9,7 +10,7 @@ export type BotIdentity =
 async function telegramCall(token: string, method: string): Promise<Record<string, unknown>> {
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`);
 
-  return (await response.json()) as Record<string, unknown>;
+  return asRecord(await response.json());
 }
 
 export async function botUsername(token: string): Promise<BotIdentity> {
@@ -24,15 +25,14 @@ export async function botUsername(token: string): Promise<BotIdentity> {
     return { reach: Reach.Rejected };
   }
 
-  return { reach: Reach.Accepted, username: (me["result"] as { username: string }).username };
+  return { reach: Reach.Accepted, username: asWritten(asRecord(me["result"])["username"]) };
 }
 
 export async function lastChatId(token: string): Promise<string | null> {
-  const updates = (await telegramCall(token, "getUpdates")) as {
-    result?: Array<{ message?: { chat: { id: number } } }>;
-  };
-  const chatIds = (updates.result ?? [])
-    .map((update) => update.message?.chat.id)
+  const updates = await telegramCall(token, "getUpdates");
+  const listed = Array.isArray(updates["result"]) ? updates["result"] : [];
+  const chatIds = listed
+    .map((update) => asNumeric(asRecord(asRecord(asRecord(update)["message"])["chat"])["id"]))
     .filter((chatId) => chatId !== undefined);
   const found = chatIds.at(-1);
 

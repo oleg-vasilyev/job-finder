@@ -98,10 +98,8 @@ Anything a machine can check is a lint rule, not a paragraph — see
   `console.*` is for `scripts/` and for the logger itself.
 
 `strict: true`, `noUncheckedIndexedAccess`, and **no `any`**. There is no build
-step: `tsconfig.json` mirrors how Node actually runs the code.
-`erasableSyntaxOnly` and `verbatimModuleSyntax` keep the source type-strippable
-(no enums, no namespaces, `import type` for types), and
-`allowImportingTsExtensions` matches the explicit `.ts` import paths.
+step: `tsconfig.json` mirrors how Node actually runs the code, and each flag
+that costs the source something says why in a comment beside it.
 
 ## Everything a user can read lives in `copy.en.ts`
 
@@ -198,7 +196,10 @@ it.
   changes with it, and why.
 
 Reading a field off a document nobody typed — YAML a person wrote, JSON a model
-returned — goes through `shared/parsing/parsed-values.ts`. Coerce, never assert.
+or an API returned — goes through `shared/parsing/parsed-values.ts`. Coerce,
+never assert. **A shape that arrives more than once gets a named coercion**
+beside the client that fetches it (`trello-answers.ts`, `board-lists.ts`), so
+the cast lives in one file with a spec rather than at every call site.
 
 ## Tests
 
@@ -257,10 +258,9 @@ diff (breaks below 85%), a smoke of whatever entry point changed, and a review
 pass over the diff — and the numbers go in the commit message. The procedure is
 the **`finish-phase` skill**; the review pass has a `phase-reviewer` subagent.
 
-**A surviving mutant is not automatically a missing test.** Check three things
-first: a module-scope line that no test re-evaluates, an assertion looser than
-it looks (`toThrow(/e{500}/)` passes on two thousand), or code that is genuinely
-dead. `TECH-DEBT.md` lists the ones that survive on purpose.
+**A surviving mutant is not automatically a missing test** — the `write-a-spec`
+skill has the three usual causes, and `TECH-DEBT.md` lists the ones that survive
+on purpose.
 
 ## Configuration
 

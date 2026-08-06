@@ -4,6 +4,7 @@ import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { SleepStub } from "#shared/timing/sleep.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
 import { TrelloClientStub } from "#shared/trello/trello-client.stub.ts";
+import { BoardListsStub } from "#shared/trello/board-lists.stub.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
 import type { JobRecord, ReviewCard } from "#shared/repository/repository-contract.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
@@ -16,6 +17,7 @@ const repository = new RepositoryStub();
 const sleeping = new SleepStub();
 const telegram = new TelegramClientStub();
 const trello = new TrelloClientStub();
+const boardLists = new BoardListsStub();
 
 const presentForApprovalSpy = vi.fn();
 const syncBoardSpy = vi.fn();
@@ -32,6 +34,8 @@ vi.mock("#shared/timing/sleep.ts", () => sleeping.module);
 vi.mock("#shared/telegram/telegram-client.ts", () => telegram.module);
 
 vi.mock("#shared/trello/trello-client.ts", () => trello.module);
+
+vi.mock("#shared/trello/board-lists.ts", () => boardLists.module);
 
 vi.mock("#application/package.ts", () => ({
   presentForApproval: (job: unknown) => presentForApprovalSpy(job),
@@ -90,7 +94,7 @@ const resetAll = (): void => {
 
   telegram.sendTelegramSpy.mockResolvedValue(undefined);
   trello.trelloSpy.mockResolvedValue([]);
-  trello.listIdByNameSpy.mockResolvedValue("list-1");
+  boardLists.listIdByNameSpy.mockResolvedValue("list-1");
   sleeping.sleepSpy.mockResolvedValue(undefined);
   repository.jobs.findByUrl.mockReturnValue(undefined);
   repository.jobs.insert.mockReturnValue(true);
@@ -273,7 +277,7 @@ describe("sendReviewCards()", () => {
   it("should look up the review column", async () => {
     await sendReviewCards();
 
-    expect(trello.listIdByNameSpy).toHaveBeenCalledWith(COLUMNS.review);
+    expect(boardLists.listIdByNameSpy).toHaveBeenCalledWith(COLUMNS.review);
   });
 
   it("should read the cards in that column", async () => {
@@ -422,7 +426,7 @@ describe("watchReadyToApprove()", () => {
   it("should look up the approval column", async () => {
     await watchReadyToApprove();
 
-    expect(trello.listIdByNameSpy).toHaveBeenCalledWith(COLUMNS.readyToApprove);
+    expect(boardLists.listIdByNameSpy).toHaveBeenCalledWith(COLUMNS.readyToApprove);
   });
 
   it("should ignore a card no job is waiting on", async () => {

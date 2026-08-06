@@ -1,7 +1,9 @@
 import { JobStatus } from "#shared/jobs/job-states.ts";
 import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
-import { listIdByName, trello } from "#shared/trello/trello-client.ts";
+import { trello } from "#shared/trello/trello-client.ts";
+import { listIdByName } from "#shared/trello/board-lists.ts";
+import { cardIdsOf } from "#shared/trello/trello-answers.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { sleep } from "#shared/timing/sleep.ts";
 import { presentForApproval } from "#application/package.ts";
@@ -134,9 +136,7 @@ export async function watchReadyToApprove(): Promise<void> {
 
 async function cardIdsIn(column: string): Promise<string[]> {
   const listId = await listIdByName(column);
-  const cards = (await trello(`/lists/${listId}/cards?fields=id`)) as Array<{ id: string }>;
-
-  return cards.map((card) => card.id);
+  return cardIdsOf(await trello(`/lists/${listId}/cards?fields=id`));
 }
 
 async function reportVerdict(verdict: ScoreResult | null): Promise<void> {

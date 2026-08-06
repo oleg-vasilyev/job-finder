@@ -15,8 +15,7 @@ const profile = new ProfileFileStub();
 const logger = new LoggerStub();
 const repository = new RepositoryStub();
 
-const isScoreResultSpy = vi.fn();
-const boundedScoreSpy = vi.fn((score: number) => score);
+const toScoreResultSpy = vi.fn();
 const routeScoreSpy = vi.fn();
 const buildScoringPromptSpy = vi.fn();
 
@@ -33,8 +32,7 @@ vi.mock("#shared/logging/logger.ts", () => logger.module);
 vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
 
 vi.mock("#scoring/domain/score-result.ts", () => ({
-  isScoreResult: (value: unknown) => isScoreResultSpy(value),
-  boundedScore: (score: number) => boundedScoreSpy(score),
+  toScoreResult: (value: unknown) => toScoreResultSpy(value),
 }));
 
 vi.mock("#scoring/domain/score-routing.ts", () => ({
@@ -69,7 +67,7 @@ describe("scoreJobs()", () => {
     profile.requireProfileTextSpy.mockReturnValue("the profile");
     claude.askClaudeSpy.mockReturnValue("[]");
     jsonReply.parseJsonReplySpy.mockReturnValue([]);
-    isScoreResultSpy.mockReturnValue(true);
+    toScoreResultSpy.mockImplementation((value: Record<string, unknown>) => value);
     routeScoreSpy.mockReturnValue("scored");
     buildScoringPromptSpy.mockReturnValue("the prompt");
   });
@@ -212,8 +210,8 @@ describe("scoreJobs()", () => {
     expect(repository.jobs.saveScore).toHaveBeenCalledTimes(1);
   });
 
-  it("should store the score the bounds allow, not the one the model sent", () => {
-    boundedScoreSpy.mockReturnValue(100);
+  it("should store the score the coercion allows, not the one the model sent", () => {
+    toScoreResultSpy.mockReturnValue(verdict(1, 100));
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 400)]);
 
     scoreJobs([job(1)]);
@@ -221,8 +219,8 @@ describe("scoreJobs()", () => {
     expect(repository.jobs.saveScore).toHaveBeenCalledWith(1, 100, expect.any(String), "scored");
   });
 
-  it("should route on the bounded score too, not on the raw one", () => {
-    boundedScoreSpy.mockReturnValue(100);
+  it("should route on that score too, not on the raw one", () => {
+    toScoreResultSpy.mockReturnValue(verdict(1, 100));
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 400)]);
 
     scoreJobs([job(1)]);
@@ -230,9 +228,9 @@ describe("scoreJobs()", () => {
     expect(routeScoreSpy).toHaveBeenCalledWith(100, 60);
   });
 
-  it("should skip a result the guard rejects", () => {
+  it("should skip a result the coercion refuses", () => {
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80), verdict(2, 70)]);
-    isScoreResultSpy.mockReturnValueOnce(false);
+    toScoreResultSpy.mockReturnValueOnce(null);
 
     scoreJobs([job(1), job(2)]);
 
@@ -241,17 +239,23 @@ describe("scoreJobs()", () => {
 
   it("should not count a result it skipped", () => {
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80)]);
-    isScoreResultSpy.mockReturnValue(false);
+    toScoreResultSpy.mockReturnValue(null);
 
     expect(scoreJobs([job(1)])).toEqual({ scored: 0, archived: 0, failedBatches: 0 });
   });
 
-  it("should check every result, not only the first", () => {
+  it("should read every result, not only the first", () => {
     jsonReply.parseJsonReplySpy.mockReturnValue([verdict(1, 80), verdict(2, 70)]);
 
     scoreJobs([job(1), job(2)]);
 
-    expect(isScoreResultSpy).toHaveBeenCalledTimes(2);
+    expect(toScoreResultSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("should ignore a reply that is not a list of verdicts at all", () => {
+    jsonReply.parseJsonReplySpy.mockReturnValue({ verdicts: [verdict(1, 80)] });
+
+    expect(scoreJobs([job(1)])).toEqual({ scored: 0, archived: 0, failedBatches: 0 });
   });
 
   it("should carry on with the next batch after one fails", () => {

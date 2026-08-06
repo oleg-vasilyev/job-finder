@@ -14,7 +14,7 @@ vi.mock("#shared/http/fetch-retry.ts", () => http.module);
 
 vi.mock("node:fs", () => ({ readFileSync: (path: string) => readFileSyncSpy(path) }));
 
-const { boardId, boardUrl, listIdByName, trello, trelloAttachFile } = await import(
+const { boardId, boardUrl, trello, trelloAttachFile } = await import(
   "#shared/trello/trello-client.ts"
 );
 
@@ -129,41 +129,6 @@ describe("how the client is built", () => {
 
   it("should refuse to start without the board id, naming it", async () => {
     await expect(rebuiltWithout("TRELLO_BOARD_ID")).rejects.toThrow("TRELLO_BOARD_ID");
-  });
-});
-
-describe("listIdByName()", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("should find the list whose name matches exactly", async () => {
-    http.answers([
-      { id: "list-1", name: "Inbox" },
-      { id: "list-2", name: "Review" },
-    ]);
-
-    await expect(listIdByName("Review")).resolves.toBe("list-2");
-  });
-
-  it("should ask the configured board for its lists", async () => {
-    http.answers([{ id: "list-1", name: "Inbox" }]);
-
-    await listIdByName("Inbox");
-
-    expect(urlCalled().pathname).toBe("/1/boards/board-789/lists");
-  });
-
-  it("should refuse a column the board does not have, rather than return nothing", async () => {
-    http.answers([{ id: "list-1", name: "Inbox" }]);
-
-    await expect(listIdByName("Offer")).rejects.toThrow('"Offer" not found');
-  });
-
-  it("should not match a column by prefix, which would file cards in the wrong list", async () => {
-    http.answers([{ id: "list-1", name: "Ready to approve" }]);
-
-    await expect(listIdByName("Ready")).rejects.toThrow("not found");
   });
 });
 

@@ -4,7 +4,7 @@ import { config } from "#shared/config/config-instance.ts";
 import { requireProfileText } from "#shared/config/profile-file.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
-import { boundedScore, isScoreResult } from "#scoring/domain/score-result.ts";
+import { toScoreResult } from "#scoring/domain/score-result.ts";
 import { routeScore } from "#scoring/domain/score-routing.ts";
 import { buildScoringPrompt } from "#scoring/render/scoring-prompt.ts";
 import type { ScoreResult } from "#scoring/domain/score-result.ts";
@@ -48,9 +48,11 @@ function scoreBatch(
   const asked = new Set(rows.map((row) => row.id));
 
   try {
-    const results = parseJsonReply(askClaude(buildScoringPrompt(profileText, rows))) as unknown[];
-    for (const result of results) {
-      if (!isScoreResult(result)) {
+    const reply = parseJsonReply(askClaude(buildScoringPrompt(profileText, rows)));
+    const results = Array.isArray(reply) ? reply : [];
+    for (const entry of results) {
+      const result = toScoreResult(entry);
+      if (!result) {
         continue;
       }
 
@@ -73,9 +75,8 @@ function scoreBatch(
 }
 
 function saveScore(result: ScoreResult): ScoreStatus {
-  const score = boundedScore(result.score);
-  const status = routeScore(score, config.thresholds.review);
-  jobs.saveScore(result.id, score, JSON.stringify({ ...result, score }), status);
+  const status = routeScore(result.score, config.thresholds.review);
+  jobs.saveScore(result.id, result.score, JSON.stringify(result), status);
 
   return status;
 }

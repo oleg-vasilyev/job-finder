@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
-import { listIdByName, trello, trelloAttachFile } from "#shared/trello/trello-client.ts";
+import { trello, trelloAttachFile } from "#shared/trello/trello-client.ts";
+import { listIdByName } from "#shared/trello/board-lists.ts";
+import { attachmentsOf } from "#shared/trello/trello-answers.ts";
 import { copy } from "#application/copy.en.ts";
 import { toTailoring } from "#application/domain/tailoring.ts";
 import { packageComment } from "#application/render/package-comment.ts";
@@ -29,10 +31,7 @@ async function replacePdf(cardId: string, dir: string): Promise<void> {
     throw new Error(`no PDF in ${dir}`);
   }
 
-  const attachments = (await trello(`/cards/${cardId}/attachments`)) as Array<{
-    id: string;
-    name: string;
-  }>;
+  const attachments = attachmentsOf(await trello(`/cards/${cardId}/attachments`));
   for (const attachment of attachments) {
     if (attachment.name.endsWith(".pdf")) {
       await trello(`/cards/${cardId}/attachments/${attachment.id}`, "DELETE");

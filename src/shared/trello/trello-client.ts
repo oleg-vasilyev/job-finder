@@ -52,13 +52,3 @@ export async function trelloAttachFile(
     `Trello attach ${basename(filePath)}`
   );
 }
-
-export async function listIdByName(name: string): Promise<string> {
-  const lists = (await trello(`/boards/${boardId}/lists`)) as Array<{ id: string; name: string }>;
-  const found = lists.find((l) => l.name === name);
-  if (!found) {
-    throw new Error(`Trello list "${name}" not found`);
-  }
-
-  return found.id;
-}

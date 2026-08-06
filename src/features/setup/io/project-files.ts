@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
+import { asRecord, asString } from "#shared/parsing/parsed-values.ts";
 import { rootDir } from "#shared/config/env.ts";
 import { Platform } from "#setup/domain/setup-states.ts";
 
@@ -31,19 +32,17 @@ export function copyMissingTemplates(): string[] {
 }
 
 export function readProfileIdentity(): ProfileIdentity {
-  const profile = parse(readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8")) as {
-    identity?: { name?: string; email?: string };
-  };
+  const identity = asRecord(
+    asRecord(parse(readFileSync(resolve(rootDir, "profile", "profile.yaml"), "utf8")))["identity"]
+  );
 
-  return { name: profile.identity?.name ?? "", email: profile.identity?.email ?? "" };
+  return { name: asString(identity["name"], ""), email: asString(identity["email"], "") };
 }
 
 export function readChromePath(): string {
-  const settings = parse(readFileSync(resolve(rootDir, "config", "settings.yaml"), "utf8")) as {
-    chromePath?: string;
-  };
+  const settings = asRecord(parse(readFileSync(resolve(rootDir, "config", "settings.yaml"), "utf8")));
 
-  return settings.chromePath ?? "";
+  return asString(settings["chromePath"], "");
 }
 
 export function isClaudeInstalled(): boolean {
@@ -58,8 +57,7 @@ export function isClaudeInstalled(): boolean {
 }
 
 export async function countStoredJobs(): Promise<number> {
-  const { db } = await import("#shared/repository/connection.ts");
-  const row = db.prepare("SELECT COUNT(*) AS count FROM jobs").get() as { count: number };
+  const { jobs } = await import("#shared/repository/repository-instance.ts");
 
-  return row.count;
+  return jobs.countAll();
 }

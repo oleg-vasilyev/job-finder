@@ -1,60 +1,83 @@
 import { describe, expect, it } from "vitest";
-import { boundedScore, isScoreResult } from "#scoring/domain/score-result.ts";
+import { boundedScore, toScoreResult } from "#scoring/domain/score-result.ts";
 
 
-describe("isScoreResult()", () => {
-  it("should accept a result carrying both an id and a score", () => {
-    expect(isScoreResult({ id: 1, score: 70 })).toBe(true);
-  });
-
-  it("should accept a full result as the prompt asks for it", () => {
+describe("toScoreResult()", () => {
+  it("should read a full result as the prompt asks for it", () => {
     const result = {
       id: 4,
       score: 82,
-      role_type: "ic",
+      role_type: "em",
       matched: ["React"],
-      gaps: [],
-      red_flags: [],
+      gaps: ["Kubernetes"],
+      red_flags: ["on-call rotation"],
       summary: "Frontend lead at a product company.",
     };
 
-    expect(isScoreResult(result)).toBe(true);
+    expect(toScoreResult(result)).toEqual(result);
   });
 
-  it("should reject a result with no id, which would write the score onto no job", () => {
-    expect(isScoreResult({ score: 70 })).toBe(false);
+  it("should fill in the fields the model left out, so nothing downstream reads undefined", () => {
+    expect(toScoreResult({ id: 1, score: 70 })).toEqual({
+      id: 1,
+      score: 70,
+      role_type: "ic",
+      matched: [],
+      gaps: [],
+      red_flags: [],
+      summary: "",
+    });
   });
 
-  it("should reject a result with no score", () => {
-    expect(isScoreResult({ id: 1 })).toBe(false);
+  it("should bound a score the model put outside the scale", () => {
+    expect(toScoreResult({ id: 1, score: 400 })?.score).toBe(100);
   });
 
-  it("should reject an id the model sent as a string", () => {
-    expect(isScoreResult({ id: "1", score: 70 })).toBe(false);
+  it("should read a role the table does not know as an individual contributor", () => {
+    expect(toScoreResult({ id: 1, score: 70, role_type: "founder" })?.role_type).toBe("ic");
   });
 
-  it("should reject a score the model sent as a string", () => {
-    expect(isScoreResult({ id: 1, score: "70" })).toBe(false);
+  it("should drop a list entry that is not text rather than pass it on", () => {
+    expect(toScoreResult({ id: 1, score: 70, matched: ["React", 7] })?.matched).toEqual([
+      "React",
+      "7",
+    ]);
   });
 
-  it("should reject null, which typeof calls an object", () => {
-    expect(isScoreResult(null)).toBe(false);
+  it("should refuse a result with no id, which would write the score onto no job", () => {
+    expect(toScoreResult({ score: 70 })).toBeNull();
   });
 
-  it("should reject a bare string", () => {
-    expect(isScoreResult("nope")).toBe(false);
+  it("should refuse a result with no score", () => {
+    expect(toScoreResult({ id: 1 })).toBeNull();
   });
 
-  it("should reject undefined", () => {
-    expect(isScoreResult(undefined)).toBe(false);
+  it("should refuse an id the model sent as a string", () => {
+    expect(toScoreResult({ id: "1", score: 70 })).toBeNull();
   });
 
-  it("should reject a number", () => {
-    expect(isScoreResult(70)).toBe(false);
+  it("should refuse a score the model sent as a string", () => {
+    expect(toScoreResult({ id: 1, score: "70" })).toBeNull();
   });
 
-  it("should accept a zero score, which is a real verdict rather than a missing one", () => {
-    expect(isScoreResult({ id: 1, score: 0 })).toBe(true);
+  it("should refuse null, which typeof calls an object", () => {
+    expect(toScoreResult(null)).toBeNull();
+  });
+
+  it("should refuse a bare string", () => {
+    expect(toScoreResult("nope")).toBeNull();
+  });
+
+  it("should refuse undefined", () => {
+    expect(toScoreResult(undefined)).toBeNull();
+  });
+
+  it("should refuse a number", () => {
+    expect(toScoreResult(70)).toBeNull();
+  });
+
+  it("should read a zero score, which is a real verdict rather than a missing one", () => {
+    expect(toScoreResult({ id: 1, score: 0 })?.score).toBe(0);
   });
 });
 

@@ -35,16 +35,14 @@ vi.mock("#board/domain/board-column.ts", () => ({
   columnForScore: (score: number, threshold: number) => columnForScoreSpy(score, threshold),
 }));
 
-vi.mock("#board/domain/list-lookup.ts", () => ({
-  requireListId: (lists: unknown, name: string) => requireListIdSpy(lists, name),
-}));
-
 vi.mock("#board/domain/score-analysis.ts", () => ({
   toScoreAnalysis: (scoreJson: unknown) => toScoreAnalysisSpy(scoreJson),
 }));
 
-vi.mock("#board/io/board-lists.ts", () => ({
+vi.mock("#shared/trello/board-lists.ts", () => ({
   readBoardLists: () => readBoardListsSpy(),
+  requireListId: (lists: unknown, name: string) => requireListIdSpy(lists, name),
+  listIdByName: (name: string) => requireListIdSpy([], name),
 }));
 
 vi.mock("#board/render/board-card.ts", () => ({

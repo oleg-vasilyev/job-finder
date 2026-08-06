@@ -77,6 +77,14 @@ describe("toRemoteOkJobs()", () => {
     expect(first({ ...posting, id: undefined })?.sourceId).toBeUndefined();
   });
 
+  it("should leave the source id unset when the feed sends null for it", () => {
+    expect(first({ ...posting, id: null })?.sourceId).toBeUndefined();
+  });
+
+  it("should leave the source id unset when the feed sends an empty one", () => {
+    expect(first({ ...posting, id: "" })?.sourceId).toBeUndefined();
+  });
+
   it("should store an unnamed company as empty rather than undefined", () => {
     expect(first({ ...posting, company: undefined })?.company).toBe("");
   });

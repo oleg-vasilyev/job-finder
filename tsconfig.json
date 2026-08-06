@@ -2,7 +2,8 @@
   "compilerOptions": {
     "target": "esnext",
     // "dom" is here only for the browser-context callback inside
-    // features/application/formscan.ts that Playwright runs in the page.
+    // features/application/io/form-fields-scan.ts that Playwright runs in the
+    // page — document, CSS.escape and HTMLSelectElement live there, not in Node.
     "lib": ["esnext", "dom"],
     "module": "nodenext",
     "moduleResolution": "nodenext",

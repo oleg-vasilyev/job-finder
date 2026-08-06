@@ -1,3 +1,4 @@
+import { loadEnv } from "#shared/config/env.ts";
 import { Level } from "#shared/logging/log-states.ts";
 
 
@@ -12,8 +13,10 @@ const SINKS: Record<Level, (line: string) => void> = {
 
 const LEVEL_WIDTH = 5;
 
-const configured = (process.env.LOG_LEVEL ?? Level.Info).toLowerCase() as Level;
-const threshold = RANK[configured] ?? RANK[Level.Info];
+const asLevel = (value: string | undefined): Level =>
+  Object.values(Level).find((level) => level === value?.toLowerCase()) ?? Level.Info;
+
+const threshold = RANK[asLevel(loadEnv()["LOG_LEVEL"])];
 
 export interface Logger {
   debug(message: string): void;

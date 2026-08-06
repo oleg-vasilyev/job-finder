@@ -6,6 +6,7 @@ import { LoggerStub } from "#shared/logging/logger.stub.ts";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
 import { TrelloClientStub } from "#shared/trello/trello-client.stub.ts";
+import { BoardListsStub } from "#shared/trello/board-lists.stub.ts";
 import type { MailItem } from "#mail/domain/mail-item.ts";
 import type { MailVerdict } from "#mail/domain/mail-verdict.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
@@ -18,6 +19,7 @@ const logger = new LoggerStub();
 const repository = new RepositoryStub();
 const telegram = new TelegramClientStub();
 const trello = new TrelloClientStub();
+const boardLists = new BoardListsStub();
 
 const cardMoveForSpy = vi.fn();
 const isLinkedInAlertSpy = vi.fn();
@@ -39,6 +41,8 @@ vi.mock("#shared/repository/repository-instance.ts", () => repository.module);
 vi.mock("#shared/telegram/telegram-client.ts", () => telegram.module);
 
 vi.mock("#shared/trello/trello-client.ts", () => trello.module);
+
+vi.mock("#shared/trello/board-lists.ts", () => boardLists.module);
 
 vi.mock("#mail/domain/card-move.ts", () => ({
   cardMoveFor: (category: string) => cardMoveForSpy(category),
@@ -112,7 +116,7 @@ const resetAll = (): void => {
   repository.jobs.byId.mockReturnValue(job());
   telegram.sendTelegramSpy.mockResolvedValue(undefined);
   trello.trelloSpy.mockResolvedValue({});
-  trello.listIdByNameSpy.mockResolvedValue("list-interview");
+  boardLists.listIdByNameSpy.mockResolvedValue("list-interview");
 };
 
 describe("checkMail()", () => {
@@ -394,7 +398,7 @@ describe("checkMail()", () => {
     const { checkMail } = await loadMailmon();
     await checkMail();
 
-    expect(trello.listIdByNameSpy).toHaveBeenCalledWith("Interview");
+    expect(boardLists.listIdByNameSpy).toHaveBeenCalledWith("Interview");
   });
 
   it("should record the application's new status", async () => {

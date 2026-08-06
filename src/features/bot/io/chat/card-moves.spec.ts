@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TrelloClientStub } from "#shared/trello/trello-client.stub.ts";
+import { BoardListsStub } from "#shared/trello/board-lists.stub.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
 const trello = new TrelloClientStub();
+const boardLists = new BoardListsStub();
 
 vi.mock("#shared/trello/trello-client.ts", () => trello.module);
+
+vi.mock("#shared/trello/board-lists.ts", () => boardLists.module);
 
 const { moveCard } = await import("#bot/io/chat/card-moves.ts");
 
@@ -16,14 +20,14 @@ describe("moveCard()", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    trello.listIdByNameSpy.mockResolvedValue("list-2");
+    boardLists.listIdByNameSpy.mockResolvedValue("list-2");
     trello.trelloSpy.mockResolvedValue({});
   });
 
   it("should look the column up by name", async () => {
     await moveCard(job(), "Applied");
 
-    expect(trello.listIdByNameSpy).toHaveBeenCalledWith("Applied");
+    expect(boardLists.listIdByNameSpy).toHaveBeenCalledWith("Applied");
   });
 
   it("should move the job's own card", async () => {
@@ -53,6 +57,6 @@ describe("moveCard()", () => {
   it("should not even look up the column for a job with no card", async () => {
     await moveCard(job({ trello_card_id: null }), "Applied");
 
-    expect(trello.listIdByNameSpy).not.toHaveBeenCalled();
+    expect(boardLists.listIdByNameSpy).not.toHaveBeenCalled();
   });
 });

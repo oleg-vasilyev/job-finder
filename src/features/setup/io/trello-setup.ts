@@ -1,3 +1,5 @@
+import { asRecord, asWritten } from "#shared/parsing/parsed-values.ts";
+import { idOf } from "#shared/trello/trello-answers.ts";
 import { Reach } from "#setup/domain/setup-states.ts";
 
 
@@ -55,21 +57,20 @@ export async function createBoard(
   credentials: TrelloCredentials,
   name: string
 ): Promise<string> {
-  const board = (await trelloApi(credentials, "/boards", "POST", {
-    name,
-    defaultLists: "false",
-  })) as { id: string };
-
-  return board.id;
+  return idOf(
+    await trelloApi(credentials, "/boards", "POST", { name, defaultLists: "false" })
+  );
 }
 
 export async function readBoard(
   credentials: TrelloCredentials,
   boardId: string
 ): Promise<BoardSummary> {
-  return (await trelloApi(credentials, `/boards/${boardId}`, "GET", {
-    fields: "name,shortUrl",
-  })) as BoardSummary;
+  const board = asRecord(
+    await trelloApi(credentials, `/boards/${boardId}`, "GET", { fields: "name,shortUrl" })
+  );
+
+  return { name: asWritten(board["name"]), shortUrl: asWritten(board["shortUrl"]) };
 }
 
 export async function addMissingColumns(
@@ -77,11 +78,13 @@ export async function addMissingColumns(
   boardId: string,
   columns: string[]
 ): Promise<void> {
-  const lists = (await trelloApi(credentials, `/boards/${boardId}/lists`, "GET", {
+  const answer = await trelloApi(credentials, `/boards/${boardId}/lists`, "GET", {
     filter: "open",
     fields: "name",
-  })) as Array<{ name: string }>;
-  const existing = lists.map((list) => list.name);
+  });
+  const existing = (Array.isArray(answer) ? answer : [])
+    .map(asRecord)
+    .map((list) => asWritten(list["name"]));
 
   for (const name of columns) {
     if (!existing.includes(name)) {

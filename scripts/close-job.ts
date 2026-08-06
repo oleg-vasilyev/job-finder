@@ -1,6 +1,7 @@
 import { JobStatus } from "#shared/jobs/job-states.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
-import { trello, listIdByName } from "#shared/trello/trello-client.ts";
+import { trello } from "#shared/trello/trello-client.ts";
+import { listIdByName } from "#shared/trello/board-lists.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
 
 

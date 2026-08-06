@@ -1,4 +1,5 @@
-import { listIdByName, trello } from "#shared/trello/trello-client.ts";
+import { trello } from "#shared/trello/trello-client.ts";
+import { listIdByName } from "#shared/trello/board-lists.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 

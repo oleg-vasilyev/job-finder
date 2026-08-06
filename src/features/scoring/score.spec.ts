@@ -81,7 +81,32 @@ describe("scoreOne()", () => {
   it("should read the verdict back from storage, so it reports what was written", async () => {
     const { scoreOne } = await loadScore();
 
-    expect(await scoreOne(7)).toEqual({ id: 7, score: 82 });
+    expect(await scoreOne(7)).toMatchObject({ id: 7, score: 82 });
+  });
+
+  it("should report nothing when the batch scored nothing, rather than an older verdict", async () => {
+    scoreJobsSpy.mockReturnValue({ scored: 0, archived: 0, failedBatches: 1 });
+
+    const { scoreOne } = await loadScore();
+
+    expect(await scoreOne(7)).toBeNull();
+  });
+
+  it("should not even read storage when the batch scored nothing", async () => {
+    scoreJobsSpy.mockReturnValue({ scored: 0, archived: 0, failedBatches: 1 });
+
+    const { scoreOne } = await loadScore();
+    await scoreOne(7);
+
+    expect(repository.jobs.scoreJson).not.toHaveBeenCalled();
+  });
+
+  it("should report an archived verdict too, which is a verdict like any other", async () => {
+    scoreJobsSpy.mockReturnValue({ scored: 0, archived: 1, failedBatches: 0 });
+
+    const { scoreOne } = await loadScore();
+
+    expect(await scoreOne(7)).toMatchObject({ id: 7, score: 82 });
   });
 
   it("should read the verdict of the job it scored", async () => {

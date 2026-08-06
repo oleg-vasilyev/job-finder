@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { JobStatus } from "#shared/jobs/job-states.ts";
 import { TrelloClientStub } from "#shared/trello/trello-client.stub.ts";
+import { BoardListsStub } from "#shared/trello/board-lists.stub.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
 import { copy } from "#application/copy.en.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 
 
 const trello = new TrelloClientStub();
+const boardLists = new BoardListsStub();
 
 const readdirSyncSpy = vi.fn();
 const readFileSyncSpy = vi.fn();
@@ -20,6 +22,8 @@ vi.mock("node:fs", () => ({
 }));
 
 vi.mock("#shared/trello/trello-client.ts", () => trello.module);
+
+vi.mock("#shared/trello/board-lists.ts", () => boardLists.module);
 
 vi.mock("#application/render/package-comment.ts", () => ({
   packageComment: (tailoring: unknown) => packageCommentSpy(tailoring),
@@ -71,7 +75,7 @@ describe("attachPackageToCard()", () => {
     packageCommentSpy.mockReturnValue("the comment");
     postCardCommentSpy.mockResolvedValue(undefined);
     deleteCardCommentsSpy.mockResolvedValue(undefined);
-    trello.listIdByNameSpy.mockResolvedValue("list-ready");
+    boardLists.listIdByNameSpy.mockResolvedValue("list-ready");
     answerWith({
       "/cards/card-1/attachments": [],
       "/cards/card-1/actions": [],
@@ -222,7 +226,7 @@ describe("attachPackageToCard()", () => {
   it("should move the card into the approval column", async () => {
     await attachPackageToCard(job());
 
-    expect(trello.listIdByNameSpy).toHaveBeenCalledWith(COLUMNS.readyToApprove);
+    expect(boardLists.listIdByNameSpy).toHaveBeenCalledWith(COLUMNS.readyToApprove);
   });
 
   it("should move the card to the list id it looked up", async () => {
