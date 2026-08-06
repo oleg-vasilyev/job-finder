@@ -1,4 +1,5 @@
 import { JobStatus } from "#shared/jobs/job-states.ts";
+import { ERROR_CHARS_IN_CHAT } from "#bot/domain/chat-error-cap.ts";
 import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
 import { trello } from "#shared/trello/trello-client.ts";
@@ -18,8 +19,6 @@ import type { ScoreResult } from "#scoring/domain/score-result.ts";
 
 
 const REVIEW_THROTTLE_MS = 200;
-
-const ERROR_CHARS_IN_CHAT = 300;
 
 const NOTHING = 0;
 

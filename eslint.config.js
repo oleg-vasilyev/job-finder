@@ -243,11 +243,12 @@ const RELATIVE_IMPORTS = {
 const REACHES_THE_WORLD =
   "^(node:|playwright-core$|imapflow$|mailparser$|yaml$" +
   "|#shared/(chrome-pdf|claude-cli|http|linkedin)/" +
-  "|#shared/config/config-instance\\.ts$" +
-  "|#shared/repository/repository-instance\\.ts$" +
+  "|#shared/config/(config-instance|env|profile-file)\\.ts$" +
+  "|#shared/logging/logger\\.ts$" +
+  "|#shared/repository/(repository-instance|sqlite-repository|connection)\\.ts$" +
   "|#shared/telegram/telegram-client\\.ts$" +
   "|#shared/timing/sleep\\.ts$" +
-  "|#shared/trello/trello-client\\.ts$)";
+  "|#shared/trello/(trello-client|board-lists)\\.ts$)";
 
 const impureImports = (layer) => ({
   regex: REACHES_THE_WORLD,

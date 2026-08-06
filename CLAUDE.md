@@ -105,9 +105,11 @@ that costs the source something says why in a comment beside it.
 
 All copy the bot emits lives in the owning feature's `copy.en.ts`, referenced by
 key. **No string literal a user can read may appear anywhere else** — not in a
-handler, not in a Trello comment, and not as the separator a `render/` file
-joins two of them with. That seam is what makes a second locale a small change,
-and the `.en` in the filename names it.
+handler, not in a wizard step, not in a Trello comment, and not as the separator
+a `render/` file joins two of them with. That seam is what makes a second locale
+a small change, and the `.en` in the filename names it. The **CV's own headings
+are the exception**: their language is the job's, not the bot's, so they live in
+`cv-headings.ts` keyed by `CvLanguage` and carry both.
 
 **A copy function interpolates; it never decides** — the `add-a-feature` skill
 says why, and names the one deliberate exception.
@@ -279,6 +281,3 @@ place, `shared/config/env.ts`, and pass values down: no `process.env` in feature
 code. `loadEnv(source = process.env)` takes its source as an argument not for
 configurability but because `process.env` never holds an `undefined`, and
 dropping those is the function's only branch.
-
-CV, cover letter and form answers use **only** facts from `profile.yaml` — never
-invent technologies, numbers, or responsibilities.

@@ -229,8 +229,8 @@ describe("macosAutostart", () => {
       await macosAutostart.install();
 
       const printed = saySpy.mock.calls.map((call) => String(call[0]));
-      expect(printed.some((line) => line.includes("launchctl bootstrap"))).toBe(true);
-      expect(printed.some((line) => line.includes("launchctl kickstart"))).toBe(true);
+      expect(printed).toContain(`  launchctl kickstart gui/0/${LABEL}`);
+      expect(printed.some((line) => line.includes("launchctl bootstrap gui/0 "))).toBe(true);
     });
 
     it("should say where the agent was written, so it can be finished by hand", async () => {

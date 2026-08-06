@@ -1,4 +1,5 @@
 import { collapseWhitespace, stripTags } from "#shared/text/html-text.ts";
+import { sleep } from "#shared/timing/sleep.ts";
 import { Method } from "#shared/http/http-states.ts";
 
 
@@ -57,7 +58,7 @@ export async function fetchWithRetry(
     }
 
     if (attempt + 1 < attempts) {
-      await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+      await sleep(RETRY_DELAY_MS);
     }
   }
 

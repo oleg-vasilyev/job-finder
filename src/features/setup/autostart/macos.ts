@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { rootDir } from "#shared/config/env.ts";
+import { copy } from "#setup/copy.en.ts";
 import { say } from "#setup/io/console.ts";
 import type { Autostart } from "#setup/autostart/types.ts";
 
@@ -72,7 +73,7 @@ function unloadAnyAgentAlreadyThere(): void {
 }
 
 export const macosAutostart: Autostart = {
-  mechanism: "launchd",
+  mechanism: copy.macosMechanism,
 
   isInstalled() {
     try {
@@ -88,17 +89,17 @@ export const macosAutostart: Autostart = {
     mkdirSync(resolve(rootDir, "data"), { recursive: true });
     writeFileSync(PLIST_PATH, buildPlist(), "utf8");
 
-    say(`  wrote ${PLIST_PATH}`);
+    say(copy.macosWrotePlist(PLIST_PATH));
 
     unloadAnyAgentAlreadyThere();
 
-    say(`  launchctl bootstrap ${serviceTarget()} ${PLIST_PATH}`);
+    say(copy.macosBootstrap(serviceTarget(), PLIST_PATH));
     execFileSync("launchctl", ["bootstrap", serviceTarget(), PLIST_PATH], { stdio: "inherit" });
 
-    say(`  launchctl kickstart ${serviceTarget()}/${LABEL}`);
+    say(copy.macosKickstart(`${serviceTarget()}/${LABEL}`));
     execFileSync("launchctl", ["kickstart", `${serviceTarget()}/${LABEL}`], { stdio: "inherit" });
 
-    say("  logs: data/bot.log and data/bot.error.log");
+    say(copy.macosLogs);
   },
 
   removeLegacySearchTask() {

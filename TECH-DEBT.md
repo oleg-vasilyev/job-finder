@@ -213,25 +213,11 @@ disruptive than the disease.
   `description` and `error_code` are coerced; what `result` holds depends on
   the method called, so it is the caller's to say — and the callers read it
   through `toUpdates`-shaped helpers rather than field by field.
-- Copy outside `copy.en.ts`: `application/render/cv-html.ts` `HEADINGS` (both
-  locales hardcoded), `setup/autostart/{windows,macos,index}.ts` user-facing
-  `say(...)` strings, `scripts/close-job.ts` Trello comment,
-  `digest/render/search-tally.ts` joins copy with a literal separator.
 - `shared/repository/connection.ts` opens the DB (and `mkdirSync`) at module
-  scope — same import-time pattern as the two clients in the ledger above,
-  but not listed there.
-- `.env.example` misses `LOG_LEVEL` and `DB_PATH`, both read by the app.
-- `eslint.config.js` `REACHES_THE_WORLD` omits `sqlite-repository.ts`,
-  `connection.ts`, `config/env.ts`, `config/profile-file.ts`, `logger.ts` — a
-  `domain/` file importing the repository passes lint; by the project's own
-  standard these zones are unfinished.
-- The PostToolUse hook lints only `src/`, so `scripts/*.ts` skip the at-edit
-  lint and a violation there surfaces only at the end of the turn.
-- `DESCRIPTION_CHARS = 8000` re-declared in `row-records.ts`,
-  `linkedin-job-page.ts` and again in specs instead of importing
-  `shared/jobs/description-cap.ts`; `TitleFilter` interface declared twice;
-  `fetch-retry.ts` re-implements `sleep` inline; the error-truncation cap
-  exists twice in `bot/io/chat/` under two names.
+  scope — the same import-time pattern as the two API clients in the ledger
+  above, and it belongs to that entry rather than to this list: the trigger is
+  the same, and the workaround is the same dynamic import the setup wizard
+  already uses.
 
 ## Minor — tests
 

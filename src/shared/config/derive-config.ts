@@ -5,6 +5,7 @@ import {
   asStrings,
   isUnset,
 } from "#shared/parsing/parsed-values.ts";
+import type { TitleFilter } from "#shared/title-filter/title-filter.ts";
 
 
 const DEFAULT_PAGES_PER_SEARCH = 2;
@@ -31,11 +32,6 @@ const GENERIC_ROLE_PATTERNS = ["front[\\s-]?end", "web (developer|engineer)", "(
 
 const FALLBACK_TECH = "Frontend";
 const FALLBACK_LOCATION = "Worldwide";
-
-export interface TitleFilter {
-  include: RegExp[];
-  exclude: RegExp[];
-}
 
 export interface LinkedInSearch {
   keywords: string;

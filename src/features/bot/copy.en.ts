@@ -1,4 +1,5 @@
 export const copy = {
+  closedComment: "Job pulled by the employer (posting removed from the ATS).",
   commandAdd: "Add a job by URL",
   commandReview: "Cards awaiting review (Approve / Decline)",
   commandHelp: "Show commands",

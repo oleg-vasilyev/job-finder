@@ -1,17 +1,18 @@
+import { copy } from "#setup/copy.en.ts";
 import { macosAutostart } from "#setup/autostart/macos.ts";
 import { windowsAutostart } from "#setup/autostart/windows.ts";
 import type { Autostart } from "#setup/autostart/types.ts";
 
 
 const unsupportedAutostart: Autostart = {
-  mechanism: `no autostart for ${process.platform}`,
+  mechanism: copy.noMechanism(process.platform),
 
   isInstalled() {
     return false;
   },
 
   async install() {
-    throw new Error(`autostart is not implemented for ${process.platform}`);
+    throw new Error(copy.autostartNotImplemented(process.platform));
   },
 
   removeLegacySearchTask() {

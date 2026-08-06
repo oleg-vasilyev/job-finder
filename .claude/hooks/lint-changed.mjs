@@ -20,8 +20,12 @@ const changedFile = () => {
   }
 };
 
+const LINTED_FOLDERS = ["src", "scripts"];
+
 const file = changedFile();
-const inSource = file.endsWith(".ts") && !relative(resolve("src"), file).startsWith("..");
+const inSource =
+  file.endsWith(".ts") &&
+  LINTED_FOLDERS.some((folder) => !relative(resolve(folder), file).startsWith(".."));
 
 if (!inSource) {
   process.exit(NO_FILE);

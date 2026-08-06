@@ -1,30 +1,14 @@
 import { escapeHtml } from "#shared/text/html-escape.ts";
 import { CvLanguage } from "#application/domain/application-states.ts";
+import { cvHeadings } from "#application/render/cv-headings.ts";
 import type { CvProfile } from "#application/domain/cv-profile.ts";
 import type { Tailoring } from "#application/domain/tailoring.ts";
 
 
-const HEADINGS = {
-  en: {
-    skills: "Skills",
-    experience: "Experience",
-    education: "Education",
-    certs: "Certifications & speaking",
-    languages: "Languages",
-  },
-  ru: {
-    skills: "Навыки",
-    experience: "Опыт",
-    education: "Образование",
-    certs: "Сертификаты и доклады",
-    languages: "Языки",
-  },
-};
-
 export function renderCvHtml(profile: CvProfile, tailoring: Tailoring): string {
   const identity = profile.identity;
   const lang = tailoring.language === CvLanguage.Russian ? CvLanguage.Russian : CvLanguage.English;
-  const headings = HEADINGS[lang];
+  const headings = cvHeadings(lang);
 
   const skillsRows = Object.entries(tailoring.skills)
     .filter(([, items]) => Array.isArray(items) && items.length > 0)

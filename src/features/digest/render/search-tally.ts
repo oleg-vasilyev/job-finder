@@ -5,5 +5,5 @@ const ONE = 1;
 
 
 export function searchTally(passes: number): string {
-  return `${passes} ${passes === ONE ? copy.searchOne : copy.searchMany}`;
+  return copy.searchTally(String(passes), passes === ONE ? copy.searchOne : copy.searchMany);
 }

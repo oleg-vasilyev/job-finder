@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { rootDir } from "#shared/config/env.ts";
+import { copy } from "#setup/copy.en.ts";
 import { confirm, say } from "#setup/io/console.ts";
 import type { Autostart } from "#setup/autostart/types.ts";
 
@@ -10,7 +11,7 @@ const TASK_NAME = "JobFinder Telegram Listener";
 const LEGACY_TASK_NAME = "JobFinder Pipeline";
 
 export const windowsAutostart: Autostart = {
-  mechanism: "Windows Task Scheduler",
+  mechanism: copy.windowsMechanism,
 
   isInstalled() {
     try {

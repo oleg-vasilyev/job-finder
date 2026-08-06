@@ -273,7 +273,9 @@ subscription.
 ## Principles and limits
 
 - The CV tells the truth only: the generator re-emphasises what fits the
-  posting, it never invents experience.
+  posting, it never invents experience. The CV, the cover letter and the form
+  answers use **only** facts from `profile.yaml` — no invented technologies,
+  numbers or responsibilities.
 - A package refuses to start when `profile.yaml` names no `identity.name`,
   `location`, `linkedin` or `email` — it says which ones are missing, and it
   says so before the model call. A CV with an empty header is worse than no CV:

@@ -3,14 +3,13 @@ import { decodeCallbackData } from "#shared/telegram/callback-data.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { copy } from "#bot/copy.en.ts";
 import { TextRoute } from "#bot/domain/bot-states.ts";
+import { ERROR_CHARS_IN_CHAT } from "#bot/domain/chat-error-cap.ts";
 import { isCancelReason, routeFor, urlIn } from "#bot/domain/text-route.ts";
 import { addJobByUrl, cancelWithReason, sendReviewCards } from "#bot/io/chat/flows.ts";
 import type { CallbackHandler } from "#bot/io/chat/callbacks.ts";
 import type { PendingCancel } from "#bot/io/chat/pending-cancel.ts";
 import type { CallbackQuery, Update } from "#shared/telegram/telegram-client.ts";
 
-
-const ERROR_TRUNC = 300;
 
 const NOTHING = 0;
 
@@ -104,4 +103,4 @@ async function runRoute(text: string): Promise<void> {
   }
 }
 
-const truncate = (e: unknown): string => (e as Error).message.slice(NOTHING, ERROR_TRUNC);
+const truncate = (e: unknown): string => (e as Error).message.slice(NOTHING, ERROR_CHARS_IN_CHAT);

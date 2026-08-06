@@ -1,8 +1,7 @@
 import { collapseWhitespace, decodeEntities, stripTags } from "#shared/text/html-text.ts";
+import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
-
-const DESCRIPTION_CHARS = 8000;
 
 const TITLE_CARD = /class="top-card-layout__title[^"]*"[^>]*>\s*([\s\S]*?)\s*</;
 

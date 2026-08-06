@@ -1,6 +1,7 @@
 import { nullableNum, nullableText, num, text } from "#shared/repository/column-values.ts";
 import { fingerprint } from "#shared/repository/job-fingerprint.ts";
 import { asJobStatus } from "#shared/jobs/job-states.ts";
+import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 import type {
   ActiveApplication,
@@ -18,8 +19,6 @@ import type {
 
 
 export type Row = Record<string, unknown>;
-
-const DESCRIPTION_CHARS = 8000;
 
 export const toJobRecord = (row: Row): JobRecord => ({
   id: num(row["id"]),

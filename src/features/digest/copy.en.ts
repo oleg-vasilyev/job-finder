@@ -1,4 +1,5 @@
 export const copy = {
+  searchTally: (count: string, word: string) => `${count} ${word}`,
   runHeadline: (newJobs: string, scored: string, archived: string) =>
     `Radar: +${newJobs} new jobs, ${scored} of interest on the board, ${archived} archived.`,
   hotHeading: (threshold: string) => `Hot (score ≥ ${threshold}):`,

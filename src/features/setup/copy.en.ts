@@ -133,6 +133,22 @@ export const copy = {
   noLegacy: "",
   autostartInstalled: (mechanism: string) => `registered with ${mechanism} and started`,
 
+  windowsMechanism: "Windows Task Scheduler",
+  windowsConsoleChoice: [
+    "  By default the bot runs in a console window that shows what it's doing.",
+    "  Hidden instead, it runs in the background and writes to data\\bot.log.",
+  ],
+  askHideConsole: "  Hide the console window?",
+
+  macosMechanism: "launchd",
+  macosWrotePlist: (path: string) => `  wrote ${path}`,
+  macosBootstrap: (target: string, path: string) => `  launchctl bootstrap ${target} ${path}`,
+  macosKickstart: (service: string) => `  launchctl kickstart ${service}`,
+  macosLogs: "  logs: data/bot.log and data/bot.error.log",
+
+  noMechanism: (platform: string) => `no autostart for ${platform}`,
+  autostartNotImplemented: (platform: string) => `autostart is not implemented for ${platform}`,
+
   confirmSuffix: (question: string) => `${question} [y/n]`,
   askSuffix: (question: string) => `${question} `,
 } as const;
