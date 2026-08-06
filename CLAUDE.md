@@ -15,17 +15,16 @@ This file is loaded before every session, so it holds only what has to be known
 | Writing or changing a spec | `write-a-spec` skill |
 | Closing a phase, running the gates | `finish-phase` skill |
 | Writing or changing any document | `write-a-doc` skill |
+| Anything inside `e2e/` | [`e2e/README.md`](e2e/README.md) |
 
 Four documents, one job each:
 
 - **`README.md`** — what the bot is and how to run it. For someone arriving at
   the repository.
-- **`PLAN.md`** — what the bot does and why: the pipeline, the settled
-  decisions, what retries, the limits it works inside.
+- **`PLAN.md`** — what the bot does and why: pipeline, decisions, retries, limits.
 - **`CLAUDE.md`** — this file. Style, layering, testing, gates.
-- **`TECH-DEBT.md`** — what is deliberately unfinished, each entry with the
-  trigger that would make it worth doing. It is a to-do list, so an entry is
-  deleted when done rather than ticked.
+- **`TECH-DEBT.md`** — what is deliberately unfinished, each entry with its
+  trigger. A to-do list: an entry is deleted when done, never ticked.
 
 The dividing question is *would this still be true if the bot were rewritten in
 Python?* If yes it belongs in `PLAN.md` — the Bot API's limits, the pipeline,
@@ -205,25 +204,26 @@ one file with a spec rather than at every call site.
 
 ## Tests
 
-Three facts shape the source tree; the rest is the `write-a-spec` skill.
+Four facts shape the source tree; the rest is the `write-a-spec` skill.
 
 - Specs sit beside the code as `*.spec.ts`, and **so do the stubs** and the
   `*.fixture.ts` builders for a record more than one spec needs.
 - **Everything mockable has a stub, and specs use it instead of a hand-written
-  fake** — everything in `shared/`, and every feature entry point. This is not
-  tidiness: a `vi.mock` factory is **untyped**, so an inline fake drifts from
-  the real module in silence — `{id: 1}` stood in for a `BoardedJob` for months.
+  fake** — everything in `shared/`, and every feature entry point. A `vi.mock`
+  factory is untyped, so an inline fake drifts in silence.
 - **A spec tests one file, and everything that file imports is mocked.**
   Third-party code is never exercised in a unit — the one rule with no
   exceptions. So a fact belonging to the dependency can only live in an
   `*.integration.spec.ts`; the `write-a-spec` skill has the list and the bar.
+- **`e2e/` is outside all of this** — its own config, no imports from `src/`, and
+  `npm run e2e` the only way in. Not a gate yet. [`e2e/README.md`](e2e/README.md).
 
 ## Checks
 
 `README.md` lists what each npm script runs, in a table `docs:check` holds to
-`package.json`. **Never put comment keys (`"// ...": "..."`) in
-`package.json`** — the script name has to say what it does. Anything occasional
-goes behind `scripts/tools.ts`, which lists itself when run with no argument.
+`package.json`. **Never put comment keys (`"// ...": "..."`) in `package.json`**
+— the script name has to say what it does, and anything occasional goes behind
+`scripts/tools.ts`.
 
 **Everything a check writes goes under `reports/`** — coverage, mutation, and
 Stryker's sandbox. One gitignored directory, and nothing about testing appears
