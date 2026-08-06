@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
-import type { CallbackAction } from "#bot/io/chat/callbacks.ts";
+import type { CallbackHandler } from "#bot/io/chat/callbacks.ts";
 import type { PendingCancel } from "#bot/io/chat/pending-cancel.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
 import type { Update } from "#shared/telegram/telegram-client.ts";
@@ -47,7 +47,7 @@ const job = { id: 7, title: "Senior Frontend Engineer", company: "Acme" } as Job
 
 const runSpy = vi.fn();
 
-const actions: Record<string, CallbackAction> = {
+const actions: Record<string, CallbackHandler> = {
   approve: { ack: "Approving…", run: (context) => runSpy(context) },
 };
 

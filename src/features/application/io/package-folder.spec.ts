@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { JobStatus } from "#shared/jobs/job-states.ts";
 import { ChromePdfStub } from "#shared/chrome-pdf/chrome-pdf.stub.ts";
 import { ConfigInstanceStub } from "#shared/config/config-instance.stub.ts";
 import { EnvStub } from "#shared/config/env.stub.ts";
@@ -80,7 +81,7 @@ const job = (fields: Partial<JobRecord> = {}): JobRecord => ({
   tags: "",
   posted_at: null,
   found_at: "2026-08-01",
-  status: "board",
+  status: JobStatus.OnBoard,
   score: 82,
   score_json: null,
   trello_card_id: "card-1",

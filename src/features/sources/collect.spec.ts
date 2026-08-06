@@ -3,7 +3,7 @@ import { LoggerStub } from "#shared/logging/logger.stub.ts";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import type { TitleFilter } from "#shared/title-filter/title-filter.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
-import type { JobSource } from "#sources/registry.ts";
+import type { JobCollector } from "#sources/registry.ts";
 
 
 const logger = new LoggerStub();
@@ -32,12 +32,12 @@ const rawJob = (title: string): RawJob => ({
   url: `https://example.com/${title}`,
 });
 
-const source = (name: string, jobs: RawJob[]): JobSource => ({
+const source = (name: string, jobs: RawJob[]): JobCollector => ({
   name,
   collect: () => Promise.resolve(jobs),
 });
 
-const failingSource = (name: string, message: string): JobSource => ({
+const failingSource = (name: string, message: string): JobCollector => ({
   name,
   collect: () => Promise.reject(new Error(message)),
 });
@@ -230,7 +230,7 @@ describe("collectAll()", () => {
 
   it("should fetch the sources at the same time rather than one after another", async () => {
     const started: string[] = [];
-    const slow = (name: string, delay: number): JobSource => ({
+    const slow = (name: string, delay: number): JobCollector => ({
       name,
       collect: () =>
         new Promise((resolve) => {

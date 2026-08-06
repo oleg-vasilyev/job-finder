@@ -1,5 +1,7 @@
 import { editMessageText, sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
+import { CallbackAction } from "#shared/telegram/callback-actions.ts";
+import { JobStatus } from "#shared/jobs/job-states.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { presentForApproval } from "#application/package.ts";
 import { copy } from "#bot/copy.en.ts";
@@ -15,14 +17,16 @@ export interface CallbackContext {
   message?: TelegramMessage;
 }
 
-export interface CallbackAction {
+export interface CallbackHandler {
   ack: string;
   run(context: CallbackContext): Promise<void>;
 }
 
-export function createCallbackActions(pendingCancel: PendingCancel): Record<string, CallbackAction> {
+export function createCallbackActions(
+  pendingCancel: PendingCancel
+): Record<CallbackAction, CallbackHandler> {
   return {
-    approve: {
+    [CallbackAction.Approve]: {
       ack: copy.ackApprove,
       async run({ job, label, message }) {
         await finalize(message, copy.approved(label));
@@ -31,16 +35,16 @@ export function createCallbackActions(pendingCancel: PendingCancel): Record<stri
       },
     },
 
-    decline: {
+    [CallbackAction.Decline]: {
       ack: copy.ackDecline,
       async run({ job, label, message }) {
         await moveCard(job, COLUMNS.rejected);
-        jobs.setStatus(job.id, "skipped");
+        jobs.setStatus(job.id, JobStatus.Skipped);
         await finalize(message, copy.declined(label));
       },
     },
 
-    done: {
+    [CallbackAction.Done]: {
       ack: copy.ackDone,
       async run({ job, label, message }) {
         await moveCard(job, COLUMNS.applied);
@@ -49,7 +53,7 @@ export function createCallbackActions(pendingCancel: PendingCancel): Record<stri
       },
     },
 
-    cancel: {
+    [CallbackAction.Cancel]: {
       ack: copy.ackCancel,
       async run({ job, label, message }) {
         pendingCancel.arm(job.id);

@@ -1,3 +1,4 @@
+import { JobStatus } from "#shared/jobs/job-states.ts";
 import { jobs } from "#shared/repository/repository-instance.ts";
 import { trello, listIdByName } from "#shared/trello/trello-client.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
@@ -12,5 +13,5 @@ if (job.trello_card_id) {
     text: "Job pulled by the employer (posting removed from the ATS).",
   });
 }
-jobs.setStatus(id, "closed");
+jobs.setStatus(id, JobStatus.Closed);
 console.log(`#${id} ${job.title} — closed`);

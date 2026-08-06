@@ -205,12 +205,7 @@ disruptive than the disease.
 
 ## Minor — bugs
 
-- `scripts/mutate-all.ts`: the `--mutate` override drops
-  `stryker.config.json`'s exclusions, so the shared slice mutates four files
-  no other gate counts, depressing the summed score.
-- `scripts/mutate-changed.ts`: `stryker.status ?? NOTHING` maps a spawn
-  failure to exit 0 — the gate reports success with the diff unmutated
-  (`tools.ts` does `?? 1` correctly).
+- Nothing outstanding: what the review listed here is fixed.
 
 ## Minor — conventions
 
@@ -223,25 +218,12 @@ disruptive than the disease.
   are coerced now; what `result` holds is the caller's to say),
   `setup/io/project-files.ts` (`yaml.parse("")` → null → TypeError instead of
   the "profile still example" report), `logger.ts` (`as Level` cast).
-- Named-states re-spellings: `scoring/domain/score-routing.ts`
-  (`"scored" | "archived"` vs `JobStatus`), `flows.ts`/`callbacks.ts`
-  (`"scored"`, `"skipped"`; `JobStatus.Declined` is used nowhere — drift),
-  `scripts/close-job.ts` (`"closed"`, unlinted because named-states covers
-  only `src/`), and the
-  callback action names `approve/decline/done/cancel` spelled in three files
-  across two features with no shared table.
-- Source names (`"linkedin-guest"`, `"remotive"`, `"remoteok"`) are spelled in
-  the registry, in each parser, and in `sqlite-repository.ts` SQL — a rename
-  silently kills enrichment.
 - Copy outside `copy.en.ts`: `application/render/cv-html.ts` `HEADINGS` (both
   locales hardcoded), `setup/autostart/{windows,macos,index}.ts` user-facing
   `say(...)` strings, `scripts/close-job.ts` Trello comment,
   `digest/render/search-tally.ts` joins copy with a literal separator.
 - `shared/logging/logger.ts` reads `process.env.LOG_LEVEL` directly (env.ts is
   the stated single reader).
-- `repository-contract.ts`: `status: string` on `setStatus`/`saveScore`/
-  `JobRecord` — the closed `JobStatus` union exists and is not used, which is
-  what lets every re-spelling above compile.
 - `shared/repository/connection.ts` opens the DB (and `mkdirSync`) at module
   scope — same import-time pattern as the two clients in the ledger above,
   but not listed there.

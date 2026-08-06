@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { JobStatus } from "#shared/jobs/job-states.ts";
 import { buildFormAnswersPrompt } from "#application/render/form-answers-prompt.ts";
 import type { FormField } from "#application/domain/form-fields.ts";
 import type { JobRecord } from "#shared/repository/repository-contract.ts";
@@ -18,7 +19,7 @@ const job = (fields: Partial<JobRecord> = {}): JobRecord => ({
   tags: "react",
   posted_at: null,
   found_at: "2026-08-01",
-  status: "board",
+  status: JobStatus.OnBoard,
   score: 82,
   score_json: null,
   trello_card_id: "card-1",

@@ -1,4 +1,5 @@
 import { db } from "#shared/repository/connection.ts";
+import { JobSource, JobStatus } from "#shared/jobs/job-states.ts";
 import { nullableText, num, text } from "#shared/repository/column-values.ts";
 import { linkedInJobUrlPatterns, startingWith } from "#shared/repository/like-patterns.ts";
 import {
@@ -82,7 +83,7 @@ export const sqliteJobsRepository: JobsRepository = {
     return rows(
       db
         .prepare(
-          "SELECT id, title, company, location, salary, tags, description FROM jobs WHERE status = 'new'"
+          `SELECT id, title, company, location, salary, tags, description FROM jobs WHERE status = '${JobStatus.New}'`
         )
         .all()
     ).map(toScorableJob);
@@ -110,7 +111,7 @@ export const sqliteJobsRepository: JobsRepository = {
     return rows(
       db
         .prepare(
-          "SELECT id, title, company, location, salary, url, source, score, score_json FROM jobs WHERE status = 'scored' AND trello_card_id IS NULL ORDER BY score DESC"
+          `SELECT id, title, company, location, salary, url, source, score, score_json FROM jobs WHERE status = '${JobStatus.Scored}' AND trello_card_id IS NULL ORDER BY score DESC`
         )
         .all()
     ).map(toBoardCandidate);
@@ -120,7 +121,7 @@ export const sqliteJobsRepository: JobsRepository = {
     return rows(
       db
         .prepare(
-          "SELECT * FROM jobs WHERE status = 'on_board' AND score >= ? AND package_dir IS NULL ORDER BY score DESC"
+          `SELECT * FROM jobs WHERE status = '${JobStatus.OnBoard}' AND score >= ? AND package_dir IS NULL ORDER BY score DESC`
         )
         .all(minScore)
     ).map(toJobRecord);
@@ -130,7 +131,7 @@ export const sqliteJobsRepository: JobsRepository = {
     return rows(
       db
         .prepare(
-          "SELECT id, url FROM jobs WHERE status = 'new' AND source = 'linkedin-guest' AND (description = '' OR description IS NULL) LIMIT ?"
+          `SELECT id, url FROM jobs WHERE status = '${JobStatus.New}' AND source = '${JobSource.LinkedInGuest}' AND (description = '' OR description IS NULL) LIMIT ?`
         )
         .all(limit)
     ).map(toEnrichTarget);
@@ -140,7 +141,7 @@ export const sqliteJobsRepository: JobsRepository = {
     return rows(
       db
         .prepare(
-          "SELECT id, title, company FROM jobs WHERE status IN ('applied', 'on_board', 'interview') ORDER BY id DESC LIMIT ?"
+          `SELECT id, title, company FROM jobs WHERE status IN ('${JobStatus.Applied}', '${JobStatus.OnBoard}', '${JobStatus.Interview}') ORDER BY id DESC LIMIT ?`
         )
         .all(limit)
     ).map(toActiveApplication);
@@ -160,7 +161,7 @@ export const sqliteJobsRepository: JobsRepository = {
 
   countOnBoard() {
     const counted = db
-      .prepare("SELECT COUNT(*) AS count FROM jobs WHERE status = 'on_board'")
+      .prepare(`SELECT COUNT(*) AS count FROM jobs WHERE status = '${JobStatus.OnBoard}'`)
       .get() as Row;
 
     return num(counted["count"]);
@@ -180,7 +181,7 @@ export const sqliteJobsRepository: JobsRepository = {
     return rows(
       db
         .prepare(
-          "SELECT id, title, company, location, score FROM jobs WHERE status = 'on_board' ORDER BY score DESC"
+          `SELECT id, title, company, location, score FROM jobs WHERE status = '${JobStatus.OnBoard}' ORDER BY score DESC`
         )
         .all()
     ).map(toBoardListing);
@@ -190,7 +191,7 @@ export const sqliteJobsRepository: JobsRepository = {
     return rows(
       db
         .prepare(
-          "SELECT title, company, location, score, score_json FROM jobs WHERE status = 'archived' ORDER BY score DESC"
+          `SELECT title, company, location, score, score_json FROM jobs WHERE status = '${JobStatus.Archived}' ORDER BY score DESC`
         )
         .all()
     ).map(toArchivedListing);
@@ -224,7 +225,7 @@ export const sqliteJobsRepository: JobsRepository = {
   },
 
   attachCard(id, cardId) {
-    db.prepare("UPDATE jobs SET trello_card_id = ?, status = 'on_board' WHERE id = ?").run(
+    db.prepare(`UPDATE jobs SET trello_card_id = ?, status = '${JobStatus.OnBoard}' WHERE id = ?`).run(
       cardId,
       id
     );
@@ -235,7 +236,7 @@ export const sqliteJobsRepository: JobsRepository = {
   },
 
   markApplied(id) {
-    db.prepare("UPDATE jobs SET status = 'applied', applied_at = datetime('now') WHERE id = ?").run(
+    db.prepare(`UPDATE jobs SET status = '${JobStatus.Applied}', applied_at = datetime('now') WHERE id = ?`).run(
       id
     );
   },

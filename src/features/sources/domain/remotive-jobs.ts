@@ -1,3 +1,4 @@
+import { JobSource } from "#shared/jobs/job-states.ts";
 import { collapseWhitespace, stripTags } from "#shared/text/html-text.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
@@ -24,7 +25,7 @@ export function toRemotiveJobs(payload: unknown): RawJob[] {
   return asJobs(payload)
     .filter((job) => Boolean(job.title) && Boolean(job.url))
     .map((job) => ({
-      source: "remotive",
+      source: JobSource.Remotive,
       sourceId: job.id ? String(job.id) : undefined,
       title: String(job.title),
       company: String(job.company_name ?? ""),

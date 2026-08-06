@@ -1,5 +1,6 @@
 import { nullableNum, nullableText, num, text } from "#shared/repository/column-values.ts";
 import { fingerprint } from "#shared/repository/job-fingerprint.ts";
+import { asJobStatus } from "#shared/jobs/job-states.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 import type {
   ActiveApplication,
@@ -34,7 +35,7 @@ export const toJobRecord = (row: Row): JobRecord => ({
   tags: text(row["tags"]),
   posted_at: nullableText(row["posted_at"]),
   found_at: text(row["found_at"]),
-  status: text(row["status"]),
+  status: asJobStatus(text(row["status"])),
   score: nullableNum(row["score"]),
   score_json: nullableText(row["score_json"]),
   trello_card_id: nullableText(row["trello_card_id"]),
@@ -80,7 +81,7 @@ export const toJobSummary = (row: Row): JobSummary => ({
   id: num(row["id"]),
   title: text(row["title"]),
   company: text(row["company"]),
-  status: text(row["status"]),
+  status: asJobStatus(text(row["status"])),
 });
 
 export const toEnrichTarget = (row: Row): EnrichTarget => ({
@@ -111,7 +112,7 @@ export const toArchivedListing = (row: Row): ArchivedListing => ({
 });
 
 export const toStatusCount = (row: Row): StatusCount => ({
-  status: text(row["status"]),
+  status: asJobStatus(text(row["status"])),
   count: num(row["count"]),
 });
 

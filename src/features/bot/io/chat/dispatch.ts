@@ -5,7 +5,7 @@ import { copy } from "#bot/copy.en.ts";
 import { TextRoute } from "#bot/domain/bot-states.ts";
 import { isCancelReason, routeFor, urlIn } from "#bot/domain/text-route.ts";
 import { addJobByUrl, cancelWithReason, sendReviewCards } from "#bot/io/chat/flows.ts";
-import type { CallbackAction } from "#bot/io/chat/callbacks.ts";
+import type { CallbackHandler } from "#bot/io/chat/callbacks.ts";
 import type { PendingCancel } from "#bot/io/chat/pending-cancel.ts";
 import type { CallbackQuery, Update } from "#shared/telegram/telegram-client.ts";
 
@@ -20,7 +20,7 @@ export interface Dispatcher {
 
 export function createDispatcher(
   pendingCancel: PendingCancel,
-  actions: Record<string, CallbackAction>
+  actions: Record<string, CallbackHandler>
 ): Dispatcher {
   const handleText = async (rawText: string): Promise<void> => {
     const text = rawText.trim();

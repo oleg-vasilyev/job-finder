@@ -1,3 +1,4 @@
+import { JobStatus } from "#shared/jobs/job-states.ts";
 import { sendTelegram } from "#shared/telegram/telegram-client.ts";
 import { COLUMNS } from "#shared/trello/board-columns.ts";
 import { listIdByName, trello } from "#shared/trello/trello-client.ts";
@@ -61,7 +62,7 @@ export async function addJobByUrl(url: string): Promise<void> {
   );
   await reportVerdict(await scoreOne(jobId));
 
-  jobs.setStatus(jobId, "scored");
+  jobs.setStatus(jobId, JobStatus.Scored);
   await syncBoard();
   await presentForApproval(jobs.byId(jobId)!);
 }
@@ -99,7 +100,7 @@ export async function cancelWithReason(jobId: number, reason: string): Promise<v
     await moveCard(job, COLUMNS.rejected);
   }
 
-  jobs.setStatus(jobId, "skipped");
+  jobs.setStatus(jobId, JobStatus.Skipped);
   await sendTelegram(copy.cancelled(job.title, job.company));
 }
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { JobStatus } from "#shared/jobs/job-states.ts";
 import { ColumnValuesStub } from "#shared/repository/column-values.stub.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
@@ -54,6 +55,8 @@ const jobRow = namedRow(
   "approval_notified_at"
 );
 
+const storedJobRow = { ...jobRow, status: JobStatus.Scored };
+
 const rawJob = (fields: Partial<RawJob> = {}): RawJob => ({
   source: "remotive",
   title: "Frontend Engineer",
@@ -69,7 +72,7 @@ describe("the row mappers", () => {
   });
 
   it("should map a whole job row column by column", () => {
-    expect(toJobRecord(jobRow)).toEqual({
+    expect(toJobRecord(storedJobRow)).toEqual({
       id: "id",
       fingerprint: "fingerprint",
       source: "source",
@@ -83,7 +86,7 @@ describe("the row mappers", () => {
       tags: "tags",
       posted_at: "posted_at",
       found_at: "found_at",
-      status: "status",
+      status: JobStatus.Scored,
       score: "score",
       score_json: "score_json",
       trello_card_id: "trello_card_id",
@@ -94,14 +97,14 @@ describe("the row mappers", () => {
   });
 
   it("should read the job id as a number and the title as text", () => {
-    toJobRecord(jobRow);
+    toJobRecord(storedJobRow);
 
     expect(values.columnsReadAsNumber()).toEqual(["id"]);
     expect(values.columnsReadAsText()).toContain("title");
   });
 
   it("should read a score as nullable, since an unscored job has none", () => {
-    toJobRecord(jobRow);
+    toJobRecord(storedJobRow);
 
     expect(values.nullableNumSpy).toHaveBeenCalledWith("score");
   });
@@ -146,11 +149,11 @@ describe("the row mappers", () => {
   });
 
   it("should map the summary a duplicate check reads", () => {
-    expect(toJobSummary(jobRow)).toEqual({
+    expect(toJobSummary(storedJobRow)).toEqual({
       id: "id",
       title: "title",
       company: "company",
-      status: "status",
+      status: JobStatus.Scored,
     });
   });
 
@@ -187,8 +190,8 @@ describe("the row mappers", () => {
   });
 
   it("should map a status tally", () => {
-    expect(toStatusCount(namedRow("status", "count"))).toEqual({
-      status: "status",
+    expect(toStatusCount({ ...namedRow("count"), status: JobStatus.Scored })).toEqual({
+      status: JobStatus.Scored,
       count: "count",
     });
   });

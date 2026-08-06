@@ -23,7 +23,6 @@
     "!src/**/*.spec.ts",
     "!src/**/*.stub.ts",
     "!src/**/connection.ts",
-    "!src/**/schema.ts",
     "!src/**/repository-instance.ts",
     "!src/**/repository-contract.ts"
   ],

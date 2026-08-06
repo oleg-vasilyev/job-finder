@@ -17,7 +17,8 @@
     "#digest/*": "./src/features/digest/*",
     "#mail/*": "./src/features/mail/*",
     "#bot/*": "./src/features/bot/*",
-    "#setup/*": "./src/features/setup/*"
+    "#setup/*": "./src/features/setup/*",
+    "#scripts/*": "./scripts/*"
   },
   "scripts": {
     "setup": "node --env-file-if-exists=.env src/setup.ts",

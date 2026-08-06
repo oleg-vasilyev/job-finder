@@ -1,24 +1,27 @@
 import { describe, expect, it } from "vitest";
+import { CallbackAction } from "#shared/telegram/callback-actions.ts";
 import { decodeCallbackData, encodeCallbackData } from "#shared/telegram/callback-data.ts";
 
 
 describe("encodeCallbackData()", () => {
   it("should join the action and the job with a colon", () => {
-    expect(encodeCallbackData("approve", 7)).toBe("approve:7");
+    expect(encodeCallbackData(CallbackAction.Approve, 7)).toBe("approve:7");
   });
 
   it("should carry a long job id", () => {
-    expect(encodeCallbackData("done", 123456)).toBe("done:123456");
+    expect(encodeCallbackData(CallbackAction.Done, 123456)).toBe("done:123456");
   });
 
-  it("should stay well inside the 64 bytes the Bot API allows", () => {
-    expect(encodeCallbackData("recruiter_outreach", 999999).length).toBeLessThan(64);
+  it("should stay well inside the 64 bytes the Bot API allows, whichever button it is", () => {
+    for (const action of Object.values(CallbackAction)) {
+      expect(encodeCallbackData(action, 999999).length).toBeLessThan(64);
+    }
   });
 });
 
 describe("decodeCallbackData()", () => {
   it("should read back what it encoded", () => {
-    expect(decodeCallbackData(encodeCallbackData("approve", 7))).toEqual({
+    expect(decodeCallbackData(encodeCallbackData(CallbackAction.Approve, 7))).toEqual({
       action: "approve",
       jobId: 7,
     });

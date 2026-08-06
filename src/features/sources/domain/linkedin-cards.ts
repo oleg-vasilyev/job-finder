@@ -1,3 +1,4 @@
+import { JobSource } from "#shared/jobs/job-states.ts";
 import { collapseWhitespace, decodeEntities } from "#shared/text/html-text.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
@@ -32,7 +33,7 @@ export function extractCards(html: string): RawJob[] {
 
     return [
       {
-        source: "linkedin-guest",
+        source: JobSource.LinkedInGuest,
         title: readable(title),
         company: readable(company ?? ""),
         location: readable(card.match(LOCATION)?.[1] ?? ""),

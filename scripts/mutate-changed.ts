@@ -1,15 +1,15 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { isMutable } from "#scripts/mutation-scope.ts";
 
 
 const BASELINE = process.env.MUTATE_AGAINST ?? "origin/main";
 
 const NOTHING = 0;
 
-const MUTABLE = /^src\/.*\.ts$/;
+const FAILURE = 1;
 
-const NOT_MUTABLE =
-  /\.(spec|stub)\.ts$|(connection|schema|repository-instance|repository-contract)\.ts$/;
+const UNDER_SRC = /^src\/.*\.ts$/;
 
 const gitLines = (...args: readonly string[]): readonly string[] =>
   execFileSync("git", args, { encoding: "utf8" })
@@ -23,7 +23,7 @@ const changedFiles = (): readonly string[] => [
 ];
 
 const mutableChanges = (): readonly string[] => [
-  ...new Set(changedFiles().filter((file) => MUTABLE.test(file) && !NOT_MUTABLE.test(file))),
+  ...new Set(changedFiles().filter((file) => UNDER_SRC.test(file) && isMutable(file))),
 ];
 
 const hasSpec = (file: string): boolean =>
@@ -56,7 +56,7 @@ const run = (): number => {
     shell: true,
   });
 
-  return stryker.status ?? NOTHING;
+  return stryker.status ?? FAILURE;
 };
 
 process.exit(run());

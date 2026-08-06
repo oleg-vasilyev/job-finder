@@ -64,7 +64,11 @@ Anything a machine can check is a lint rule, not a paragraph — see
   literal spelled a second time is a rename the compiler cannot follow.
   `project/named-states` enforces it; a table lives in `domain/`, or in
   `shared/` when two features speak it. Keep it out of a module specs mock: the
-  stub would import the very module the mock replaces.
+  stub would import the very module the mock replaces. **The repository contract
+  types these too** — `setStatus(id, status: JobStatus)`, not `string` — so a
+  status spelled by hand cannot compile, and the SQL that compares against one
+  interpolates the table rather than quoting a literal. Typing it is what found
+  `"board"`, a status nothing has ever written, in eight spec fixtures.
 - **Dispatch on a union with `switch`, never a chain of `if`.** Routes,
   categories and outcomes are closed unions: a `switch` makes the compiler check
   exhaustiveness, so adding a case becomes a compile error everywhere obliged to
@@ -152,10 +156,10 @@ whoever just split the folder and tells everybody else nothing.
 the ones holding a single module plus its spec. A `platform/` or `infra/` bucket
 would be the same vagueness the file names were just cured of.
 
-**There are no relative imports in `src/`** — every specifier is a `#` alias,
-even for a sibling, so every import line reads the same way. They are Node's own
-subpath imports, declared in `package.json`: the only aliasing that survives
-having no build step.
+**There are no relative imports in `src/` or `scripts/`** — every specifier is a
+`#` alias, even for a sibling, so every import line reads the same way. They are
+Node's own subpath imports, declared in `package.json`: the only aliasing that
+survives having no build step.
 
 ### Layers live inside a feature
 
@@ -237,14 +241,10 @@ next to the source.
 | `domain/` and `render/` stay pure; imports point downward | `no-restricted-imports`, one zone per feature layer |
 | A feature may not import another (except `bot`) | the same rule, one zone per feature |
 
-**An alias ban must be written as a `regex`, never as a `group`.** A `group`
-pattern is matched with gitignore syntax, where a line starting with `#` is a
-*comment* — so every `#alias/**` ban is silently a rule that can never fire.
-And **flat config replaces a rule rather than merging it**, so the most specific
-block for a file must carry every pattern that should apply to it. Both of these
-shipped wrong here first, in zones that looked clean because they never fired:
-**a zone is not finished until a deliberate violation has been shown to fail the
-lint.**
+The zones are the valuable ones, and **a zone is not finished until a deliberate
+violation has been shown to fail the lint** — seven of nine here once linted
+clean while being incapable of firing. The two ways that happens, and how to
+prove a new zone, are in the `add-a-feature` skill.
 
 A `PostToolUse` hook lints each file as it is written, so a violation surfaces at
 the edit instead of at the end of the turn.

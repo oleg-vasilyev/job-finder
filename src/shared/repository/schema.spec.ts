@@ -30,7 +30,39 @@ describe("applySchema()", () => {
 
     applySchema(db);
 
-    expect(statementsOf(db).filter((sql) => ADDS_A_COLUMN.test(sql))).toHaveLength(3);
+    expect(statementsOf(db).filter((sql) => ADDS_A_COLUMN.test(sql))).toEqual([
+      "ALTER TABLE jobs ADD COLUMN package_dir TEXT",
+      "ALTER TABLE jobs ADD COLUMN applied_at TEXT",
+      "ALTER TABLE jobs ADD COLUMN approval_notified_at TEXT",
+    ]);
+  });
+
+  it("should keep the journal in WAL mode, so a reader does not block the writer", () => {
+    const db = databaseThat(() => undefined);
+
+    applySchema(db);
+
+    expect(statementsOf(db)).toContain("PRAGMA journal_mode = WAL");
+  });
+
+  it("should wait on a locked database rather than fail at once", () => {
+    const db = databaseThat(() => undefined);
+
+    applySchema(db);
+
+    expect(statementsOf(db)).toContain("PRAGMA busy_timeout = 5000");
+  });
+
+  it("should create the tables the mail monitor and the digest read", () => {
+    const db = databaseThat(() => undefined);
+
+    applySchema(db);
+
+    const sql = statementsOf(db).join("\n");
+
+    expect(sql).toContain("CREATE TABLE IF NOT EXISTS mail_processed");
+    expect(sql).toContain("CREATE TABLE IF NOT EXISTS runs");
+    expect(sql).toContain("CREATE TABLE IF NOT EXISTS bot_state");
   });
 
   it("should carry on when a column is already there, which is every run after the first", () => {

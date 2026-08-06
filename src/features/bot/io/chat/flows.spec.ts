@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { JobStatus } from "#shared/jobs/job-states.ts";
 import { RepositoryStub } from "#shared/repository/repository-instance.stub.ts";
 import { SleepStub } from "#shared/timing/sleep.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
@@ -109,12 +110,12 @@ describe("addJobByUrl()", () => {
   beforeEach(resetAll);
 
   it("should refuse a job that is already in the pipeline", async () => {
-    repository.jobs.findByUrl.mockReturnValue(job({ status: "board" }));
+    repository.jobs.findByUrl.mockReturnValue(job({ status: JobStatus.OnBoard }));
 
     await addJobByUrl(URL);
 
     expect(telegram.textSent()).toBe(
-      "Already in the pipeline: #7 Senior Frontend Engineer — Acme (status: board)"
+      "Already in the pipeline: #7 Senior Frontend Engineer — Acme (status: on_board)"
     );
   });
 

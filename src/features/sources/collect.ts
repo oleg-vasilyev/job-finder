@@ -3,7 +3,7 @@ import { jobs } from "#shared/repository/repository-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { passesTitleFilter, searchableText, type TitleFilter } from "#shared/title-filter/title-filter.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
-import type { JobSource } from "#sources/registry.ts";
+import type { JobCollector } from "#sources/registry.ts";
 
 
 const log = createLogger("collect");
@@ -17,7 +17,7 @@ export interface CollectSummary {
 }
 
 export async function collectAll(
-  sources: JobSource[],
+  sources: JobCollector[],
   titleFilter: TitleFilter
 ): Promise<CollectSummary> {
   const fetched = await Promise.all(

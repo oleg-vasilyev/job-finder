@@ -1,3 +1,4 @@
+import type { JobStatus } from "#shared/jobs/job-states.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
@@ -15,7 +16,7 @@ export interface JobRecord {
   tags: string;
   posted_at: string | null;
   found_at: string;
-  status: string;
+  status: JobStatus;
   score: number | null;
   score_json: string | null;
   trello_card_id: string | null;
@@ -46,7 +47,7 @@ export type ArchivedListing = Pick<
 >;
 
 export interface StatusCount {
-  status: string;
+  status: JobStatus;
   count: number;
 }
 
@@ -74,11 +75,11 @@ export interface JobsRepository {
   countsByStatus(): StatusCount[];
 
   insert(job: RawJob): boolean;
-  saveScore(id: number, score: number, scoreJson: string, status: string): void;
+  saveScore(id: number, score: number, scoreJson: string, status: JobStatus): void;
   saveDescription(id: number, description: string): void;
   savePackageDir(id: number, packageDir: string): void;
   attachCard(id: number, cardId: string): void;
-  setStatus(id: number, status: string): void;
+  setStatus(id: number, status: JobStatus): void;
   markApplied(id: number): void;
   markApprovalNotified(id: number): void;
   clearApprovalFlagExcept(cardIds: string[]): void;

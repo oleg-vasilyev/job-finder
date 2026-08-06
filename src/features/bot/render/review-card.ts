@@ -1,4 +1,5 @@
 import { encodeCallbackData } from "#shared/telegram/callback-data.ts";
+import { CallbackAction } from "#shared/telegram/callback-actions.ts";
 import { copy } from "#bot/copy.en.ts";
 import type { ScoreAnalysis } from "#board/domain/score-analysis.ts";
 import type { InlineKeyboard } from "#shared/telegram/inline-keyboard.ts";
@@ -22,8 +23,8 @@ export function reviewMessage(job: ReviewCard, analysis: ScoreAnalysis): ReviewM
     keyboard: [
       [
         { text: copy.buttonJob, url: job.url },
-        { text: copy.buttonApprove, callback_data: encodeCallbackData("approve", job.id) },
-        { text: copy.buttonDecline, callback_data: encodeCallbackData("decline", job.id) },
+        { text: copy.buttonApprove, callback_data: encodeCallbackData(CallbackAction.Approve, job.id) },
+        { text: copy.buttonDecline, callback_data: encodeCallbackData(CallbackAction.Decline, job.id) },
       ],
     ],
   };

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { exclusions } from "#scripts/mutation-scope.ts";
 
 
 const SLICES = [
@@ -19,7 +20,7 @@ const SLICES = [
 
 const NO_SPEC_TO_RUN = ["src/telegram-listener.ts"];
 
-const EXCLUDES = "!src/**/*.spec.ts,!src/**/*.stub.ts";
+const EXCLUDES = exclusions.join(",");
 
 const REPORT = "reports/mutation/mutation.json";
 

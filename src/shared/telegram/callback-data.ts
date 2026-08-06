@@ -1,3 +1,6 @@
+import type { CallbackAction } from "#shared/telegram/callback-actions.ts";
+
+
 const SEPARATOR = ":";
 
 export interface CallbackData {
@@ -5,7 +8,7 @@ export interface CallbackData {
   jobId: number;
 }
 
-export function encodeCallbackData(action: string, jobId: number): string {
+export function encodeCallbackData(action: CallbackAction, jobId: number): string {
   return `${action}${SEPARATOR}${jobId}`;
 }
 
