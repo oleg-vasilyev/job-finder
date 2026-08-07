@@ -104,7 +104,7 @@ sources:
   linkedin:
     pagesPerSearch: 1
   atsWatchlist:
-    greenhouse: []
+    greenhouse: [acme-labs]
     lever: []
     ashby: []
 

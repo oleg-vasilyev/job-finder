@@ -87,6 +87,31 @@ export const seedScoredJob = (dbPath: string, job: SeededJob): number =>
     );
   });
 
+export interface JobRow {
+  readonly title: string;
+  readonly company: string;
+  readonly source: string;
+  readonly status: string;
+  readonly score: number | null;
+  readonly description: string;
+}
+
+export const storedJobs = (dbPath: string): readonly JobRow[] =>
+  withDatabase(dbPath, (db) =>
+    (
+      db
+        .prepare("SELECT title, company, source, status, score, description FROM jobs ORDER BY id")
+        .all() as Record<string, unknown>[]
+    ).map((row) => ({
+      title: String(row["title"]),
+      company: String(row["company"]),
+      source: String(row["source"]),
+      status: String(row["status"]),
+      score: row["score"] === null ? null : Number(row["score"]),
+      description: String(row["description"]),
+    }))
+  );
+
 export interface StoredJob {
   readonly status: string;
   readonly applied_at: string | null;

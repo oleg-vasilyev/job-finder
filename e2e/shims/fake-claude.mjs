@@ -52,10 +52,66 @@ const tailoringFor = (company) => ({
   },
 });
 
+// Scoring is the one place the shim has to imitate a judgement rather than fill
+// in a shape, so it imitates rules the real prompt states out loud: an off-stack
+// framework required as the main stack is a dealbreaker, and an empty or very
+// short description is scored cautiously. The scratch profile names Angular as
+// the off-stack one, so a fixture posting decides its own fate by what it says.
+const THIN_DESCRIPTION_CHARS = 80;
+
+const DEALBREAKER_SCORE = 30;
+const CAUTIOUS_SCORE = 65;
+const GOOD_SCORE = 82;
+
+const jobsIn = (text) => {
+  const block = /<jobs>\s*([\s\S]*?)\s*<\/jobs>/.exec(text)?.[1];
+
+  return block ? JSON.parse(block) : [];
+};
+
+const verdictFor = (job) => {
+  const description = String(job.description ?? "");
+
+  if (/angular/i.test(description)) {
+    return {
+      score: DEALBREAKER_SCORE,
+      red_flags: ["Angular required as the main stack"],
+      summary: "An Angular role, which is off-stack for this candidate.",
+    };
+  }
+
+  if (description.length < THIN_DESCRIPTION_CHARS) {
+    return {
+      score: CAUTIOUS_SCORE,
+      red_flags: [],
+      summary: "Plausible on the title, but the description is incomplete.",
+    };
+  }
+
+  return {
+    score: GOOD_SCORE,
+    red_flags: [],
+    summary: "React and TypeScript, at the candidate's seniority.",
+  };
+};
+
+const scoresFor = (text) =>
+  jobsIn(text).map((job) => ({
+    id: job.id,
+    role_type: "ic",
+    matched: ["React"],
+    gaps: [],
+    ...verdictFor(job),
+  }));
+
 const answers = [
   {
     asksFor: "job-application package",
     reply: (text) => tailoringFor(companyIn(text)),
+  },
+  {
+    asksFor: "scoring engine",
+    reply: scoresFor,
   },
 ];
 

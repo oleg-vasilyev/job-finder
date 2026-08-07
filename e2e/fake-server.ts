@@ -1,11 +1,13 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { uploadedFileIn } from "./fake-trello/uploaded-file.ts";
+import type { FakeBoards } from "./fake-boards/fake-boards.ts";
 import type { FakeTelegram } from "./fake-telegram/fake-telegram.ts";
 import type { FakeTrello } from "./fake-trello/fake-trello.ts";
 
-// One server per world, serving both outside worlds the bot talks to. Telegram
-// answers under /bot<token>/<method> the way the real API does; Trello answers
-// under /trello, which is what TRELLO_API_ROOT points at.
+// One server per world, serving every outside world the bot talks to over HTTP.
+// Telegram answers under /bot<token>/<method> the way the real API does; Trello
+// answers under /trello and the job boards under /boards, which is what
+// TRELLO_API_ROOT and JOB_BOARDS_API_ROOT point at.
 
 const OK = 200;
 
@@ -58,7 +60,17 @@ const send = (response: ServerResponse, status: number, value: unknown): void =>
 export interface Fakes {
   readonly telegram: FakeTelegram;
   readonly trello: FakeTrello;
+  readonly boards: FakeBoards;
 }
+
+const BOARDS_PREFIX = "/boards";
+
+const HTML_TYPE = "text/html; charset=utf-8";
+
+const sendText = (response: ServerResponse, body: string): void => {
+  response.writeHead(OK, { "content-type": HTML_TYPE, "cache-control": "no-store" });
+  response.end(body);
+};
 
 const POLLING = "getUpdates";
 
@@ -97,6 +109,25 @@ export const startFakeServer = (
         send(response, answered.status, answered.answer);
 
         return;
+      }
+
+      if (url.startsWith(BOARDS_PREFIX)) {
+        const answered = fakes.boards.call(url.slice(BOARDS_PREFIX.length));
+
+        switch (answered.kind) {
+          case "json":
+            send(response, OK, answered.value);
+
+            return;
+
+          case "html":
+            sendText(response, answered.value);
+
+            return;
+
+          case "missing":
+            break;
+        }
       }
 
       send(response, NOT_FOUND, { message: `no route for ${method} ${url}` });

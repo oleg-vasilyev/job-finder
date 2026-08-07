@@ -1,4 +1,5 @@
 import { collapseWhitespace, decodeEntities, stripTags } from "#shared/text/html-text.ts";
+import { jobBoardRoots } from "#shared/http/job-board-roots.ts";
 import { DESCRIPTION_CHARS } from "#shared/jobs/description-cap.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
@@ -16,7 +17,7 @@ const DESCRIPTION = /class="show-more-less-html__markup[^"]*"[^>]*>([\s\S]*?)<\/
 const readable = (text: string): string => collapseWhitespace(decodeEntities(text));
 
 export function jobPageUrl(jobId: string): string {
-  return `https://www.linkedin.com/jobs/view/${jobId}/`;
+  return `${jobBoardRoots.linkedin}/jobs/view/${jobId}/`;
 }
 
 export function parseJobPage(html: string, jobId: string): RawJob | null {

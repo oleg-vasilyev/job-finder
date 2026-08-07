@@ -1,4 +1,5 @@
 import { fetchJson } from "#shared/http/fetch-retry.ts";
+import { jobBoardRoots } from "#shared/http/job-board-roots.ts";
 import { sleep } from "#shared/timing/sleep.ts";
 import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
@@ -24,7 +25,7 @@ const boards = (): Board[] => [
     slugs: config.atsWatchlist.greenhouse,
     fetch: async (slug) =>
       toGreenhouseJobs(
-        await fetchJson(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?content=true`),
+        await fetchJson(`${jobBoardRoots.greenhouse}/${slug}/jobs?content=true`),
         slug
       ),
   },
@@ -32,14 +33,14 @@ const boards = (): Board[] => [
     kind: "lever",
     slugs: config.atsWatchlist.lever,
     fetch: async (slug) =>
-      toLeverJobs(await fetchJson(`https://api.lever.co/v0/postings/${slug}?mode=json`), slug),
+      toLeverJobs(await fetchJson(`${jobBoardRoots.lever}/${slug}?mode=json`), slug),
   },
   {
     kind: "ashby",
     slugs: config.atsWatchlist.ashby,
     fetch: async (slug) =>
       toAshbyJobs(
-        await fetchJson(`https://api.ashbyhq.com/posting-api/job-board/${slug}`),
+        await fetchJson(`${jobBoardRoots.ashby}/${slug}`),
         slug
       ),
   },

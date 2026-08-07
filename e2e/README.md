@@ -14,11 +14,12 @@ left, the board on the right, so a card can be seen leaving Review and arriving
 in Applied. It paces the run so a person can read it — `E2E_PACE_MS=300` to
 hurry it along, `E2E_OPEN=0` to leave the browser alone.
 
-Six scenarios, covering every button the bot puts in a chat and every state a
-job passes through by hand:
+Seven scenarios, covering every button the bot puts in a chat, every state a job
+passes through by hand, and the search that finds them in the first place:
 
 | Scenario | What it plays |
 |---|---|
+| a search that finds jobs | `src/run.ts` against four fake boards: the filter, dedup, enrichment, scoring, the board, the packages, the digest |
 | a job waiting in Review is approved | `/review`, Approve, the card moves, the approval card arrives |
 | …is declined | Decline, the card is archived, the job is skipped, no package is built |
 | a job with no package yet is approved | the whole build: the prompt, the folder, the PDF, the upload, the comments |
@@ -42,12 +43,13 @@ job passes through by hand:
 
 ## What the bot talks to, and how each one is controlled
 
-Six outside worlds, and a scenario has to be able to predict all of them:
+Seven outside worlds, and a scenario has to be able to predict all of them:
 
 | World | How the scenario controls it |
 |---|---|
 | Telegram | `TELEGRAM_API_ROOT` → the world's own port |
 | Trello | `TRELLO_API_ROOT` → the same port, under `/trello` |
+| The job boards | `JOB_BOARDS_API_ROOT` → the same port, under `/boards` |
 | Claude | a shim first on `PATH`, which is how `askClaude` finds the CLI |
 | Chrome | a shim named outright by the scratch home's `chromePath` |
 | Mail | `GMAIL_*` left empty, so the mail check logs "skipping" |
@@ -137,6 +139,19 @@ and `{ cache: "no-store" }` on every poll. And anything that writes into the fee
 writes into `feedShown` too: leaving it empty pins a notice in place, because the
 next good poll computes the same empty string and decides nothing changed. Both
 are FoolProof's scars, inherited rather than re-earned.
+
+## The search runs as its own process, and it must be spawned asynchronously
+
+There is no chat command for a search — the bot starts one on a two-hour timer —
+so `search-run.ts` spawns `src/run.ts` the way the scheduler does and waits for it
+to exit. That makes a whole pipeline one step a scenario can assert after.
+
+**`spawnSync` is what you must not use here.** The fake server runs inside this
+Vitest process, so a synchronous spawn blocks the very event loop that is supposed
+to answer the run's requests: the pipeline asks four boards for postings, nothing
+replies, every request times out and the run is killed having collected nothing.
+It cost a two-minute run and sixteen failing assertions that were one blocked
+thread. `bot-process.ts` was always async; this one had to learn it.
 
 ## Settling: how a verb knows the bot has finished
 

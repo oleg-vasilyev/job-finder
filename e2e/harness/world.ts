@@ -2,12 +2,16 @@ import type { Server } from "node:http";
 import { startBot, type BotProcess } from "../bot-process.ts";
 import { createFakeTelegram, captionsOf, type FakeTelegram } from "../fake-telegram/fake-telegram.ts";
 import { createFakeTrello, type FakeTrello } from "../fake-trello/fake-trello.ts";
+import { createFakeBoards, type FakeBoards } from "../fake-boards/fake-boards.ts";
 import { startFakeServer } from "../fake-server.ts";
+import { runSearch, type SearchRun } from "../search-run.ts";
 import {
   emptyTables,
   seedReportAlreadySent,
   seedScoredJob,
   storedJob,
+  storedJobs,
+  type JobRow,
   type StoredJob,
 } from "../scratch-database.ts";
 import { buildScratchHome } from "../scratch-home.ts";
@@ -78,6 +82,7 @@ export interface World {
   verdict(verdict: Verdict, detail: string | null): void;
   say(text: string): Promise<void>;
   tap(caption: string): Promise<void>;
+  searchForJobs(): Promise<SearchRun>;
   settle(): Promise<void>;
   seeded(): readonly SeededCard[];
   messages(): readonly ChatMessage[];
@@ -88,6 +93,9 @@ export interface World {
   linkOn(caption: string): string;
   commands(): readonly string[];
   columnOf(cardId: string): string;
+  cardsIn(column: string): readonly string[];
+  boardReads(): readonly string[];
+  jobs(): readonly JobRow[];
   commentsOn(cardId: string): readonly string[];
   attachmentsOn(cardId: string): readonly CardAttachment[];
   stored(jobId: number): StoredJob;
@@ -103,6 +111,8 @@ export interface World {
 const telegram: FakeTelegram = createFakeTelegram();
 
 const trello: FakeTrello = createFakeTrello();
+
+const boards: FakeBoards = createFakeBoards(`${origin}/boards`);
 
 let server: Server | null = null;
 
@@ -230,10 +240,11 @@ export const createWorld = (): World => {
       currentVerdict = "running";
       currentDetail = null;
 
-      server ??= await startFakeServer({ telegram, trello }, port, noteWork);
+      server ??= await startFakeServer({ telegram, trello, boards }, port, noteWork);
 
       await stopBot();
       trello.reset();
+      boards.reset();
       telegram.beginScenario();
       home.forgetLastScenario();
       emptyTables(home.databasePath);
@@ -281,6 +292,21 @@ export const createWorld = (): World => {
       await done(`tapped "${caption}"`);
     },
 
+    searchForJobs: async () => {
+      const run = await runSearch({
+        origin,
+        home: home.relative,
+        binDir: home.binDir,
+        logLevel: LOG_LEVEL,
+        echo: false,
+      });
+
+      await settle();
+      await done("searched for jobs");
+
+      return run;
+    },
+
     settle,
 
     seeded: () => seeded,
@@ -304,6 +330,16 @@ export const createWorld = (): World => {
     commands: () => telegram.commands().map((command) => command.command),
 
     columnOf: (cardId) => trello.columnOf(cardId),
+
+    cardsIn: (column) =>
+      trello
+        .board()
+        .find((each) => each.column === column)
+        ?.cards.map((card) => card.name) ?? [],
+
+    boardReads: () => boards.reads(),
+
+    jobs: () => storedJobs(home.databasePath),
 
     commentsOn: (cardId) => trello.commentsOn(cardId),
 

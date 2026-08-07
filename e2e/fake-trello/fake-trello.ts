@@ -80,19 +80,22 @@ export const createFakeTrello = (): FakeTrello => {
   const cardWithId = (id: string): TrelloCard | undefined =>
     cards.find((card) => card.id === id);
 
-  const addCard = (name: string, column: string): TrelloCard => {
+  // Two ways in, and they are not the same call. A scenario seeds a card by
+  // naming the *column* it should sit in; the bot creates one by POSTing the
+  // `idList` it read back from the board. Running the second through the first is
+  // how `list-review` once became `list-list-review` — cards created by the bot
+  // landed in a column nothing could see.
+  const createCard = (name: string, idList: string): TrelloCard => {
     const id = `card-${String(nextCard++)}`;
-    const card = {
-      id,
-      name,
-      idList: listIdFor(column),
-      shortUrl: `https://trello.test/c/${id}`,
-    };
+    const card = { id, name, idList, shortUrl: `https://trello.test/c/${id}` };
 
     cards = [...cards, card];
 
     return card;
   };
+
+  const addCard = (name: string, column: string): TrelloCard =>
+    createCard(name, listIdFor(column));
 
   const addComment = (cardId: string, text: string): void => {
     actions = [
@@ -127,7 +130,7 @@ export const createFakeTrello = (): FakeTrello => {
     }
 
     if (parts.length === THE_COLLECTION && method === "POST") {
-      return addCard(String(payload["name"] ?? ""), String(payload["idList"] ?? ""));
+      return createCard(String(payload["name"] ?? ""), String(payload["idList"] ?? ""));
     }
 
     const card = cardWithId(parts[1] ?? "");

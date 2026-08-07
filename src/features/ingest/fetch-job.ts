@@ -3,6 +3,7 @@ import { escapeHtml } from "#shared/text/html-escape.ts";
 import { decodeEntities, stripTags } from "#shared/text/html-text.ts";
 import { treatAsData } from "#shared/prompting/untrusted-content.ts";
 import { fetchJson, fetchText } from "#shared/http/fetch-retry.ts";
+import { jobBoardRoots } from "#shared/http/job-board-roots.ts";
 import { fetchLinkedInJob } from "#shared/linkedin/linkedin-job-fetch.ts";
 import { askClaude } from "#shared/claude-cli/claude-cli.ts";
 import { parseJsonReply } from "#shared/claude-cli/json-reply.ts";
@@ -38,7 +39,7 @@ async function fromLever(url: string): Promise<RawJob | null> {
     return null;
   }
 
-  const posting = asRecord(await fetchJson(`https://api.lever.co/v0/postings/${company}/${id}`));
+  const posting = asRecord(await fetchJson(`${jobBoardRoots.lever}/${company}/${id}`));
   const categories = asRecord(posting["categories"]);
 
   return {
@@ -63,7 +64,7 @@ async function fromGreenhouse(url: string): Promise<RawJob | null> {
   }
 
   const posting = asRecord(
-    await fetchJson(`https://boards-api.greenhouse.io/v1/boards/${company}/jobs/${id}`)
+    await fetchJson(`${jobBoardRoots.greenhouse}/${company}/jobs/${id}`)
   );
 
   return {
@@ -86,7 +87,7 @@ async function fromAshby(url: string): Promise<RawJob | null> {
     return null;
   }
 
-  const board = asRecord(await fetchJson(`https://api.ashbyhq.com/posting-api/job-board/${company}`));
+  const board = asRecord(await fetchJson(`${jobBoardRoots.ashby}/${company}`));
   const listed = Array.isArray(board["jobs"]) ? board["jobs"] : [];
   const posting = listed.map(asRecord).find((entry) => String(entry["id"]) === id);
   if (!posting) {

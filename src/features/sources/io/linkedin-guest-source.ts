@@ -1,4 +1,5 @@
 import { fetchText } from "#shared/http/fetch-retry.ts";
+import { jobBoardRoots } from "#shared/http/job-board-roots.ts";
 import { sleep } from "#shared/timing/sleep.ts";
 import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
@@ -8,7 +9,7 @@ import type { RawJob } from "#shared/jobs/job-types.ts";
 
 const log = createLogger("linkedin-guest");
 
-const BASE = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search";
+const BASE = `${jobBoardRoots.linkedin}/jobs-guest/jobs/api/seeMoreJobPostings/search`;
 
 const RESULTS_PER_PAGE = 25;
 

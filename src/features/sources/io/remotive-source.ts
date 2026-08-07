@@ -1,4 +1,5 @@
 import { fetchJson } from "#shared/http/fetch-retry.ts";
+import { jobBoardRoots } from "#shared/http/job-board-roots.ts";
 import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { toRemotiveJobs } from "#sources/domain/remotive-jobs.ts";
@@ -12,7 +13,7 @@ const RESULTS_PER_SEARCH = 100;
 const ERROR_TRUNC = 120;
 
 const searchUrl = (search: string): string =>
-  `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(search)}&limit=${String(RESULTS_PER_SEARCH)}`;
+  `${jobBoardRoots.remotive}/remote-jobs?search=${encodeURIComponent(search)}&limit=${String(RESULTS_PER_SEARCH)}`;
 
 export async function collectRemotive(): Promise<RawJob[]> {
   const jobs: RawJob[] = [];

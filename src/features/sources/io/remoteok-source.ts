@@ -1,10 +1,9 @@
 import { fetchJson } from "#shared/http/fetch-retry.ts";
+import { jobBoardRoots } from "#shared/http/job-board-roots.ts";
 import { toRemoteOkJobs } from "#sources/domain/remoteok-jobs.ts";
 import type { RawJob } from "#shared/jobs/job-types.ts";
 
 
-const FEED_URL = "https://remoteok.com/api";
-
 export async function collectRemoteOk(): Promise<RawJob[]> {
-  return toRemoteOkJobs(await fetchJson(FEED_URL));
+  return toRemoteOkJobs(await fetchJson(jobBoardRoots.remoteok));
 }

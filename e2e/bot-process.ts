@@ -52,28 +52,33 @@ const collect = (child: ChildProcess, echo: boolean, lines: string[]): void => {
   }
 };
 
+// Both entry points — the listener and one pipeline run — see the same world, so
+// the environment is built once here and `search-run.ts` borrows it.
+export const environmentFor = (options: BotOptions): Record<string, string> => ({
+  ...process.env,
+  TELEGRAM_BOT_TOKEN: FAKE_TOKEN,
+  TELEGRAM_CHAT_ID: "-100777",
+  TELEGRAM_API_ROOT: options.origin,
+  TRELLO_API_ROOT: `${options.origin}/trello`,
+  TRELLO_API_KEY: "e2e-key",
+  TRELLO_TOKEN: "e2e-token",
+  TRELLO_BOARD_ID: "e2e-board",
+  JOB_BOARDS_API_ROOT: `${options.origin}/boards`,
+  JOB_FINDER_HOME: options.home,
+  DB_PATH: DATABASE_IN_HOME,
+  PATH: `${options.binDir}${delimiter}${process.env["PATH"] ?? ""}`,
+  LOG_LEVEL: options.logLevel,
+  GMAIL_USER: "",
+  GMAIL_APP_PASSWORD: "",
+});
+
 export const startBot = (options: BotOptions): BotProcess => {
   const lines: string[] = [];
 
   const child = spawn(process.execPath, [ENTRY], {
     cwd: projectRoot,
     stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      ...process.env,
-      TELEGRAM_BOT_TOKEN: FAKE_TOKEN,
-      TELEGRAM_CHAT_ID: "-100777",
-      TELEGRAM_API_ROOT: options.origin,
-      TRELLO_API_ROOT: `${options.origin}/trello`,
-      TRELLO_API_KEY: "e2e-key",
-      TRELLO_TOKEN: "e2e-token",
-      TRELLO_BOARD_ID: "e2e-board",
-      JOB_FINDER_HOME: options.home,
-      DB_PATH: DATABASE_IN_HOME,
-      PATH: `${options.binDir}${delimiter}${process.env["PATH"] ?? ""}`,
-      LOG_LEVEL: options.logLevel,
-      GMAIL_USER: "",
-      GMAIL_APP_PASSWORD: "",
-    },
+    env: environmentFor(options),
   });
 
   let running = true;
