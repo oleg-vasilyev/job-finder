@@ -93,6 +93,22 @@ commands and the plist, so a wrong flag or a dropped `--env-file` fails the
 build. They cannot say whether `launchctl` accepts the agent, because that path
 has still never run on a Mac — see PLAN.md's "Open".
 
+## A cancellation the operator never explains stays armed forever
+
+Tapping 🚫 Cancel arms `bot/io/chat/pending-cancel.ts` and the bot asks why. If
+the operator never answers, nothing disarms it: a command is not taken as a
+reason, so the next *plain* sentence they send — an hour later, about something
+else entirely — becomes the cancellation reason and lands on the card as one.
+
+The e2e scenario "a question the operator answers with something else" pins the
+behaviour as it is, including the part that is only defensible while the gap is
+short. It is not obviously wrong: forgetting the cancellation silently would be
+its own surprise, and the operator can always fix the comment on the card.
+
+**Trigger:** a cancellation comment that says something unrelated to the job. The
+fix is a clock — expire the arming, and say so when a stale answer arrives — and
+that is the first piece of state in this feature that would need one.
+
 ## `data/bot.log` never rotates
 
 Megabytes a year, and nothing trims it. The bot appends and the supervisor

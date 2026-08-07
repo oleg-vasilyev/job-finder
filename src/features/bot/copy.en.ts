@@ -14,6 +14,12 @@ export const copy = {
     "On the approval card: ✅ Applied, or 🚫 Cancel (I'll ask for a reason).",
   ].join("\n"),
 
+  addNeedsUrl: [
+    "Send me the link to the job posting — either /add <url> or just the link on its own.",
+    "",
+    "It works with LinkedIn, Greenhouse, Lever and Ashby postings, and it will try to read any other page.",
+  ].join("\n"),
+
   textFailed: (reason: string) => `Failed: ${reason}`,
   actionFailed: (reason: string) => `Error: ${reason}`,
   jobNotFound: "Job not found",

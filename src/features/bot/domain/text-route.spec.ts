@@ -27,8 +27,32 @@ describe("routeFor()", () => {
     expect(routeFor("/add https://acme.io/jobs/1 please")).toBe("add-url");
   });
 
-  it("should not read /add with no link as an add", () => {
-    expect(routeFor("/add")).toBe("none");
+  it("should answer a bare /add rather than ignore a command it published", () => {
+    expect(routeFor("/add")).toBe("add-without-url");
+  });
+
+  it("should answer /add followed by something that is not a link", () => {
+    expect(routeFor("/add my dream job")).toBe("add-without-url");
+  });
+
+  it("should answer add without the slash, the way the other commands accept it", () => {
+    expect(routeFor("add")).toBe("add-without-url");
+  });
+
+  it("should not read a word merely starting with add as the command", () => {
+    expect(routeFor("address the reviewer comments")).toBe("none");
+  });
+
+  it("should not lecture a sentence that merely opens with the word add", () => {
+    expect(routeFor("Add to that, the recruiter never replied")).toBe("none");
+  });
+
+  it("should still take anything after the slash form as the command used wrongly", () => {
+    expect(routeFor("/add to that, the recruiter never replied")).toBe("add-without-url");
+  });
+
+  it("should read the command only at the start, not wherever the text mentions it", () => {
+    expect(routeFor("remind me what /add does")).toBe("none");
   });
 
   it("should not read an add buried in a sentence as an add", () => {

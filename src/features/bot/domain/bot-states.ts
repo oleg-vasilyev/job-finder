@@ -1,5 +1,6 @@
 export const TextRoute = {
   AddUrl: "add-url",
+  AddWithoutUrl: "add-without-url",
   Review: "review",
   Help: "help",
   None: "none",

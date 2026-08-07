@@ -88,6 +88,11 @@ async function runRoute(text: string): Promise<void> {
 
       return;
 
+    case TextRoute.AddWithoutUrl:
+      await sendTelegram(copy.addNeedsUrl);
+
+      return;
+
     case TextRoute.Review:
       await sendReviewCards();
 

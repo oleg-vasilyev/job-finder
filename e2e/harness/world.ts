@@ -7,6 +7,7 @@ import { startFakeServer } from "../fake-server.ts";
 import { runSearch, type SearchRun } from "../search-run.ts";
 import {
   emptyTables,
+  forgetJob,
   seedReportAlreadySent,
   seedScoredJob,
   storedJob,
@@ -78,12 +79,15 @@ export interface SeededCard {
 }
 
 export interface World {
+  readonly origin: string;
   open(name: string, plan: WorldPlan): Promise<void>;
   close(): Promise<void>;
   step(step: string): void;
   verdict(verdict: Verdict, detail: string | null): void;
   say(text: string): Promise<void>;
   tap(caption: string): Promise<void>;
+  tapAgain(): Promise<void>;
+  forget(jobId: number): void;
   searchForJobs(): Promise<SearchRun>;
   settle(): Promise<void>;
   seeded(): readonly SeededCard[];
@@ -91,6 +95,8 @@ export interface World {
   texts(): readonly string[];
   lastText(): string;
   lastAnswer(): string;
+  answers(): readonly string[];
+  parseModes(): readonly string[];
   captionsOn(caption: string): readonly string[];
   linkOn(caption: string): string;
   commands(): readonly string[];
@@ -134,6 +140,7 @@ export const createWorld = (): World => {
   let currentStep = "";
   let currentVerdict: Verdict = "running";
   let currentDetail: string | null = null;
+  let lastTap: { messageId: number; data: string } | null = null;
 
   const report = (): void => {
     reportTo({
@@ -235,6 +242,8 @@ export const createWorld = (): World => {
   };
 
   return {
+    origin,
+
     open: async (name, plan) => {
       throttleFitsQuiet();
 
@@ -289,9 +298,28 @@ export const createWorld = (): World => {
         );
       }
 
+      lastTap = { messageId: message.messageId, data };
       telegram.tap(message.messageId, data);
       await settle();
       await done(`tapped "${caption}"`);
+    },
+
+    // The same callback_data arriving twice, which is what a double tap or a
+    // stale message in the operator's scrollback actually sends. It cannot go
+    // through `tap`: by then the bot has usually rewritten the message and the
+    // button is no longer there to find.
+    tapAgain: async () => {
+      if (lastTap === null) {
+        throw new Error("nothing has been tapped yet, so there is nothing to tap again");
+      }
+
+      telegram.tap(lastTap.messageId, lastTap.data);
+      await settle();
+      await done("tapped the same button again");
+    },
+
+    forget: (jobId) => {
+      forgetJob(home.databasePath, jobId);
     },
 
     searchForJobs: async () => {
@@ -327,6 +355,10 @@ export const createWorld = (): World => {
     lastText: () => telegram.messages().at(-1)?.text ?? "",
 
     lastAnswer: () => telegram.answers().at(-1) ?? "",
+
+    answers: () => telegram.answers(),
+
+    parseModes: () => telegram.parseModes(),
 
     captionsOn: (caption) => captionsOf(telegram.messageOffering(caption)),
 

@@ -205,6 +205,14 @@ noisy or forgetful.
 - **The first search waits two minutes after start.** A crash-restart loop
   would otherwise launch a full pass every time the supervisor brought the bot
   back, which is the one failure that turns a bug into rate limiting.
+- **Every command the bot publishes answers something.** A message it does not
+  recognise is ignored on purpose — silence is the right answer to chat that was
+  not addressed to it — but a command in its own menu is a promise. `/add` with
+  no link used to fall into the ignored pile, so picking it from Telegram's menu
+  did nothing at all; it now says what it wants. The slash makes the difference:
+  anything after `/add` is the command used wrongly and gets answered, while
+  without the slash only the bare word counts — otherwise "Add to that, the
+  recruiter never replied" would be lectured at.
 - **A job below the review threshold is archived, never deleted.** That is what
   lets the threshold be lowered later and the same jobs be read again — the
   thresholds were tuned in Phase 4 against jobs already collected.

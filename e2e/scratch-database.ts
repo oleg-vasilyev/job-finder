@@ -112,6 +112,14 @@ export const storedJobs = (dbPath: string): readonly JobRow[] =>
     }))
   );
 
+// A row that disappears under the bot's feet: the operator's chat still holds the
+// message, its buttons still carry the id, and there is nothing behind it.
+export const forgetJob = (dbPath: string, jobId: number): void => {
+  withDatabase(dbPath, (db) => {
+    db.prepare("DELETE FROM jobs WHERE id = ?").run(jobId);
+  });
+};
+
 export interface StoredJob {
   readonly status: string;
   readonly applied_at: string | null;

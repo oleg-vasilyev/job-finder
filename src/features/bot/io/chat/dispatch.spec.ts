@@ -125,6 +125,22 @@ describe("createDispatcher()", () => {
       expect(telegram.textSent()).toContain("/add <url> — add a job manually");
     });
 
+    it("should tell a bare /add what it is missing, rather than ignore it", async () => {
+      routeForSpy.mockReturnValue("add-without-url");
+
+      await createDispatcher(pendingCancel, actions).handle(textUpdate("/add"));
+
+      expect(telegram.textSent()).toContain("link to the job posting");
+    });
+
+    it("should not try to fetch anything for an /add with no link in it", async () => {
+      routeForSpy.mockReturnValue("add-without-url");
+
+      await createDispatcher(pendingCancel, actions).handle(textUpdate("/add"));
+
+      expect(addJobByUrlSpy).not.toHaveBeenCalled();
+    });
+
     it("should say nothing to a message it does not recognise", async () => {
       await createDispatcher(pendingCancel, actions).handle(textUpdate("thanks"));
 

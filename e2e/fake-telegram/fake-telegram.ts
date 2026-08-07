@@ -52,6 +52,11 @@ export interface FakeTelegram {
   messages(): ChatMessage[];
   messageOffering(caption: string): ChatMessage | undefined;
   answers(): readonly string[];
+  // Which parse_mode each message carried. The bot sets none, and a scenario
+  // asserting that a title reaches the chat verbatim is only saying anything
+  // while that stays true — the fake cannot render HTML, so it would go on
+  // recording the raw text long after real Telegram started interpreting it.
+  parseModes(): readonly string[];
   commands(): readonly PublishedCommand[];
   pendingUpdates(): number;
   polling(): boolean;
@@ -116,6 +121,7 @@ export const createFakeTelegram = (): FakeTelegram => {
   let answered: readonly string[] = [];
   let commands: readonly PublishedCommand[] = [];
   let scenario = NOTHING;
+  let parseModes: readonly string[] = [];
   let everPolled = false;
   let pollCount = NOTHING;
 
@@ -139,6 +145,8 @@ export const createFakeTelegram = (): FakeTelegram => {
         return good(true);
 
       case "sendMessage": {
+        parseModes = [...parseModes, String(payload["parse_mode"] ?? "")];
+
         const text = String(payload["text"]);
         const buttons = buttonRowsOf(payload["reply_markup"]);
 
@@ -217,6 +225,7 @@ export const createFakeTelegram = (): FakeTelegram => {
     beginScenario: () => {
       scenario += 1;
       answered = [];
+      parseModes = [];
       everPolled = false;
       pollCount = NOTHING;
     },
@@ -226,6 +235,8 @@ export const createFakeTelegram = (): FakeTelegram => {
     messageOffering: (caption) => messageOffering(log, scenario, caption),
 
     answers: () => answered,
+
+    parseModes: () => parseModes,
 
     commands: () => commands,
 

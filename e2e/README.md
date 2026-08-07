@@ -14,8 +14,9 @@ left, the board on the right, so a card can be seen leaving Review and arriving
 in Applied. It paces the run so a person can read it — `E2E_PACE_MS=300` to
 hurry it along, `E2E_OPEN=0` to leave the browser alone.
 
-Seven scenarios, covering every button the bot puts in a chat, every state a job
-passes through by hand, and the search that finds them in the first place:
+Ten scenarios, covering every button the bot puts in a chat, every state a job
+passes through by hand, the search that finds them in the first place, and what
+the bot does when the operator is not being reasonable:
 
 | Scenario | What it plays |
 |---|---|
@@ -26,6 +27,9 @@ passes through by hand, and the search that finds them in the first place:
 | a card dragged into Ready to approve is applied for | the board check notices unprompted, then Applied |
 | an approval is cancelled with a reason | Cancel, the bot asks, a plain message answers, the reason lands on the card |
 | the bot with nothing on the board | the empty column, `/help`, `/start`, a message that asks for nothing |
+| a chat full of things the bot did not ask for | a bare `/add`, an unknown command, gibberish, an 8,000-character message, a dead link, a job it already has, a title carrying markup |
+| a tap that came too late | the same button twice, then a button whose job row has been deleted |
+| a question the operator answers with something else | a command sent where a cancellation reason was asked for, then the reason, then one message too many |
 
 ## The separation is structural, not a convention to remember
 
