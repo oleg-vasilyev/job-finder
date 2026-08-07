@@ -178,6 +178,20 @@ A seam needing a live account or a downloaded browser at the *decoding* end is
 another way, with a fake board over HTTP and a shim named by `chromePath`;
 `TECH-DEBT.md` records what is still only asserted against a mock.
 
+## Against anything that accumulates, assert the change and not the state
+
+Four assertions in one phase passed for the wrong reason and every one had the
+same shape: reading the newest entry of a list that grows all scenario long.
+`lastAnswer()` after a second tap returns the *first* tap's acknowledgement if
+the second was dropped — which is the exact silent death the case existed to
+catch. So does `lastText()` after a message the bot ignored.
+
+**Count before, act, compare after.** `expect(world.answers()).toHaveLength(before
++ 1)` cannot pass while nothing happened; `expect(lastAnswer()).not.toBe("")`
+can, forever. The same goes for a `not.toContain("Error:")` — it is satisfied by
+a bot that said nothing at all, and by every failure whose copy happens to start
+with another word.
+
 ## A new stub field gets a value that can be told apart
 
 When a module gains an export beside an existing one, the reflex is to give the
