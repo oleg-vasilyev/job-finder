@@ -42,6 +42,8 @@ const NOTHING = 0;
 
 const POLLS_BEFORE_CHECKS_ARE_DONE = 2;
 
+const CLEAN_EXIT = 0;
+
 const worker = process.env["VITEST_WORKER_ID"];
 
 const port = portForWorker(worker);
@@ -300,6 +302,13 @@ export const createWorld = (): World => {
         logLevel: LOG_LEVEL,
         echo: false,
       });
+
+      // A pipeline that failed says why in its own log, and an assertion on the
+      // exit code cannot. Printing it here is what turned sixteen unreadable
+      // failures into one line naming a blocked thread.
+      if (run.status !== CLEAN_EXIT) {
+        process.stdout.write(`\n  the search exited ${String(run.status)}:\n${run.output}\n`);
+      }
 
       await settle();
       await done("searched for jobs");
