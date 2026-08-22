@@ -1,9 +1,14 @@
-const BOARD_INTERVAL_MS = 60 * 1000;
-const MAIL_INTERVAL_MS = 20 * 60 * 1000;
-const PIPELINE_INTERVAL_MS = 2 * 60 * 60 * 1000;
+const MS_PER_MINUTE = 60 * 1000;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 
-const PIPELINE_FIRST_RUN_DELAY_MS = 2 * 60 * 1000;
+const PIPELINE_FIRST_RUN_DELAY_MS = 2 * MS_PER_MINUTE;
 
+
+export interface CheckIntervals {
+  boardMinutes: number;
+  mailMinutes: number;
+  pipelineHours: number;
+}
 
 export interface CheckSchedule {
   board: number;
@@ -17,18 +22,22 @@ export interface DueChecks {
   pipeline: boolean;
 }
 
-export function startingSchedule(now: number): CheckSchedule {
+export function startingSchedule(now: number, intervals: CheckIntervals): CheckSchedule {
   return {
     board: 0,
     mail: 0,
-    pipeline: now - PIPELINE_INTERVAL_MS + PIPELINE_FIRST_RUN_DELAY_MS,
+    pipeline: now - intervals.pipelineHours * MS_PER_HOUR + PIPELINE_FIRST_RUN_DELAY_MS,
   };
 }
 
-export function dueChecks(schedule: CheckSchedule, now: number): DueChecks {
+export function dueChecks(
+  schedule: CheckSchedule,
+  now: number,
+  intervals: CheckIntervals
+): DueChecks {
   return {
-    board: now - schedule.board > BOARD_INTERVAL_MS,
-    mail: now - schedule.mail > MAIL_INTERVAL_MS,
-    pipeline: now - schedule.pipeline > PIPELINE_INTERVAL_MS,
+    board: now - schedule.board > intervals.boardMinutes * MS_PER_MINUTE,
+    mail: now - schedule.mail > intervals.mailMinutes * MS_PER_MINUTE,
+    pipeline: now - schedule.pipeline > intervals.pipelineHours * MS_PER_HOUR,
   };
 }

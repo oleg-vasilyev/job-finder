@@ -24,6 +24,21 @@ thresholds:
   prepare: 75
   review: 60
 
+# How often the bot does each of its three jobs. A search is the expensive one —
+# it walks every board and pays the model to score whatever is new — so it runs
+# on a much longer cycle than the two cheap checks. Raise these when the market
+# is dry; there is no point paying for a search that finds nothing four times a
+# day. Zero or a negative number is refused at startup — but write these bare,
+# not quoted: like every other number here, `"8"` is not a number to YAML and
+# falls back to the default without a word.
+schedule:
+  # Looking at the Trello board for cards you moved to "Ready to approve".
+  boardMinutes: 10
+  # Reading the inbox for recruiter replies and job alerts.
+  mailMinutes: 120
+  # A full search: collect from every board, score, package, digest.
+  pipelineHours: 12
+
 # Cheap keyword pre-filter (case-insensitive regex) applied before the LLM sees
 # a job. By default it's built from profile.targets.primary_stack plus generic
 # frontend/lead wording, so you normally don't need this block at all.

@@ -2,7 +2,7 @@
 
 A personal job-search radar that runs on your own PC.
 
-Every two hours it collects fresh postings, scores each one against your
+Twice a day it collects fresh postings, scores each one against your
 profile with Claude, puts the good ones on a Trello board, writes a tailored CV
 and cover letter for the best ones, and asks you in Telegram before anything is
 sent. It never applies on its own — you press the button.

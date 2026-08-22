@@ -108,6 +108,12 @@ the fixes, get `npm run check` green, *then* review. Spend the waiting on read-o
 work — a report, the retrospective's counting — never on "one small fix that seems
 free because the agent is out".
 
+**Launch it in the background, so that filling the wait is the easy path.** A
+blocking review makes idling the default and the counting an afterthought: this
+gate has been run with five minutes spent watching it, by someone who had just
+read the sentence above. Gate 6's evidence is all read-only and all available
+while the reviewer is out, so start the counting the moment the agent is away.
+
 **The brief names paths, never purposes.** Say which files to read; do not say what
 each one is for. A reviewer told "`mail-verdict.ts` — turns the model's answer into
 a decision" judges the name against that sentence and passes it; the same reviewer
@@ -223,8 +229,20 @@ its reason in the message and, if it survives the phase, an entry in
   Everything lands under `reports/`, including the mutation JSON, which can be
   read for survivor locations without re-running Stryker.
 - **Guess nothing that was the user's to decide.** Anything they will *look at* —
-  a wording, a layout, the size of a phase — gets asked rather than picked. Two
-  guesses are cheaper to make than one question and cost more than five of them.
+  a wording, a layout, the size of a phase, **which knobs a settings file
+  exposes** — gets asked rather than picked. Two guesses are cheaper to make than
+  one question and cost more than five of them. Naming the guess in the sizing
+  line is not the same as asking: a phase here shipped "only the pipeline
+  interval goes into settings" as a decision taken, and the answer was all three,
+  which cost four edits redone. The set of things made configurable is the
+  product decision *inside* a configurability phase, so it is the one to put in
+  the question rather than in the summary.
+- **A guard written on top of an existing coercion is half dead until you read
+  the coercion.** `asInterval` opened with `!Number.isFinite(value)` over a value
+  `asNumber` had already replaced with a finite fallback — a branch nothing could
+  reach, written because the helper's contract was assumed rather than opened.
+  Read the helper first; the alternative is a mutant the gate reports and you
+  then have to re-diagnose.
 - **Patch a file with the Edit tool, never with a `node -e` or `sed` string
   replacement** — and when you are deliberately breaking something to prove a gate
   fails, put a `grep` for the change in the *same* command as the test run. These

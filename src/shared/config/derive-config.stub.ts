@@ -10,6 +10,7 @@ const EMPTY_CONFIG: Config = {
   llm: { scoringModel: "", packageModel: "", scoreBatchSize: 0 },
   packages: { outDir: "", chromePath: "" },
   thresholds: { prepare: 0, review: 0 },
+  schedule: { boardMinutes: 0, mailMinutes: 0, pipelineHours: 0 },
   titleFilter: { include: [], exclude: [] },
   atsWatchlist: { greenhouse: [], lever: [], ashby: [] },
   remotive: { searches: [] },

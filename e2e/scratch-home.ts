@@ -100,6 +100,14 @@ thresholds:
   prepare: 75
   review: 60
 
+# Pinned to the pace the scenarios were written against, so that retuning the
+# shipped defaults for a dry market cannot quietly change what a scenario waits
+# for. Only the first check of each kind ever falls inside a scenario's lifetime.
+schedule:
+  boardMinutes: 1
+  mailMinutes: 20
+  pipelineHours: 2
+
 sources:
   linkedin:
     pagesPerSearch: 1

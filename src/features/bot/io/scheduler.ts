@@ -1,3 +1,4 @@
+import { config } from "#shared/config/config-instance.ts";
 import { createLogger } from "#shared/logging/logger.ts";
 import { getUpdates, type TelegramEnvelope, type Update } from "#shared/telegram/telegram-client.ts";
 import { sleep } from "#shared/timing/sleep.ts";
@@ -36,7 +37,7 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
   const now = parts.now ?? Date.now;
 
   let offset = FIRST_OFFSET;
-  let schedule: CheckSchedule = startingSchedule(now());
+  let schedule: CheckSchedule = startingSchedule(now(), config.schedule);
 
   const handleOne = async (update: Update): Promise<void> => {
     try {
@@ -80,7 +81,7 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
 
     async runDueChecks(): Promise<void> {
       const at = now();
-      const due = dueChecks(schedule, at);
+      const due = dueChecks(schedule, at, config.schedule);
 
       if (due.board) {
         schedule = { ...schedule, board: at };

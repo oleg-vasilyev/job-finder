@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfigInstanceStub } from "#shared/config/config-instance.stub.ts";
 import { LoggerStub } from "#shared/logging/logger.stub.ts";
 import { SleepStub } from "#shared/timing/sleep.stub.ts";
 import { TelegramClientStub } from "#shared/telegram/telegram-client.stub.ts";
@@ -11,6 +12,7 @@ import type { Update } from "#shared/telegram/telegram-client.ts";
 const POLL_RETRY_MS = 10000;
 const NOW = 1_000_000;
 
+const configured = new ConfigInstanceStub();
 const logger = new LoggerStub();
 const sleeping = new SleepStub();
 const telegram = new TelegramClientStub();
@@ -20,6 +22,8 @@ const checkMailSpy = vi.fn();
 const watchReadyToApproveSpy = vi.fn();
 const dueChecksSpy = vi.fn();
 const startingScheduleSpy = vi.fn();
+
+vi.mock("#shared/config/config-instance.ts", () => configured.module);
 
 vi.mock("#shared/logging/logger.ts", () => logger.module);
 
@@ -34,8 +38,9 @@ vi.mock("#mail/mailmon.ts", () => ({ checkMail: () => checkMailSpy() }));
 vi.mock("#bot/io/chat/flows.ts", () => ({ watchReadyToApprove: () => watchReadyToApproveSpy() }));
 
 vi.mock("#bot/domain/check-schedule.ts", () => ({
-  dueChecks: (schedule: unknown, now: number) => dueChecksSpy(schedule, now),
-  startingSchedule: (now: number) => startingScheduleSpy(now),
+  dueChecks: (schedule: unknown, now: number, intervals: unknown) =>
+    dueChecksSpy(schedule, now, intervals),
+  startingSchedule: (now: number, intervals: unknown) => startingScheduleSpy(now, intervals),
 }));
 
 const { createScheduler } = await import("#bot/io/scheduler.ts");
@@ -82,7 +87,27 @@ describe("createScheduler()", () => {
   it("should date the schedule from the moment it was built", () => {
     scheduler(() => NOW);
 
-    expect(startingScheduleSpy).toHaveBeenCalledWith(NOW);
+    expect(startingScheduleSpy).toHaveBeenCalledWith(NOW, expect.anything());
+  });
+
+  it("should start the schedule on the intervals the settings gave, not on built-in ones", () => {
+    scheduler(() => NOW);
+
+    expect(startingScheduleSpy).toHaveBeenCalledWith(NOW, {
+      boardMinutes: 1,
+      mailMinutes: 2,
+      pipelineHours: 3,
+    });
+  });
+
+  it("should judge what is due on those same settings", async () => {
+    await scheduler().runDueChecks();
+
+    expect(dueChecksSpy.mock.calls[0]?.[2]).toEqual({
+      boardMinutes: 1,
+      mailMinutes: 2,
+      pipelineHours: 3,
+    });
   });
 
   describe("pollOnce()", () => {

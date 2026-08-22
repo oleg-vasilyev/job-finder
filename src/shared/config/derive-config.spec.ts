@@ -32,6 +32,14 @@ describe("deriveConfig() with nothing configured", () => {
     expect(noFiles().thresholds).toEqual({ prepare: 75, review: 60 });
   });
 
+  it("should default the check intervals to the pace a dry market deserves", () => {
+    expect(noFiles().schedule).toEqual({
+      boardMinutes: 10,
+      mailMinutes: 120,
+      pipelineHours: 12,
+    });
+  });
+
   it("should leave the Chrome path empty so the OS default is used", () => {
     expect(noFiles().packages.chromePath).toBe("");
   });
@@ -250,6 +258,42 @@ describe("deriveConfig() where settings override the profile", () => {
       prepare: 75,
       review: 50,
     });
+  });
+
+  it("should take the check intervals the user set", () => {
+    const config = withSettings({
+      schedule: { boardMinutes: 4, mailMinutes: 45, pipelineHours: 6 },
+    });
+
+    expect(config.schedule).toEqual({ boardMinutes: 4, mailMinutes: 45, pipelineHours: 6 });
+  });
+
+  it("should take one interval and default the other two", () => {
+    expect(withSettings({ schedule: { pipelineHours: 6 } }).schedule).toEqual({
+      boardMinutes: 10,
+      mailMinutes: 120,
+      pipelineHours: 6,
+    });
+  });
+
+  it("should refuse an interval of zero rather than run the check on every tick", () => {
+    expect(() => withSettings({ schedule: { pipelineHours: 0 } })).toThrow(
+      /schedule\.pipelineHours .* positive number, got 0/
+    );
+  });
+
+  it("should refuse a negative interval, naming the key that is wrong", () => {
+    expect(() => withSettings({ schedule: { mailMinutes: -5 } })).toThrow(
+      /schedule\.mailMinutes .* positive number, got -5/
+    );
+  });
+
+  it("should refuse a zero board interval too, the guard not being about one key", () => {
+    expect(() => withSettings({ schedule: { boardMinutes: 0 } })).toThrow(/schedule\.boardMinutes/);
+  });
+
+  it("should fall back to the default when an interval is not a number at all", () => {
+    expect(withSettings({ schedule: { pipelineHours: "twelve" } }).schedule.pipelineHours).toBe(12);
   });
 
   it("should take the models and batch size the user set", () => {

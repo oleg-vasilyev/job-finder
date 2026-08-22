@@ -14,6 +14,11 @@ const DEFAULT_SCORE_BATCH_SIZE = 8;
 const DEFAULT_PREPARE_THRESHOLD = 75;
 const DEFAULT_REVIEW_THRESHOLD = 60;
 
+const DEFAULT_BOARD_MINUTES = 10;
+const DEFAULT_MAIL_MINUTES = 120;
+const DEFAULT_PIPELINE_HOURS = 12;
+const LONGEST_REFUSED_INTERVAL = 0;
+
 const DEFAULT_SCORING_MODEL = "sonnet";
 const DEFAULT_PACKAGE_MODEL = "sonnet";
 
@@ -50,6 +55,7 @@ export interface Config {
   llm: { scoringModel: string; packageModel: string; scoreBatchSize: number };
   packages: { outDir: string; chromePath: string };
   thresholds: { prepare: number; review: number };
+  schedule: { boardMinutes: number; mailMinutes: number; pipelineHours: number };
   titleFilter: TitleFilter;
   atsWatchlist: AtsWatchlist;
   remotive: { searches: string[] };
@@ -66,6 +72,18 @@ const compile = (patterns: string[]): RegExp[] =>
       throw new Error(`titleFilter in settings.yaml is not a valid pattern: ${pattern}`);
     }
   });
+
+const asInterval = (value: unknown, key: string, fallback: number): number => {
+  const interval = asNumber(value, fallback);
+
+  if (interval <= LONGEST_REFUSED_INTERVAL) {
+    throw new Error(
+      `schedule.${key} in settings.yaml must be a positive number, got ${String(interval)}`
+    );
+  }
+
+  return interval;
+};
 
 const asLinkedInSearches = (value: unknown): LinkedInSearch[] =>
   Array.isArray(value)
@@ -131,6 +149,7 @@ export function deriveConfig(settingsFile: unknown, profileFile: unknown): Confi
 
   const llm = asRecord(settings["llm"]);
   const thresholds = asRecord(settings["thresholds"]);
+  const schedule = asRecord(settings["schedule"]);
   const sources = asRecord(settings["sources"]);
   const watchlist = asRecord(sources["atsWatchlist"]);
   const remotive = asRecord(sources["remotive"]);
@@ -150,6 +169,11 @@ export function deriveConfig(settingsFile: unknown, profileFile: unknown): Confi
     thresholds: {
       prepare: asNumber(thresholds["prepare"], DEFAULT_PREPARE_THRESHOLD),
       review: asNumber(thresholds["review"], DEFAULT_REVIEW_THRESHOLD),
+    },
+    schedule: {
+      boardMinutes: asInterval(schedule["boardMinutes"], "boardMinutes", DEFAULT_BOARD_MINUTES),
+      mailMinutes: asInterval(schedule["mailMinutes"], "mailMinutes", DEFAULT_MAIL_MINUTES),
+      pipelineHours: asInterval(schedule["pipelineHours"], "pipelineHours", DEFAULT_PIPELINE_HOURS),
     },
     titleFilter: {
       include: compile(titleInclude),

@@ -5,7 +5,7 @@ phases were closed and the project was published. What is left is under "Open".
 
 ## Goal
 
-Every ~2 hours the system collects fresh job postings, scores them against the
+Every ~12 hours the system collects fresh job postings, scores them against the
 profile, prepares applications (tailored CV + cover letter + form answers),
 sends them after approval in Telegram, tracks status on Trello and watches for
 replies in Gmail.
@@ -25,7 +25,7 @@ replies in Gmail.
 As built. Where reality diverged from the original plan, the plan was corrected
 rather than the code — the reasons are noted inline.
 
-1. **Sources** (every ~2h, no login) — `src/features/sources/registry.ts`:
+1. **Sources** (every ~12h, no login) — `src/features/sources/registry.ts`:
    - LinkedIn public guest search (home city + remote, derived from the profile)
    - Remotive and RemoteOK
    - ATS APIs for a company watchlist (Greenhouse / Lever / Ashby)
@@ -64,13 +64,19 @@ rather than the code — the reasons are noted inline.
    submit is always done by hand. Automatic form submission was built and then
    deliberately removed. LinkedIn Easy Apply, HR DMs and posts stay in assisted
    live sessions.
-7. **Monitoring**: Gmail over IMAP every ~20 min — classify replies (rejection /
+7. **Monitoring**: Gmail over IMAP on the `schedule.mailMinutes` cycle — classify replies (rejection /
    interview / question) → update the card + ping Telegram. Trello: one card per
    job, columns Inbox → Review → Ready to approve → Applied → Interview → Offer
    → Rejected / Archived.
-8. **Schedule**: the bot runs continuously and starts a search every 2 hours by
-   itself; the OS only keeps the bot alive (Task Scheduler on Windows, launchd
-   on macOS). The computer has to be awake; a VPS is still an option later.
+8. **Schedule**: the bot runs continuously and starts each of its three checks
+   on its own cycle — the board every 10 minutes, the inbox every 2 hours, a
+   full search every 12 hours. All three are `schedule:` in `settings.yaml`,
+   because the right pace depends on how busy the market is: a search walks
+   every board and pays the model for whatever is new, so running it four times
+   a day into a dry market buys nothing. A non-positive value is refused at
+   startup rather than silently turned into a check that fires on every tick.
+   The OS only keeps the bot alive (Task Scheduler on Windows, launchd on
+   macOS). The computer has to be awake; a VPS is still an option later.
 
 **The stages of a pass are strictly ordered, and the order does not look like a
 dependency.** Each one picks up what the previous one wrote, and the handoff is
@@ -355,11 +361,14 @@ take the rest with it.
   costs only itself, which is what a url-less record from Remotive used to cost
   the whole pass.
 - **A card that could not be prepared is reported once, and re-dragging is how
-  you retry.** The Ready-to-approve column is read every minute, and
-  `approval_notified_at` is what stops the same card being announced twice — so
-  a package that fails before that flag is set announces itself again a minute
-  later, and a Chrome that is missing rather than merely busy does it until
-  somebody looks at the phone. The flag is now set before the bot speaks, not
+  you retry.** The Ready-to-approve column is read on the `schedule.boardMinutes`
+  cycle, and `approval_notified_at` is what stops the same card being announced
+  twice — so a package that fails before that flag is set announces itself again
+  on the next pass, and a Chrome that is missing rather than merely busy does it
+  until somebody looks at the phone. How long "again" takes is therefore a
+  setting: at the default ten minutes a retry is a coffee away, and a chat that
+  slows the board check down to an hour is choosing to hear about a failure an
+  hour late. The flag is now set before the bot speaks, not
   after, which costs one thing and buys another: a transient failure is no
   longer retried on its own, so the message says to drag the card out of the
   column and back in. That already clears the flag —
@@ -393,7 +402,7 @@ take the rest with it.
   nobody reads at night. Each of those stages now counts what it lost and the
   pass ends `StageFailed`, which the listener turns into one message saying the
   search finished with a part of it down. The counting has to happen in the
-  child and the alerting in the listener: the child is new every two hours and
+  child and the alerting in the listener: the child is new every search and
   has nowhere to remember that it already complained, while the listener holds
   the six-hour dedupe for every other alert.
 
@@ -478,7 +487,7 @@ Two callers stay outside it on purpose.
 - **The rest of the Telegram calls, and every write to either service**, fail
   loudly instead. A send or a card move that fails is reported to the user and
   to the log, and the next pass retries the *work*, not the call — the board is
-  read fresh every minute, so a lost move corrects itself.
+  read fresh on every board check, so a lost move corrects itself on the next one.
 - **The Claude CLI** is a subprocess with a five-minute cap, not an HTTP call.
   A failed run costs subscription quota, so it is surfaced rather than repeated.
   Surfacing it means reading **stdout as well as stderr**: under

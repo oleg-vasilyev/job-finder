@@ -9,6 +9,7 @@ export class ConfigInstanceStub {
     llm: { scoringModel: "sonnet", packageModel: "sonnet", scoreBatchSize: 8 },
     packages: { outDir: "out/packages", chromePath: "" },
     thresholds: { prepare: 75, review: 60 },
+    schedule: { boardMinutes: 1, mailMinutes: 2, pipelineHours: 3 },
     titleFilter: { include: [], exclude: [] },
     atsWatchlist: { greenhouse: [], lever: [], ashby: [] },
     remotive: { searches: [] },
