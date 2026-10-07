@@ -23,7 +23,9 @@ describe("deriveConfig() with nothing configured", () => {
   it("should default both models to sonnet", () => {
     expect(noFiles().llm).toEqual({
       scoringModel: "sonnet",
+      scoringEffort: null,
       packageModel: "sonnet",
+      packageEffort: null,
       scoreBatchSize: 8,
     });
   });
@@ -298,14 +300,48 @@ describe("deriveConfig() where settings override the profile", () => {
 
   it("should take the models and batch size the user set", () => {
     const config = withSettings({
-      llm: { scoringModel: "haiku", packageModel: "opus", scoreBatchSize: 4 },
+      llm: {
+        scoringModel: "haiku",
+        scoringEffort: "low",
+        packageModel: "opus",
+        packageEffort: "max",
+        scoreBatchSize: 4,
+      },
     });
 
     expect(config.llm).toEqual({
       scoringModel: "haiku",
+      scoringEffort: "low",
       packageModel: "opus",
+      packageEffort: "max",
       scoreBatchSize: 4,
     });
+  });
+
+  it("should take every effort level the CLI knows", () => {
+    const levels = ["low", "medium", "high", "xhigh", "max"].map(
+      (level) => withSettings({ llm: { packageEffort: level } }).llm.packageEffort
+    );
+
+    expect(levels).toEqual(["low", "medium", "high", "xhigh", "max"]);
+  });
+
+  it("should leave the effort unset when the key is null, so no flag is passed", () => {
+    expect(withSettings({ llm: { scoringEffort: null } }).llm.scoringEffort).toBeNull();
+  });
+
+  it("should refuse a scoring effort the CLI does not know, naming the key and the levels", () => {
+    expect(() => withSettings({ llm: { scoringEffort: "extreme" } })).toThrow(
+      "llm.scoringEffort in settings.yaml must be one of low, medium, high, xhigh, max, got extreme"
+    );
+  });
+
+  it("should refuse a package effort the CLI does not know, naming that key", () => {
+    expect(() => withSettings({ llm: { packageEffort: "High" } })).toThrow(/llm\.packageEffort/);
+  });
+
+  it("should refuse an effort that is not a string at all", () => {
+    expect(() => withSettings({ llm: { scoringEffort: 3 } })).toThrow(/got 3/);
   });
 
   it("should take the Chrome path the user set", () => {

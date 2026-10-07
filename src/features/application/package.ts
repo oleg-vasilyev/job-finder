@@ -68,7 +68,7 @@ export async function makePackages(): Promise<PackageTally> {
 }
 
 function requestTailoring(job: JobRecord): Tailoring {
-  const reply = askClaude(buildPackagePrompt(requireProfileText(), job), config.llm.packageModel);
+  const reply = askClaude(buildPackagePrompt(requireProfileText(), job), config.llm.packageModel, config.llm.packageEffort);
 
   return toTailoring(parseJsonReply(reply));
 }

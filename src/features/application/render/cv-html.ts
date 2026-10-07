@@ -1,9 +1,38 @@
 import { escapeHtml } from "#shared/text/html-escape.ts";
+import { htmlLink, linkedHtml } from "#shared/text/html-links.ts";
 import { CvLanguage } from "#application/domain/application-states.ts";
 import { cvHeadings } from "#application/render/cv-headings.ts";
-import type { CvProfile } from "#application/domain/cv-profile.ts";
+import type { CvProfile, CvProject } from "#application/domain/cv-profile.ts";
 import type { Tailoring } from "#application/domain/tailoring.ts";
 
+
+const projectNote = (project: CvProject): string => {
+  if (!project.note) {
+    return "";
+  }
+
+  return project.link ? htmlLink(project.link, project.note) : escapeHtml(project.note);
+};
+
+const projectBullets = (project: CvProject): string =>
+  project.bullets.length === 0
+    ? ""
+    : `<ul>${project.bullets.map((bullet) => `<li>${linkedHtml(bullet)}</li>`).join("")}</ul>`;
+
+const projectAside = (project: CvProject): string =>
+  [project.period && escapeHtml(project.period), projectNote(project)]
+    .filter((part) => part.length > 0)
+    .join(" · ");
+
+const projectBlock = (project: CvProject): string => `
+  <div class="job">
+    <div class="jobhead"><span class="jt">${escapeHtml(project.name)}</span><span class="jp">${projectAside(project)}</span></div>
+    ${projectBullets(project)}
+    ${project.stack ? `<div class="stack">${escapeHtml(project.stack)}</div>` : ""}
+  </div>`;
+
+const projectsSection = (projects: CvProject[], heading: string): string =>
+  projects.length === 0 ? "" : `<h2>${heading}</h2>\n${projects.map(projectBlock).join("")}`;
 
 export function renderCvHtml(profile: CvProfile, tailoring: Tailoring): string {
   const identity = profile.identity;
@@ -46,7 +75,8 @@ export function renderCvHtml(profile: CvProfile, tailoring: Tailoring): string {
   .contacts { font-size: 9pt; color: #555; margin: 4px 0 10px; }
   .summary { margin-bottom: 10px; }
   h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: 1.1px; color: #16425b;
-       border-bottom: 1px solid #d5dde3; padding-bottom: 2px; margin: 10px 0 6px; }
+       border-bottom: 1px solid #d5dde3; padding-bottom: 2px; margin: 10px 0 6px;
+       break-after: avoid; page-break-after: avoid; }
   table.skills { border-collapse: collapse; width: 100%; }
   table.skills td { vertical-align: top; padding: 1px 0; }
   td.sg { font-weight: 600; width: 110px; color: #333; text-transform: capitalize; }
@@ -59,6 +89,7 @@ export function renderCvHtml(profile: CvProfile, tailoring: Tailoring): string {
   li { margin-bottom: 1.5px; }
   .stack { font-size: 8.8pt; color: #666; font-style: italic; }
   .certs li { margin-bottom: 1px; }
+  a { color: #16425b; text-decoration: none; }
 </style></head><body>
   <h1>${escapeHtml(identity.name)}</h1>
   <div class="headline">${escapeHtml(tailoring.headline)}</div>
@@ -66,6 +97,7 @@ export function renderCvHtml(profile: CvProfile, tailoring: Tailoring): string {
   <div class="summary">${escapeHtml(tailoring.summary)}</div>
   <h2>${headings.skills}</h2>
   <table class="skills">${skillsRows}</table>
+  ${projectsSection(profile.projects, headings.projects)}
   <h2>${headings.experience}</h2>
   ${expBlocks}
   <h2>${headings.education}</h2>

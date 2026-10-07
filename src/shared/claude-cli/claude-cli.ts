@@ -1,5 +1,6 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { config } from "#shared/config/config-instance.ts";
+import type { Effort } from "#shared/config/effort-states.ts";
 import { asRecord, asWritten } from "#shared/parsing/parsed-values.ts";
 import { cappedTo } from "#shared/text/capped-text.ts";
 
@@ -30,12 +31,18 @@ const envelopeIn = (stdout: string): ClaudeEnvelope => {
   return { is_error: record["is_error"] === true, result: asWritten(record["result"]) };
 };
 
-export function askClaude(prompt: string, model = config.llm.scoringModel): string {
+const effortFlag = (effort: Effort | null): string => (effort === null ? "" : ` --effort ${effort}`);
+
+export function askClaude(
+  prompt: string,
+  model = config.llm.scoringModel,
+  effort = config.llm.scoringEffort
+): string {
   if (!MODEL_NAME.test(model)) {
     throw new Error(`suspicious model name in settings.yaml: ${model}`);
   }
 
-  const result = spawnSync(`claude -p --model ${model} --output-format json`, {
+  const result = spawnSync(`claude -p --model ${model}${effortFlag(effort)} --output-format json`, {
     input: prompt,
     encoding: "utf8",
     shell: true,

@@ -68,6 +68,7 @@ describe("scanAndCommentForm()", () => {
     vi.clearAllMocks();
 
     configuration.config.llm.packageModel = "opus";
+    configuration.config.llm.packageEffort = "xhigh";
     profile.requireProfileTextSpy.mockReturnValue("the profile");
     cardCarriesCommentSpy.mockResolvedValue(false);
     scannableFormUrlSpy.mockReturnValue("https://acme.io/apply");
@@ -192,6 +193,12 @@ describe("scanAndCommentForm()", () => {
     await scanAndCommentForm(job());
 
     expect(claude.modelGiven()).toBe("opus");
+  });
+
+  it("should answer the form with the packaging effort, not the scoring one", async () => {
+    await scanAndCommentForm(job());
+
+    expect(claude.effortGiven()).toBe("xhigh");
   });
 
   it("should parse the model's reply rather than read it directly", async () => {

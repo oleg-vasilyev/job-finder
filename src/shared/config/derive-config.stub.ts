@@ -7,7 +7,13 @@ type DeriveConfigModule = typeof import("#shared/config/derive-config.ts");
 
 const EMPTY_CONFIG: Config = {
   dbPath: "",
-  llm: { scoringModel: "", packageModel: "", scoreBatchSize: 0 },
+  llm: {
+    scoringModel: "",
+    scoringEffort: null,
+    packageModel: "",
+    packageEffort: null,
+    scoreBatchSize: 0,
+  },
   packages: { outDir: "", chromePath: "" },
   thresholds: { prepare: 0, review: 0 },
   schedule: { boardMinutes: 0, mailMinutes: 0, pipelineHours: 0 },

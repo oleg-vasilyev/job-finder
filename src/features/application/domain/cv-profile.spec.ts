@@ -29,6 +29,57 @@ describe("toCvProfile()", () => {
     expect(toCvProfile(profile({ certifications: ["CKAD"] })).certifications).toEqual(["CKAD"]);
   });
 
+  it("should read a side project with every field it can carry", () => {
+    const project = {
+      name: "Almost",
+      period: "2026",
+      link: "https://example.com",
+      note: "public",
+      bullets: ["Built it"],
+      stack: "Angular",
+    };
+
+    expect(toCvProfile(profile({ projects: [project] })).projects).toEqual([project]);
+  });
+
+  it("should leave a side project's optional fields empty when the profile omits them", () => {
+    expect(toCvProfile(profile({ projects: [{ name: "Almost" }] })).projects).toEqual([
+      { name: "Almost", period: "", link: "", note: "", bullets: [], stack: "" },
+    ]);
+  });
+
+  it("should drop a side project's link that is not https, as the bullets do", () => {
+    const projects = [
+      { name: "A", link: "http://a.io" },
+      { name: "B", link: "javascript:alert(1)" },
+      { name: "C", link: " https://c.io" },
+      { name: "D", link: 42 },
+    ];
+
+    expect(toCvProfile(profile({ projects })).projects.map((project) => project.link)).toEqual([
+      "",
+      "",
+      "",
+      "",
+    ]);
+  });
+
+  it("should drop a side project that has no name to head it", () => {
+    const projects = [{ period: "2026" }, "just a string", { name: "Almost" }];
+
+    expect(toCvProfile(profile({ projects })).projects.map((project) => project.name)).toEqual([
+      "Almost",
+    ]);
+  });
+
+  it("should read no side projects when the profile has none", () => {
+    expect(toCvProfile(profile()).projects).toEqual([]);
+  });
+
+  it("should read no side projects when the key is not a list", () => {
+    expect(toCvProfile(profile({ projects: { name: "Almost" } })).projects).toEqual([]);
+  });
+
   it("should read the talks", () => {
     expect(toCvProfile(profile({ speaking: ["JSConf 2024"] })).speaking).toEqual(["JSConf 2024"]);
   });

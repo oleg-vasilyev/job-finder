@@ -12,11 +12,19 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Which Claude model to use. "sonnet" is a good default; "haiku" is cheaper for
-# scoring at some quality cost. Goes through the Claude CLI, so it has to be
-# installed and logged in.
+# scoring at some quality cost. An alias (sonnet, opus, haiku) or a full model
+# id such as claude-sonnet-5-5 both work. Goes through the Claude CLI, so it has
+# to be installed and logged in.
+#
+# scoringEffort / packageEffort are optional: low | medium | high | xhigh | max,
+# passed to the CLI as --effort. Leave them out to use the model's own default;
+# anything else is refused at startup. packageEffort covers the CV, the letter
+# and the form answers; scoringEffort covers scoring and everything else.
 llm:
   scoringModel: sonnet
+  # scoringEffort: low
   packageModel: sonnet
+  # packageEffort: high
 
 # Score routing (0–100). A job scoring >= review is surfaced on the board;
 # >= prepare also gets an application package auto-generated; below review → archived.

@@ -76,6 +76,7 @@ const resetAll = (): void => {
   vi.clearAllMocks();
 
   configuration.config.llm.packageModel = "opus";
+  configuration.config.llm.packageEffort = "xhigh";
   configuration.config.thresholds.prepare = 75;
   profile.requireProfileTextSpy.mockReturnValue("the profile");
   profile.requireProfileDataSpy.mockReturnValue({ identity: {} });
@@ -153,6 +154,13 @@ describe("makePackage()", () => {
     await makePackage(job());
 
     expect(claude.modelGiven()).toBe("opus");
+  });
+
+  it("should tailor with the packaging effort, not the scoring one", async () => {
+    const { makePackage } = await loadPackage();
+    await makePackage(job());
+
+    expect(claude.effortGiven()).toBe("xhigh");
   });
 
   it("should parse the model's reply rather than read it directly", async () => {

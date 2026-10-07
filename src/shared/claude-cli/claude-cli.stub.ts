@@ -12,7 +12,7 @@ export class ClaudeCliStub {
     this.askClaudeSpy.mockReturnValue("");
 
     this.module = {
-      askClaude: (prompt, model) => this.askClaudeSpy(prompt, model),
+      askClaude: (prompt, model, effort) => this.askClaudeSpy(prompt, model, effort),
     };
   }
 
@@ -22,5 +22,9 @@ export class ClaudeCliStub {
 
   public modelGiven(): string | undefined {
     return this.askClaudeSpy.mock.calls[0]?.[1];
+  }
+
+  public effortGiven(): string | null | undefined {
+    return this.askClaudeSpy.mock.calls[0]?.[2];
   }
 }

@@ -102,6 +102,18 @@ education:
 speaking:
   - Optional: talks, meetups, publications
 
+# Optional "Side projects" section, placed after Skills. Left out when empty.
+# A https:// address inside a bullet becomes a link; the note is linked to
+# `link` when both are given.
+# projects:
+#   - name: my-tool — what it is in a few words
+#     period: Jan — Mar 2026
+#     link: https://github.com/you/my-tool
+#     note: public              # or "private, link on request"
+#     bullets:
+#       - What it does and what was hard about it
+#     stack: TypeScript, Node, SQLite
+
 # Canned answers for common application-form questions.
 form_defaults:
   notice_period: "1 month"

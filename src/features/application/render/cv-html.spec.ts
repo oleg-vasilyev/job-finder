@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HtmlEscapeStub } from "#shared/text/html-escape.stub.ts";
-import type { CvProfile } from "#application/domain/cv-profile.ts";
+import { HtmlLinksStub } from "#shared/text/html-links.stub.ts";
+import type { CvProfile, CvProject } from "#application/domain/cv-profile.ts";
 import type { Tailoring } from "#application/domain/tailoring.ts";
 
 
 const escaping = new HtmlEscapeStub();
 
 vi.mock("#shared/text/html-escape.ts", () => escaping.module);
+
+const links = new HtmlLinksStub();
+
+vi.mock("#shared/text/html-links.ts", () => links.module);
 
 const { renderCvHtml } = await import("#application/render/cv-html.ts");
 
@@ -21,6 +26,7 @@ const profile = (fields: Partial<CvProfile> = {}): CvProfile => ({
   education: ["BSc, Some University"],
   certifications: ["CKAD"],
   speaking: ["JSConf 2024"],
+  projects: [],
   ...fields,
 });
 
@@ -275,5 +281,148 @@ describe("renderCvHtml()", () => {
     escaping.mark();
 
     expect(renderCvHtml(profile(), tailoring())).toContain("<h2>Experience</h2>");
+  });
+});
+
+describe("renderCvHtml() with side projects", () => {
+  const project = (fields: Partial<CvProject> = {}): CvProject => ({
+    name: "Almost",
+    period: "2026",
+    link: "https://example.com/almost",
+    note: "public",
+    bullets: ["Built it"],
+    stack: "Angular",
+    ...fields,
+  });
+
+  const withProjects = (...projects: CvProject[]): string =>
+    renderCvHtml(profile({ projects }), tailoring());
+
+  const blockOf = (html: string, name: string): string => {
+    const start = html.indexOf(`<span class="jt">${name}</span>`);
+    const nextJob = html.indexOf('<div class="job">', start);
+    const nextHeading = html.indexOf("<h2>", start);
+    const end = Math.min(...[nextJob, nextHeading].filter((index) => index >= 0));
+
+    return html.slice(start, end);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    escaping.escapeHtmlSpy.mockImplementation((text) => text);
+    links.reset();
+  });
+
+  it("should place the section after the skills and before the experience", () => {
+    expect(headingsIn(withProjects(project()))).toEqual([
+      "Skills",
+      "Side projects",
+      "Experience",
+      "Education",
+      "Certifications & speaking",
+      "Languages",
+    ]);
+  });
+
+  it("should leave the section out entirely when there are no projects", () => {
+    const html = withProjects();
+
+    expect(headingsIn(html)).not.toContain("Side projects");
+    expect(html.indexOf("</table>")).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
+    expect(html.slice(html.indexOf("</table>"), html.indexOf("<h2>Experience</h2>")).trim()).toBe(
+      "</table>"
+    );
+  });
+
+  it("should head the section in Russian when the tailoring is Russian", () => {
+    const html = renderCvHtml(profile({ projects: [project()] }), tailoring({ language: "ru" }));
+
+    expect(headingsIn(html)[1]).toBe("Пет-проекты");
+  });
+
+  it("should put every project under the heading, in the profile's order, before the experience", () => {
+    const html = withProjects(project(), project({ name: "Other" }));
+    const heading = html.indexOf("<h2>Side projects</h2>");
+    const first = html.indexOf('<span class="jt">Almost</span>');
+    const second = html.indexOf('<span class="jt">Other</span>');
+
+    expect(heading).toBeLessThan(first);
+    expect(first).toBeLessThan(second);
+    expect(second).toBeLessThan(html.indexOf("<h2>Experience</h2>"));
+  });
+
+  it("should give each project a block of its own", () => {
+    const html = withProjects(project(), project({ name: "Other" }));
+
+    expect(blockOf(html, "Almost").replace(/\s/g, "")).toBe(
+      '<spanclass="jt">Almost</span><spanclass="jp">2026·[public](https://example.com/almost)</span></div><ul><li>{Builtit}</li></ul><divclass="stack">Angular</div></div>'
+    );
+  });
+
+  it("should write the name on the left and the period with the linked note on the right", () => {
+    expect(withProjects(project())).toContain(
+      '<div class="jobhead"><span class="jt">Almost</span><span class="jp">2026 · [public](https://example.com/almost)</span></div>'
+    );
+  });
+
+  it("should write the note unlinked when the project has no link", () => {
+    expect(withProjects(project({ link: "", note: "private, link on request" }))).toContain(
+      '<span class="jp">2026 · private, link on request</span>'
+    );
+  });
+
+  it("should write the period alone when the project has no note, link or not", () => {
+    expect(withProjects(project({ note: "" }))).toContain('<span class="jp">2026</span>');
+  });
+
+  it("should write the note alone when the project has no period", () => {
+    expect(withProjects(project({ period: "", link: "" }))).toContain(
+      '<span class="jp">public</span>'
+    );
+  });
+
+  it("should write a bullet per point, each through the linkifier", () => {
+    expect(withProjects(project({ bullets: ["One", "Two"] }))).toContain(
+      "<ul><li>{One}</li><li>{Two}</li></ul>"
+    );
+  });
+
+  it("should write no list at all for a project with no bullets", () => {
+    expect(blockOf(withProjects(project({ bullets: [] })), "Almost")).not.toContain("<ul>");
+  });
+
+  it("should write only the header for a project with neither bullets nor stack", () => {
+    const block = blockOf(withProjects(project({ bullets: [], stack: "" })), "Almost");
+
+    expect(block.replace(/\s/g, "")).toBe(
+      '<spanclass="jt">Almost</span><spanclass="jp">2026·[public](https://example.com/almost)</span></div></div>'
+    );
+  });
+
+  it("should write the stack line when the project names one", () => {
+    expect(withProjects(project())).toContain('<div class="stack">Angular</div>');
+  });
+
+  it("should leave out the stack line when the project names none", () => {
+    expect(blockOf(withProjects(project({ stack: "" })), "Almost")).not.toContain('class="stack"');
+  });
+
+  it("should escape the name, the period, the note and the stack", () => {
+    escaping.mark();
+
+    const html = withProjects(project({ link: "" }));
+
+    expect(html).toContain('<span class="jt">«Almost»</span>');
+    expect(html).toContain('<span class="jp">«2026» · «public»</span>');
+    expect(html).toContain('<div class="stack">«Angular»</div>');
+  });
+
+  it("should style links in the CV's own colour, without an underline", () => {
+    expect(withProjects(project())).toContain("a { color: #16425b; text-decoration: none; }");
+  });
+
+  it("should keep a section heading on the page with what follows it", () => {
+    expect(withProjects(project())).toContain("break-after: avoid; page-break-after: avoid;");
   });
 });

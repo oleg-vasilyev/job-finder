@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Config } from "#shared/config/derive-config.ts";
 
 
 interface SpawnResult {
@@ -15,9 +16,15 @@ vi.mock("node:child_process", () => ({
     spawnSyncSpy(command, options),
 }));
 
-vi.mock("#shared/config/config-instance.ts", () => ({
-  config: { llm: { scoringModel: "sonnet", packageModel: "opus" } },
-}));
+const llm = {
+  scoringModel: "sonnet",
+  scoringEffort: "low",
+  packageModel: "opus",
+  packageEffort: "max",
+  scoreBatchSize: 8,
+} satisfies Config["llm"];
+
+vi.mock("#shared/config/config-instance.ts", () => ({ config: { llm } }));
 
 const { askClaude } = await import("#shared/claude-cli/claude-cli.ts");
 
@@ -60,6 +67,24 @@ describe("askClaude()", () => {
     askClaude("prompt");
 
     expect(commandRun()).toContain("--model sonnet");
+  });
+
+  it("should use the scoring effort from settings when none is named", () => {
+    askClaude("prompt");
+
+    expect(commandRun()).toBe("claude -p --model sonnet --effort low --output-format json");
+  });
+
+  it("should use the effort it was handed", () => {
+    askClaude("prompt", "opus", "max");
+
+    expect(commandRun()).toBe("claude -p --model opus --effort max --output-format json");
+  });
+
+  it("should pass no effort flag when the effort is unset", () => {
+    askClaude("prompt", "opus", null);
+
+    expect(commandRun()).toBe("claude -p --model opus --output-format json");
   });
 
   it("should use the model it was handed", () => {

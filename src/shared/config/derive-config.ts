@@ -5,6 +5,7 @@ import {
   asStrings,
   isUnset,
 } from "#shared/parsing/parsed-values.ts";
+import { Effort } from "#shared/config/effort-states.ts";
 import type { TitleFilter } from "#shared/title-filter/title-filter.ts";
 
 
@@ -52,7 +53,13 @@ export interface AtsWatchlist {
 
 export interface Config {
   dbPath: string;
-  llm: { scoringModel: string; packageModel: string; scoreBatchSize: number };
+  llm: {
+    scoringModel: string;
+    scoringEffort: Effort | null;
+    packageModel: string;
+    packageEffort: Effort | null;
+    scoreBatchSize: number;
+  };
   packages: { outDir: string; chromePath: string };
   thresholds: { prepare: number; review: number };
   schedule: { boardMinutes: number; mailMinutes: number; pipelineHours: number };
@@ -83,6 +90,24 @@ const asInterval = (value: unknown, key: string, fallback: number): number => {
   }
 
   return interval;
+};
+
+const EFFORTS: readonly unknown[] = Object.values(Effort);
+
+const isEffort = (value: unknown): value is Effort => EFFORTS.includes(value);
+
+const asEffort = (value: unknown, key: string): Effort | null => {
+  if (isUnset(value)) {
+    return null;
+  }
+
+  if (!isEffort(value)) {
+    throw new Error(
+      `llm.${key} in settings.yaml must be one of ${EFFORTS.join(", ")}, got ${String(value)}`
+    );
+  }
+
+  return value;
 };
 
 const asLinkedInSearches = (value: unknown): LinkedInSearch[] =>
@@ -159,7 +184,9 @@ export function deriveConfig(settingsFile: unknown, profileFile: unknown): Confi
     dbPath: DEFAULT_DB_PATH,
     llm: {
       scoringModel: asString(llm["scoringModel"], DEFAULT_SCORING_MODEL),
+      scoringEffort: asEffort(llm["scoringEffort"], "scoringEffort"),
       packageModel: asString(llm["packageModel"], DEFAULT_PACKAGE_MODEL),
+      packageEffort: asEffort(llm["packageEffort"], "packageEffort"),
       scoreBatchSize: asNumber(llm["scoreBatchSize"], DEFAULT_SCORE_BATCH_SIZE),
     },
     packages: {

@@ -42,7 +42,7 @@ async function scanForm(job: JobRecord): Promise<FormScanOutcome> {
 
     const answers = toFormAnswers(
       parseJsonReply(
-        askClaude(buildFormAnswersPrompt(requireProfileText(), job, fields), config.llm.packageModel)
+        askClaude(buildFormAnswersPrompt(requireProfileText(), job, fields), config.llm.packageModel, config.llm.packageEffort)
       )
     );
     if (answers.length === 0) {

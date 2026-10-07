@@ -3,6 +3,7 @@ import { CvLanguage } from "#application/domain/application-states.ts";
 
 export interface CvHeadings {
   skills: string;
+  projects: string;
   experience: string;
   education: string;
   certs: string;
@@ -12,6 +13,7 @@ export interface CvHeadings {
 const HEADINGS: Record<CvLanguage, CvHeadings> = {
   en: {
     skills: "Skills",
+    projects: "Side projects",
     experience: "Experience",
     education: "Education",
     certs: "Certifications & speaking",
@@ -19,6 +21,7 @@ const HEADINGS: Record<CvLanguage, CvHeadings> = {
   },
   ru: {
     skills: "Навыки",
+    projects: "Пет-проекты",
     experience: "Опыт",
     education: "Образование",
     certs: "Сертификаты и доклады",

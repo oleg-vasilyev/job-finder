@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { askClaude } from "#shared/claude-cli/claude-cli.ts";
+import { Effort } from "#shared/config/effort-states.ts";
 
 
 const REFUSAL_EXIT_CODE = 3;
@@ -61,8 +62,8 @@ interface ShimReply {
   input: string;
 }
 
-const replyTo = (prompt: string, model = "haiku"): ShimReply =>
-  JSON.parse(askClaude(prompt, model)) as ShimReply;
+const replyTo = (prompt: string, model = "haiku", effort: Effort | null = null): ShimReply =>
+  JSON.parse(askClaude(prompt, model, effort)) as ShimReply;
 
 beforeAll(() => {
   shimDir = mkdtempSync(join(tmpdir(), "job-finder-claude-shim-"));
@@ -106,6 +107,18 @@ describe("askClaude() against a real process", () => {
 
   it("should ask the CLI for one JSON answer and no session", () => {
     expect(replyTo("hello").argv).toEqual(["-p", "--model", "haiku", "--output-format", "json"]);
+  });
+
+  it("should hand the CLI the effort as a flag and its level as the next argument", () => {
+    expect(replyTo("hello", "haiku", Effort.ExtraHigh).argv).toEqual([
+      "-p",
+      "--model",
+      "haiku",
+      "--effort",
+      "xhigh",
+      "--output-format",
+      "json",
+    ]);
   });
 
   it("should get a dotted model name through the shell unsplit", () => {

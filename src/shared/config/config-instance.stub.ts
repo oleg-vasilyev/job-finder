@@ -6,7 +6,13 @@ type ConfigInstanceModule = typeof import("#shared/config/config-instance.ts");
 export class ConfigInstanceStub {
   public readonly config: Config = {
     dbPath: "data/jobs.db",
-    llm: { scoringModel: "sonnet", packageModel: "sonnet", scoreBatchSize: 8 },
+    llm: {
+      scoringModel: "sonnet",
+      scoringEffort: null,
+      packageModel: "sonnet",
+      packageEffort: null,
+      scoreBatchSize: 8,
+    },
     packages: { outDir: "out/packages", chromePath: "" },
     thresholds: { prepare: 75, review: 60 },
     schedule: { boardMinutes: 1, mailMinutes: 2, pipelineHours: 3 },

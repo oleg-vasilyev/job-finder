@@ -196,7 +196,9 @@ Both files are gitignored. The templates next to them
 Claude usage only. Scoring goes out in batches of eight jobs per call, and a
 full application package (CV + letter + form answers) is one larger call. Both
 use Sonnet by default; switching `llm.scoringModel` in `config/settings.yaml`
-to `haiku` makes scoring noticeably cheaper at some cost in judgement. It all
+to `haiku` makes scoring noticeably cheaper at some cost in judgement, and
+`llm.scoringEffort` / `llm.packageEffort` trade the same way — the levels are in
+`config/settings.example.yaml`. It all
 runs through the Claude CLI, so it comes out of your subscription quota — no
 separate bill, but a heavy day of searching can eat into it.
 

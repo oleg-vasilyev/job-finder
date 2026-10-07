@@ -55,6 +55,7 @@ const profile: CvProfile = {
   education: [],
   certifications: [],
   speaking: [],
+  projects: [],
 };
 
 const tailoring: Tailoring = {
